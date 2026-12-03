@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder, type Place } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder } from "@/lib/dummy";
 
-const PLACE_FILTERS: { key: Place | "all"; label: string }[] = [
-  { key: "all", label: "전체" },
-  { key: "center", label: "센터" },
-  { key: "van", label: "송영 중" },
-  { key: "home", label: "집" },
-  { key: "out", label: "외출" },
-];
+/** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
+const PLACE_FILTERS = [
+  { key: "all", label: "전체", title: "그 밖의 어르신", has: () => true },
+  { key: "zone", label: "안심구역", title: "안심구역에 계신 어르신", has: (x: Elder) => x.place === "center" || x.place === "home" },
+  { key: "center", label: "센터", title: "센터에 계신 어르신", has: (x: Elder) => x.place === "center" },
+  { key: "van", label: "송영 중", title: "송영 중인 어르신", has: (x: Elder) => x.place === "van" },
+  { key: "home", label: "집", title: "집에 계신 어르신", has: (x: Elder) => x.place === "home" },
+  { key: "out", label: "외출", title: "외출 중인 어르신", has: (x: Elder) => x.place === "out" },
+] as const;
+type PlaceFilter = (typeof PLACE_FILTERS)[number];
 
 const SORTS = {
   name: { label: "이름순", fn: (a: Elder, b: Elder) => a.name.localeCompare(b.name, "ko") },
@@ -22,18 +25,18 @@ type SortKey = keyof typeof SORTS;
 type Groups = { urgent: Elder[]; rest: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
 
-/** 어르신 목록: 연락이 필요한 어르신 / 나머지 어르신. 위치를 못 받는 분은 나머지에 「위치 없음」으로. */
+/** 어르신 목록: 연락이 필요한 어르신 / 그 밖의 어르신. 위치를 못 받는 분은 그 밖의 어르신에 「위치 없음」으로. */
 export function ElderList({ groups, selectedId, onSelect }: Props) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length;
-  const [place, setPlace] = useState<Place | "all">("all");
+  const [place, setPlace] = useState<PlaceFilter>(PLACE_FILTERS[0]);
   const [sort, setSort] = useState<SortKey>("name");
-  const rest = groups.rest.filter((x) => place === "all" || x.place === place).sort(SORTS[sort].fn);
+  const rest = groups.rest.filter(place.has).sort(SORTS[sort].fn);
   return (
     <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4 pr-4" aria-label="어르신 목록">
       <p className="flex items-baseline justify-between px-2 pt-1 pb-3 text-[13px] text-ink-3">
         <span>
-          맡으신 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
+          담당 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
         </span>
         <span className="tabular-nums">
           {TODAY} {NOW} 기준
@@ -59,7 +62,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
         ) : null}
 
         <Group
-          title={place === "all" ? "나머지 어르신" : `${PLACE_FILTERS.find((f) => f.key === place)!.label}에 계신 어르신`}
+          title={place.title}
           count={rest.length}
           aside={
             <label className="relative ml-auto flex items-center text-[13px] font-normal text-ink-2">
@@ -79,18 +82,18 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
             </label>
           }
         >
-          <div className="flex gap-1 px-1 pb-2" role="radiogroup" aria-label="있는 곳">
+          <div className="flex overflow-x-auto pb-2" role="radiogroup" aria-label="있는 곳">
             {PLACE_FILTERS.map((f) => {
-              const n = f.key === "all" ? groups.rest.length : groups.rest.filter((x) => x.place === f.key).length;
-              const on = place === f.key;
+              const n = groups.rest.filter(f.has).length;
+              const on = place.key === f.key;
               return (
                 <button
                   key={f.key}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => setPlace(f.key)}
-                  className={`flex h-8 items-center gap-1 rounded-full px-3 text-[13px] transition-colors ${
+                  onClick={() => setPlace(f)}
+                  className={`flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] whitespace-nowrap transition-colors ${
                     on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-surface"
                   }`}
                 >
