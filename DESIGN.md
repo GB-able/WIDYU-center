@@ -48,6 +48,11 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "tnum"
+  control:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
   meta:
     fontFamily: "Pretendard, system-ui, sans-serif"
     fontSize: "13px"
@@ -190,6 +195,7 @@ components:
 - **Headline** (700, 20px, -0.02em): 정보 창 어르신 이름.
 - **Title** (700, 16px, -0.01em): 목록 묶음 제목(「연락이 필요한 어르신」 「그 밖의 어르신」). 이름 옆 개수는 같은 크기 ink-3.
 - **Body** (400~600, 15px, 1.5): 어르신 이름(600), 메뉴 이름, 본문.
+- **Control** (400~600, 14px): 버튼, 필터, 정보 창 본문(현위치·워치·연락처), 목록 평소 BPM.
 - **Meta** (400, 13px): 있는 곳 · 머문 시간, 시각, 칩 글자, 지도 카드 줄.
 - **Label** (600, 12px): 태그, 「13:57부터 15분째 주의」, 나이 옆 작은 글.
 
