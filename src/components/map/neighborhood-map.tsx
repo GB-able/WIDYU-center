@@ -64,7 +64,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
   const active = place ?? (sel?.place === "center" ? "center" : sel?.place === "van" ? "van" : sel?.pos ? sel.id : "none");
   const toggle = (k: "center" | "van") => setPlace(active === k ? "none" : k);
   return (
-    <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-[#F5F5F3]">
+    <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F5F5F3]">
       <div
         className="absolute"
         style={{

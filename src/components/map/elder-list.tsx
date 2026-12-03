@@ -30,7 +30,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
   const [sort, setSort] = useState<SortKey>("name");
   const rest = groups.rest.filter((x) => place === "all" || x.place === place).sort(SORTS[sort].fn);
   return (
-    <section className="flex w-[400px] shrink-0 flex-col overflow-hidden" aria-label="어르신 목록">
+    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden pt-4 pr-4 pb-3" aria-label="어르신 목록">
       <div className="flex items-center gap-2 px-1 pt-1 pb-1">
         <FilterButton label="담당자 전체" />
         <FilterButton label="서비스 전체" />
