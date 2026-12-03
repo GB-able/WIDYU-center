@@ -59,8 +59,8 @@ export const elders: Elder[] = [
   e({ id: "e07", name: "강복례", age: 82, manager: "박지훈", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 68, lastRx: "14:08", locRx: "14:08", heart: "normal" }),
   e({ id: "e08", name: "문옥자", age: 77, manager: "최유나", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 73, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
   e({ id: "e09", name: "정길수", age: 84, manager: "한도현", service: "주·야간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 79, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
-  e({ id: "e10", name: "오복남", age: 78, manager: "박지훈", service: "주간보호", place: "home", placeNote: "1시간째 · 오늘 결석", address: "가람시 햇살구 솔내길 18", bpm: 74, lastRx: "14:10", locRx: "14:10", heart: "normal", pos: { x: 236, y: 600 } }),
-  e({ id: "e11", name: "정막례", age: 88, manager: "한도현", service: "주간보호", place: "home", placeNote: "오늘 결석", address: "가람시 햇살구 가람북로 27", bpm: 71, lastRx: "14:10", locRx: "14:10", heart: "normal", pos: { x: 262, y: 330 } }),
+  e({ id: "e10", name: "오복남", age: 78, manager: "박지훈", service: "주간보호", place: "home", placeNote: "1시간째", address: "가람시 햇살구 솔내길 18", bpm: 74, lastRx: "14:10", locRx: "14:10", heart: "normal", pos: { x: 236, y: 600 } }),
+  e({ id: "e11", name: "정막례", age: 88, manager: "한도현", service: "주간보호", place: "home", placeNote: "3시간째", address: "가람시 햇살구 가람북로 27", bpm: 71, lastRx: "14:10", locRx: "14:10", heart: "normal", pos: { x: 262, y: 330 } }),
   ...(
     [
       ["이상호", 77, "박지훈", "3시간 10분째", 72, "14:10"],
@@ -138,7 +138,6 @@ export function groupElders(list: Elder[], now: number) {
   const urgent = list
     .filter((x) => needsContact(x) && !settled(x))
     .sort((a, b) => STATUSES.indexOf(a.item!.status) - STATUSES.indexOf(b.item!.status));
-  const rest = list.filter((x) => (!needsContact(x) || settled(x)) && x.heart !== "lost");
-  const offline = list.filter((x) => (!needsContact(x) || settled(x)) && x.heart === "lost");
-  return { urgent, rest, offline };
+  const rest = list.filter((x) => !needsContact(x) || settled(x));
+  return { urgent, rest };
 }

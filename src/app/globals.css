@@ -64,12 +64,3 @@
     scrollbar-color: var(--color-line-strong) transparent;
   }
 }
-
-/* 연결 끊김: 색 대신 빗금으로도 읽힌다 */
-.hatch-lost {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgb(107 107 104 / 0.22) 0 2px,
-    transparent 2px 6px
-  );
-}

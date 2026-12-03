@@ -166,7 +166,7 @@ const HEART_LOOK = {
   caution: { title: "주의", box: "bg-caution-tint", tone: "text-caution", num: "text-caution" },
   normal: { title: "정상", box: "bg-sunken", tone: "text-ink-2", num: "text-ink" },
   off: { title: "미착용", box: "bg-off-tint", tone: "text-off", num: "text-ink-3" },
-  lost: { title: "연결 끊김", box: "hatch-lost bg-sunken", tone: "text-ink-2", num: "text-ink-3" },
+  lost: { title: "연결 끊김", box: "bg-sunken", tone: "text-ink-2", num: "text-ink-3" },
 } as const;
 
 function HeartSummary({ elder: x }: { elder: Elder }) {
@@ -207,7 +207,7 @@ const stayNote = (x: Elder) => (x.place === "out" || x.place === "last" ? x.plac
 
 function Tag({ tone, children }: { tone?: "strong" | "off" | "lost"; children: React.ReactNode }) {
   const look =
-    tone === "strong" ? "bg-ink text-on-plate" : tone === "off" ? "bg-off-tint text-off" : tone === "lost" ? "hatch-lost bg-sunken text-ink" : "bg-sunken text-ink-2";
+    tone === "strong" ? "bg-ink text-on-plate" : tone === "off" ? "bg-off-tint text-off" : tone === "lost" ? "bg-sunken text-ink" : "bg-sunken text-ink-2";
   return <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${look}`}>{children}</span>;
 }
 
