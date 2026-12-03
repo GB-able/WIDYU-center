@@ -39,28 +39,6 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           오늘 오시는 분
         </label>
       </div>
-      <div className="flex gap-1 px-4 pb-1" role="radiogroup" aria-label="있는 곳">
-        {PLACE_FILTERS.map((f) => {
-          const n = f.key === "all" ? groups.rest.length : groups.rest.filter((x) => x.place === f.key).length;
-          const on = place === f.key;
-          return (
-            <button
-              key={f.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setPlace(f.key)}
-              className={`flex h-8 items-center gap-1 rounded-full px-3 text-[13px] transition-colors ${
-                on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken"
-              }`}
-            >
-              {f.label}
-              <span className={on ? "text-on-plate-2" : "text-ink-3"}>{n}</span>
-            </button>
-          );
-        })}
-      </div>
-
       <div className="flex-1 overflow-y-auto px-3 pb-4">
         {groups.urgent.length ? (
           <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명 확인 필요` : undefined}>
@@ -93,6 +71,27 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
             </label>
           }
         >
+          <div className="flex gap-1 px-1 pb-2" role="radiogroup" aria-label="있는 곳">
+            {PLACE_FILTERS.map((f) => {
+              const n = f.key === "all" ? groups.rest.length : groups.rest.filter((x) => x.place === f.key).length;
+              const on = place === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setPlace(f.key)}
+                  className={`flex h-8 items-center gap-1 rounded-full px-3 text-[13px] transition-colors ${
+                    on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken"
+                  }`}
+                >
+                  {f.label}
+                  <span className={on ? "text-on-plate-2" : "text-ink-3"}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
           {rest.length ? (
             <Rows elders={rest} selectedId={selectedId} onSelect={onSelect} />
           ) : (
