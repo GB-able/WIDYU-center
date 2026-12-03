@@ -96,7 +96,7 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
           <div className="min-w-0 flex-1">
             <p className="text-[12px] text-ink-3">지금 상황</p>
             <p className="flex items-center gap-1.5">
-              <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${plate ? "bg-plate text-on-plate" : "bg-sunken text-ink"}`}>{it.status}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${plate ? "bg-caution-tint text-caution" : "bg-sunken text-ink"}`}>{it.status}</span>
             </p>
             <p className="mt-1 truncate text-[12px] text-ink-3">{it.changed ? `${it.changed.at} · ${it.changed.by} 바꿈` : "아직 바꾼 사람 없음"}</p>
           </div>
@@ -160,15 +160,15 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
 function HeartSummary({ elder: x }: { elder: Elder }) {
   if (x.heart === "caution")
     return (
-      <button type="button" className="mx-3 flex w-[calc(100%-24px)] items-end justify-between rounded-xl bg-plate px-4 py-3.5 text-left text-on-plate hover:bg-plate-2">
+      <button type="button" className="mx-3 flex w-[calc(100%-24px)] items-end justify-between rounded-xl bg-caution-tint px-4 py-3.5 text-left hover:bg-[#f9e1dc]">
         <span>
-          <span className="block text-[14px] font-semibold text-caution-on-dark">주의 · 평소와 다른 심박</span>
-          <span className="mt-0.5 block text-[13px] text-on-plate-2">{x.lastRx}</span>
+          <span className="block text-[14px] font-semibold text-caution">주의 · 평소와 다른 심박</span>
+          <span className="mt-0.5 block text-[13px] text-ink-3">{x.lastRx}</span>
         </span>
         <span className="flex items-baseline gap-1">
-          <span className="text-[40px] leading-none font-bold tracking-[-0.03em]">{x.bpm}</span>
-          <span className="text-[13px] text-on-plate-2">BPM</span>
-          <ChevronRight size={16} className="ml-1 self-center text-on-plate-2" />
+          <span className="text-[40px] leading-none font-bold tracking-[-0.03em] text-caution tabular-nums">{x.bpm}</span>
+          <span className="text-[13px] text-ink-3">BPM</span>
+          <ChevronRight size={16} className="ml-1 self-center text-ink-3" />
         </span>
       </button>
     );
