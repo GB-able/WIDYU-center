@@ -2,7 +2,7 @@
 
 import { ChevronRight, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
-import { PLACE, STATUSES, STATUS_MEANS, type Elder, type Status } from "@/lib/dummy";
+import { CENTER, STATUSES, STATUS_MEANS, type Elder, type Status } from "@/lib/dummy";
 
 /** 받침 있으면 「으로」, 없거나 ㄹ이면 「로」 */
 const ro = (w: string) => {
@@ -39,12 +39,12 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
 
       <dl className="flex flex-col gap-3 px-5 py-4 text-[14px]">
         <Row icon={<MapPin size={16} />} term="현위치">
-          <span className="flex flex-wrap items-center gap-1">
-            <Tag>{PLACE[x.place]}</Tag>
-            {ZONE[x.place] ? <Tag tone={x.place === "out" ? "strong" : undefined}>{ZONE[x.place]}</Tag> : null}
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-ink">{placeName(x)}</span>
+            <Tag>{PLACE_TAG[x.place]}</Tag>
           </span>
-          <span className="mt-1 block text-ink">{x.placeNote}</span>
-          {x.address ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
+          {stayNote(x) ? <span className="block text-ink-2">{stayNote(x)}</span> : null}
+          {x.address && x.place !== "home" ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
           <span className="block text-[13px] text-ink-3">{x.locRx}에 받음</span>
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
@@ -199,8 +199,11 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
   );
 }
 
-/** 있는 곳에 따른 안심구역 안/밖 (기능정의서 4-2) */
-const ZONE: Partial<Record<Elder["place"], string>> = { center: "안심구역 안", home: "안심구역 안", out: "안심구역 밖" };
+/** 현위치: 안심구역(또는 그 자리)의 이름 + 종류 태그 하나 (기능정의서 4-2) */
+const PLACE_TAG: Record<Elder["place"], string> = { center: "안심구역", home: "집", out: "외출", van: "송영 중", last: "마지막 위치" };
+const placeName = (x: Elder) =>
+  x.place === "center" ? CENTER.name : x.place === "van" ? "2호차" : x.place === "home" ? x.address.split(" ").slice(-2).join(" ") : x.placeNote.split(" · ")[0];
+const stayNote = (x: Elder) => (x.place === "out" || x.place === "last" ? x.placeNote.split(" · ").slice(1).join(" · ") : x.placeNote);
 
 function Tag({ tone, children }: { tone?: "strong" | "off" | "lost"; children: React.ReactNode }) {
   const look =
