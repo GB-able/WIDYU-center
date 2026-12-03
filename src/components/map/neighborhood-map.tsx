@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Bus, ChevronDown, HeartPulse, House, Maximize2, MapPin, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { Building2, Bus, ChevronDown, HeartPulse, Maximize2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { CENTER, NOW, PLACE, needsContact, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
@@ -133,23 +133,26 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
 
       {/* 표시는 축소하지 않는다: 좌표만 줄여서 놓는다 */}
       <div className="absolute inset-0">
-        <PlaceCard
+        <PlaceMarker
           kind="center"
           title={CENTER.name}
           sub={`${inCenter.length}명`}
+          count={inCenter.length}
           members={inCenter}
           selectedId={selectedId}
           onSelect={onSelect}
-          style={{ ...at(CENTER), transform: "translate(-50%, -30px)" }}
+          style={at(CENTER)}
         />
-        <PlaceCard
+        <PlaceMarker
           kind="van"
           title={van.name}
           sub={`${inVan.length}/${van.seats}명 · ${van.eta}`}
+          count={inVan.length}
           members={inVan}
           selectedId={selectedId}
           onSelect={onSelect}
-          style={{ ...at(van), transform: "translate(calc(-100% + 28px), -26px)" }}
+          style={at(van)}
+          align="end"
         />
         {outside.map((x) => (
           <PersonMarker key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
@@ -179,101 +182,132 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
 }
 
 /*
- * 표시는 세 가지로 나눈다. 모양만 보고도 무엇인지 알 수 있게.
- * 1. 어르신(개인): 이름표 + 아래 점. 점이 그 자리다. 이름표 안 동그라미에 있는 곳 아이콘.
- * 2·3. 센터·송영 차량: 같은 카드(PlaceCard). 아이콘 칸만 네모(센터)·동그라미(차량)로 다르다.
- * 검은 반전 면은 「확인 필요」에만 쓴다. 고른 표시는 진한 테두리 하나로 통일한다.
+ * 표시는 모두 꼬리 없는 네모 하나. 평소엔 작고 조용하게, 정보는 고르면 위에 열린다.
+ * 1. 어르신: 이름 두 글자(사진이 생기면 사진).
+ * 2·3. 센터·송영 차량: 아이콘 + 인원 숫자.
+ * 이상이 있으면 검은 면 + 빨간 표시. 고른 표시는 진한 테두리 하나.
  */
 const PICKED = "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]";
 
+/** 지금 눈에 띄어야 하는 분: 무사하심이 아닌 심박 주의 */
+const caution = (x: Elder) => needsContact(x) && x.item?.status !== "무사하심";
+
 function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const wait = needsContact(x) && x.item?.status === "확인 필요";
-  const Icon = x.place === "home" ? House : MapPin;
   return (
     <button
       type="button"
       onClick={() => onSelect(x.id)}
       aria-pressed={selected}
       aria-label={`${x.name} 어르신 · ${PLACE[x.place]}`}
-      className={`group absolute flex -translate-x-1/2 -translate-y-full flex-col items-center ${selected ? "z-10" : ""}`}
+      className={`group absolute -translate-x-1/2 -translate-y-1/2 ${selected ? "z-10" : ""}`}
       style={at(x.pos!)}
     >
+      {/* ponytail: 사진이 없어 이름 두 글자. 위듀 프로필 사진이 오면 img로 바꾼다. */}
       <span
-        className={`flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 text-[13px] whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
-          wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
+        className={`relative grid size-9 place-items-center rounded-[10px] text-[13px] font-bold shadow-float transition-transform group-hover:-translate-y-0.5 ${
+          wait ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
         } ${selected ? PICKED : ""}`}
       >
-        <span className={`grid size-[22px] place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken"}`}>
-          <Icon size={12} strokeWidth={2.2} className={wait ? "text-on-plate" : "text-ink-2"} />
-        </span>
-        <span className="font-semibold">{x.name}</span>
-        <span className={wait ? "text-on-plate-2" : "text-ink-3"}>{PLACE[x.place]}</span>
+        {x.name.slice(-2)}
+        {wait ? <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-caution ring-2 ring-surface" /> : null}
       </span>
-      {/* 이 자리 */}
-      <span className={`mt-1 size-2.5 rounded-full border-2 border-surface ${wait ? "bg-plate" : "bg-ink-3"}`} />
+      {/* 고르거나 올리면 이름과 있는 곳 */}
+      <span
+        className={`absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 py-0.5 text-[12px] whitespace-nowrap shadow-float ${
+          selected ? "" : "hidden group-hover:block"
+        }`}
+      >
+        <span className="font-semibold text-ink">{x.name}</span> <span className="text-ink-3">{PLACE[x.place]}</span>
+      </span>
     </button>
   );
 }
 
-/** 지금 눈에 띄어야 하는 분: 무사하심이 아닌 심박 주의 */
-const caution = (x: Elder) => needsContact(x) && x.item?.status !== "무사하심";
-
 /**
- * 센터·송영 차량 카드. 같은 모양이고 아이콘만 다르다.
- * 접힌 상태: 이름 + 인원, 심박 주의인 분, 목록에서 고른 분만 보인다.
- * 「어르신 보기」를 누르면 그 안에 계신 분 전체가 펼쳐진다.
+ * 센터·송영 차량: 아이콘 + 인원. 안에 심박 주의인 분이 있으면 빨간 「♥N」, 확인 필요가 있으면 검은 면.
+ * 누르거나, 목록에서 그 안의 분을 고르면 위에 정보가 열린다(주의인 분 · 고른 분 · 「어르신 보기」).
  */
-function PlaceCard({
+function PlaceMarker({
   kind,
   title,
   sub,
+  count,
   members,
   selectedId,
   onSelect,
   style,
+  align = "center",
 }: {
   kind: "center" | "van";
   title: string;
   sub: string;
+  count: number;
   members: Elder[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   style: React.CSSProperties;
+  align?: "center" | "end";
 }) {
   const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
   const Icon = kind === "center" ? Building2 : Bus;
+  const alerts = members.filter(caution).length;
+  const wait = members.some((x) => caution(x) && x.item?.status === "확인 필요");
+  const picked = members.some((x) => x.id === selectedId);
+  const show = open || picked;
   const pinned = members.filter((x) => caution(x) || x.id === selectedId);
-  const shown = open ? [...pinned, ...members.filter((x) => !pinned.includes(x))] : pinned;
+  const rows = all ? [...pinned, ...members.filter((x) => !pinned.includes(x))] : pinned;
   return (
-    <div className="absolute z-[5] w-[212px] overflow-hidden rounded-[12px] bg-surface shadow-float" style={style}>
-      <div className="flex items-center gap-2.5 py-1.5 pr-3 pl-1.5">
-        <span className={`grid size-9 shrink-0 place-items-center ${kind === "center" ? "rounded-[9px]" : "rounded-full"} bg-sunken`}>
-          <Icon size={18} className="text-ink-2" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[14px] leading-tight font-bold">{title}</span>
-          <span className="block truncate text-[13px] leading-tight text-ink-3">{sub}</span>
-        </span>
-      </div>
-
-      {shown.length ? (
-        <ul className={`flex flex-col gap-1 px-1.5 ${open ? "max-h-[220px] overflow-y-auto" : ""}`}>
-          {shown.map((x) => (
-            <li key={x.id}>
-              <MemberRow elder={x} selected={x.id === selectedId} onSelect={onSelect} />
-            </li>
-          ))}
-        </ul>
+    <div className={`absolute -translate-x-1/2 -translate-y-1/2 ${show ? "z-20" : "z-[5]"}`} style={style}>
+      {show ? (
+        <div
+          className={`absolute bottom-[calc(100%+10px)] w-[212px] overflow-hidden rounded-[12px] bg-surface shadow-float ${
+            align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"
+          }`}
+        >
+          <p className="px-3 pt-2 pb-1.5 text-[13px]">
+            <span className="font-bold">{title}</span> <span className="text-ink-3">{sub}</span>
+          </p>
+          {rows.length ? (
+            <ul className={`flex flex-col gap-1 px-1.5 ${all ? "max-h-[220px] overflow-y-auto" : ""}`}>
+              {rows.map((x) => (
+                <li key={x.id}>
+                  <MemberRow elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setAll((v) => !v)}
+            aria-expanded={all}
+            className="mt-1 flex w-full items-center justify-center gap-1 bg-sunken/60 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-sunken hover:text-ink"
+          >
+            {all ? "접기" : `어르신 보기 ${members.length}명`}
+            <ChevronDown size={14} className={`transition-transform ${all ? "rotate-180" : ""}`} />
+          </button>
+        </div>
       ) : null}
-
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="mt-1 flex w-full items-center justify-center gap-1 bg-sunken/60 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-sunken hover:text-ink"
+        aria-expanded={show}
+        aria-label={`${title} ${count}명${alerts ? ` · 심박 주의 ${alerts}명` : ""}`}
+        className={`flex h-9 items-center gap-1.5 rounded-[10px] py-1 pr-2.5 pl-1 text-[15px] font-bold tabular-nums shadow-float transition-transform hover:-translate-y-0.5 ${
+          wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
+        } ${show ? PICKED : ""}`}
       >
-        {open ? "접기" : `어르신 보기 ${members.length}명`}
-        <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className={`grid size-7 place-items-center rounded-[7px] ${wait ? "bg-plate-2" : kind === "van" ? "bg-ink-2 text-surface" : "bg-sunken text-ink-2"}`}>
+          <Icon size={15} />
+        </span>
+        {count}
+        {alerts ? (
+          <span className="flex items-center gap-0.5 rounded-full bg-caution px-1.5 text-[12px] text-white">
+            <HeartPulse size={11} strokeWidth={2.4} />
+            {alerts}
+          </span>
+        ) : null}
       </button>
     </div>
   );
