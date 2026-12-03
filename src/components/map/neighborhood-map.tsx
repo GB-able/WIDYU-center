@@ -149,7 +149,7 @@ export function NeighborhoodMap({ outside, atCenter, selectedId, onSelect }: Pro
 
       <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
         <RefreshCw size={13} />
-        {NOW} 위치 받음
+        {NOW}
       </div>
     </div>
 
@@ -158,11 +158,13 @@ export function NeighborhoodMap({ outside, atCenter, selectedId, onSelect }: Pro
 
 /*
  * 표시는 세 가지로 나눈다. 모양만 보고도 무엇인지 알 수 있게.
- * 1. 어르신(개인): 끝이 뾰족한 이름표. 이름 + 있는 곳. 그 자리를 가리킨다.
- * 2. 센터: 아이콘 칸이 있는 네모 카드. 이름 + 계신 분 수. 센터 안 심박 주의는 카드 아래 이름표로.
- * 3. 송영 차량: 둥근 아이콘이 앞에 붙은 캡슐. 차 이름 + 도착 예정 + 탑승. 운행 경로 끝에 붙는다.
- * 검은 반전 면은 「확인 필요」에만 쓴다.
+ * 1. 어르신(개인): 이름표 + 아래 점. 점이 그 자리다. 이름표 안 동그라미에 있는 곳 아이콘.
+ * 2. 센터: 네모 카드. 위는 이름과 계신 분 수, 아래는 센터 안에서 심박 주의인 분 줄(있을 때만).
+ * 3. 송영 차량: 둥근 캡슐. 차 아이콘 동그라미 + 차 이름 + 도착 예정. 운행 경로 끝에 붙는다.
+ * 검은 반전 면은 「확인 필요」에만 쓴다. 고른 표시는 진한 테두리 하나로 통일한다.
  */
+const PICKED = "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]";
+
 function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const wait = needsContact(x) && x.item?.status === "확인 필요";
   const Icon = x.place === "home" ? House : MapPin;
@@ -172,32 +174,30 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
       onClick={() => onSelect(x.id)}
       aria-pressed={selected}
       aria-label={`${x.name} 어르신 · ${PLACE[x.place]}`}
-      className={`absolute flex -translate-x-1/2 -translate-y-full flex-col items-center ${selected ? "z-10" : ""}`}
+      className={`group absolute flex -translate-x-1/2 -translate-y-[calc(100%-5px)] flex-col items-center gap-1 ${selected ? "z-10" : ""}`}
       style={at(x.pos!)}
     >
       <span
-        className={`flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[13px] font-semibold whitespace-nowrap shadow-float ${
+        className={`flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 text-[13px] whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
           wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
-        } ${selected ? (wait ? "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]" : "ring-2 ring-brand") : ""}`}
+        } ${selected ? PICKED : ""}`}
       >
-        <span className={`grid size-6 place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken"}`}>
-          <Icon size={13} className={wait ? "text-on-plate" : "text-ink-2"} />
+        <span className={`grid size-[22px] place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken"}`}>
+          <Icon size={12} strokeWidth={2.2} className={wait ? "text-on-plate" : "text-ink-2"} />
         </span>
-        {x.name}
-        <span className={`font-medium ${wait ? "text-on-plate-2" : "text-ink-3"}`}>{PLACE[x.place]}</span>
+        <span className="font-semibold">{x.name}</span>
+        <span className={wait ? "text-on-plate-2" : "text-ink-3"}>{PLACE[x.place]}</span>
       </span>
-      {/* 뾰족한 끝: 이 자리 */}
-      <svg width="12" height="7" viewBox="0 0 12 7" aria-hidden className="-mt-px drop-shadow-sm">
-        <path d="M0 0 H12 L6 7 Z" className={wait ? "fill-plate" : "fill-surface"} />
-      </svg>
+      {/* 이 자리 */}
+      <span className={`size-2.5 rounded-full ring-2 ring-surface ${wait ? "bg-plate" : "bg-ink-2"}`} />
     </button>
   );
 }
 
 function CenterMarker({ atCenter, selectedId, onSelect }: { atCenter: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
   return (
-    <div className="absolute flex -translate-x-1/2 -translate-y-[28px] flex-col items-center gap-1.5" style={at(CENTER)}>
-      <button type="button" className="flex items-center gap-2.5 rounded-[12px] bg-surface p-1.5 pr-3.5 text-left whitespace-nowrap shadow-float">
+    <div className="absolute w-max -translate-x-1/2 -translate-y-[30px] overflow-hidden rounded-[12px] bg-surface shadow-float" style={at(CENTER)}>
+      <div className="flex items-center gap-2.5 py-1.5 pr-4 pl-1.5">
         <span className="grid size-9 place-items-center rounded-[9px] bg-sunken">
           <Building2 size={18} className="text-ink-2" />
         </span>
@@ -205,26 +205,32 @@ function CenterMarker({ atCenter, selectedId, onSelect }: { atCenter: Elder[]; s
           <span className="block text-[14px] leading-tight font-bold">{CENTER.name}</span>
           <span className="block text-[13px] leading-tight text-ink-3">계신 분 {CENTER.present}명</span>
         </span>
-      </button>
-      {atCenter.map((x) => {
-        const wait = x.item?.status === "확인 필요";
-        const on = x.id === selectedId;
-        return (
-          <button
-            key={x.id}
-            type="button"
-            onClick={() => onSelect(x.id)}
-            aria-pressed={on}
-            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap shadow-float ${
-              wait ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
-            } ${on ? (wait ? "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]" : "ring-2 ring-brand") : ""}`}
-          >
-            <HeartPulse size={13} className={wait ? "text-caution-on-dark" : "text-caution"} />
-            {x.name}
-            <span className={`font-medium ${wait ? "text-on-plate-2" : "text-ink-3"}`}>{wait ? `${x.bpm} BPM · 확인 필요` : x.item?.status}</span>
-          </button>
-        );
-      })}
+      </div>
+      {atCenter.length ? (
+        <ul className="flex flex-col gap-1 px-1.5 pb-1.5">
+          {atCenter.map((x) => {
+            const wait = x.item?.status === "확인 필요";
+            const on = x.id === selectedId;
+            return (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(x.id)}
+                  aria-pressed={on}
+                  className={`flex w-full items-center gap-1.5 rounded-[8px] px-2 py-1 text-left text-[13px] whitespace-nowrap ${
+                    wait ? "bg-plate text-on-plate" : "bg-sunken text-ink-2"
+                  } ${on ? (wait ? "ring-2 ring-on-plate ring-inset" : "ring-2 ring-ink ring-inset") : ""}`}
+                >
+                  <HeartPulse size={13} className={wait ? "text-caution-on-dark" : "text-caution"} />
+                  <span className="font-semibold">{x.name}</span>
+                  {wait ? <span className="font-semibold text-caution-on-dark">{x.bpm}</span> : null}
+                  <span className={`ml-auto pl-3 ${wait ? "text-on-plate-2" : "text-ink-3"}`}>{x.item?.status}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -233,14 +239,14 @@ function VanMarker() {
   return (
     <button
       type="button"
-      className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border-2 border-ink-2 bg-surface py-1 pr-3 pl-1 text-[13px] whitespace-nowrap shadow-float"
+      className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-surface py-1 pr-3 pl-1 text-[13px] whitespace-nowrap shadow-float"
       style={at(van)}
     >
-      <span className="grid size-6 place-items-center rounded-full bg-ink-2">
-        <Bus size={13} className="text-surface" />
+      <span className="grid size-[26px] place-items-center rounded-full bg-ink-2">
+        <Bus size={14} className="text-surface" />
       </span>
-      <span className="font-bold">{van.name}</span>
-      <span className="text-ink-2">{van.line}</span>
+      <span className="font-semibold">{van.name}</span>
+      <span className="text-ink-3">{van.line}</span>
     </button>
   );
 }
