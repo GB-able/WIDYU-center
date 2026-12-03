@@ -44,7 +44,7 @@ export type Elder = {
 
 export const NOW = "14:12";
 export const TODAY = "11월 19일 (목)";
-export const CENTER = { name: "햇살마루 센터", x: 410, y: 420, present: 23 };
+export const CENTER = { name: "햇살마루 센터", x: 410, y: 420 };
 
 const e = (x: Omit<Elder, "phone" | "family">): Elder => ({ ...x, phone: "", family: { name: "", relation: "", phone: "" } });
 
@@ -109,7 +109,8 @@ elders.forEach((x, i) => {
 
 export const van = {
   name: "2호차",
-  line: "탑승 5/8 · 4분 뒤 도착",
+  seats: 8,
+  eta: "4분 뒤 도착",
   x: 590,
   y: 620,
   // 지나온 길 / 센터까지 남은 길 (도로를 따라)

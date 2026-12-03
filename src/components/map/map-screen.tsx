@@ -5,7 +5,7 @@ import { AppNav } from "@/components/app-nav";
 import { ElderList } from "@/components/map/elder-list";
 import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
-import { ME, NOW, elders as seed, groupElders, needsContact, type Status } from "@/lib/dummy";
+import { ME, NOW, elders as seed, groupElders, type Status } from "@/lib/dummy";
 
 /** 지도: 「누가 어디 계신가」. 확인할 일 처리는 확인할 일 화면이 맡는다. */
 export function MapScreen() {
@@ -36,13 +36,7 @@ export function MapScreen() {
       <main className="flex min-w-0 flex-1 gap-3 p-3">
         <ElderList groups={groups} selectedId={selectedId} onSelect={setSelectedId} />
         <div className="relative flex min-w-0 flex-1">
-          <NeighborhoodMap
-            outside={elders.filter((x) => x.pos)}
-            atCenter={[
-              ...groups.urgent.filter((x) => needsContact(x) && x.place === "center" && x.item?.status !== "무사하심"),
-              // 센터에 계신 분은 지도에 따로 점이 없으니, 고른 동안만 센터 카드 아래에 붙인다
-              ...(selected?.place === "center" && !(needsContact(selected) && selected.item?.status !== "무사하심") ? [selected] : []),
-            ]} selectedId={selectedId} onSelect={setSelectedId} />
+          <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={setSelectedId} />
           {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => setSelectedId(null)} onStatus={setStatus} /> : null}
         </div>
       </main>
