@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { NOW, PLACE, TODAY, needsContact, type Elder, type Place } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder, type Place } from "@/lib/dummy";
 
 const PLACE_FILTERS: { key: Place | "all"; label: string }[] = [
   { key: "all", label: "전체" },
@@ -160,11 +160,17 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
   );
 }
 
+/** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 */
+const lasting = (since: string) => {
+  const m = minutesBetween(since, NOW);
+  return m < 60 ? `${m}분째` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}째`;
+};
+
 /**
  * 어르신 한 줄. 연락이 필요한 분도 나머지 분도 같은 틀:
  *   이름 나이 (태그: 지금 상황 · 미착용 · 연결 끊김)        BPM
  *   있는 곳 · 머문 시간
- * 확인 필요는 옅은 빨강 면, 심박 주의는 BPM이 빨강, 고른 줄은 검은 면.
+ * 심박 주의는 맨 위에 「13:57부터 15분째 주의」, BPM은 빨강. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
  */
 function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const it = needsContact(x) ? x.item : undefined;
@@ -187,6 +193,11 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         aria-pressed={selected}
         className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-colors ${look}`}
       >
+        {caution ? (
+          <span className={`col-span-2 mb-0.5 text-[12px] font-semibold ${selected ? "text-caution-on-dark" : "text-caution"}`}>
+            {it.since}부터 {lasting(it.since)} 주의
+          </span>
+        ) : null}
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className={`text-[15px] font-semibold ${selected || it ? "" : "text-ink-2"}`}>{x.name}</span>
           <span className={`text-[12px] ${sub}`}>{x.age}세</span>
@@ -199,7 +210,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           {x.heart === "lost" ? <span className={`${tag} bg-sunken text-ink-2`}>연결 끊김</span> : null}
         </span>
         <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
-          <span className={caution ? "text-[20px] font-bold" : "text-[14px] font-semibold"}>
+          <span className={caution ? `text-[20px] font-bold ${selected ? "text-caution-on-dark" : "text-caution"}` : "text-[14px] font-semibold"}>
             {x.bpm ?? "—"}
           </span>
           <span className={`text-[12px] ${sub}`}>BPM</span>

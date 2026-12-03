@@ -160,7 +160,7 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
 
 /**
  * 심박 요약. 목록 줄과 같은 틀: 「심박 (태그)」 / 받은 시각, 오른쪽에 BPM.
- * 상태는 바탕색과 태그로만 나타내고 숫자는 늘 같은 색.
+ * 상태는 바탕색과 태그로 나타내고, 주의일 때만 숫자도 빨강.
  */
 const HEART_LOOK = {
   caution: { tag: "주의", box: "bg-caution-tint hover:bg-[#f9e1dc]", tagLook: "bg-surface text-caution" },
@@ -184,7 +184,7 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
         <span className="mt-0.5 block text-[13px] text-ink-3">{when}</span>
       </span>
       <span className="flex shrink-0 items-baseline gap-1">
-        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${live ? "text-ink" : "text-ink-3"}`}>{x.bpm ?? "—"}</span>
+        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${x.heart === "caution" ? "text-caution" : live ? "text-ink" : "text-ink-3"}`}>{x.bpm ?? "—"}</span>
         <span className="text-[13px] text-ink-3">BPM</span>
         {live ? <ChevronRight size={16} className="ml-0.5 self-center text-ink-3" /> : null}
       </span>

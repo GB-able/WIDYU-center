@@ -338,7 +338,7 @@ function MemberRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
     >
       {c ? <HeartPulse size={13} className={selected ? "text-caution-on-dark" : "text-caution"} /> : null}
       <span className="font-semibold">{x.name}</span>
-      {wait ? <span className="font-semibold tabular-nums">{x.bpm}</span> : null}
+      {wait ? <span className={`font-semibold tabular-nums ${selected ? "text-caution-on-dark" : "text-caution"}`}>{x.bpm}</span> : null}
       <span className={`ml-auto pl-3 ${selected ? "text-on-plate-2" : "text-ink-3"}`}>{c ? x.item?.status : `${x.bpm ?? "—"} BPM`}</span>
     </button>
   );
