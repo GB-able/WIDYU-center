@@ -48,7 +48,7 @@ type Props = { outside: Elder[]; selectedId: string | null; onSelect: (id: strin
 /** 동네 지도: 센터 묶음 · 센터와 차량 밖에 계신 분 · 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
 export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
   return (
-    <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-[#F4F6F8]">
+    <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-[#F5F5F3]">
       <div
         className="absolute"
         style={{
@@ -61,7 +61,7 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
         }}
       >
         <svg width={W - OX} height={H - OY} viewBox={`${OX} ${OY} ${W - OX} ${H - OY}`} aria-hidden>
-          <rect x={OX} y={OY} width={W - OX} height={H - OY} fill="#FBFCFD" />
+          <rect x={OX} y={OY} width={W - OX} height={H - OY} fill="#FCFCFB" />
           {blocks().map((b) => (
             <rect
               key={b.key}
@@ -70,7 +70,7 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
               width={b.w}
               height={b.h}
               rx={6}
-              fill={PARK.has(b.key) ? "#DDEBE0" : SCHOOL.has(b.key) ? "#ECE8E0" : "#EAEDF0"}
+              fill={PARK.has(b.key) ? "#DDEBE0" : SCHOOL.has(b.key) ? "#ECE8E0" : "#EBEBE8"}
             />
           ))}
           {/* 건물 윤곽: 블록 안쪽에 낮은 대비로 */}
@@ -90,34 +90,34 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
                     width={30 - s * 4}
                     height={36 - s * 5}
                     rx={2}
-                    fill="#E1E5EA"
+                    fill="#E2E2DE"
                   />
                 );
               }),
             )}
           {/* 가람북로: 비스듬한 큰길 */}
-          <path d="M-740 372 L1160 82" stroke="#FBFCFD" strokeWidth={22} />
+          <path d="M-740 372 L1160 82" stroke="#FCFCFB" strokeWidth={22} />
           {/* 햇살천 */}
           <path d="M-740 800 C-520 760 -400 830 -200 820 C-60 760 -20 820 -20 820 C180 770 320 840 520 790 S760 740 860 770 S1060 790 1160 760 V860 C960 890 760 830 520 870 S120 850 -200 880 S-560 870 -740 880 Z" fill="#D6E3EA" />
           {/* 센터 안심구역 250m */}
-          <circle cx={CENTER.x} cy={CENTER.y} r={112} fill="rgb(25 31 40 / 0.035)" stroke="#8B95A1" strokeWidth={1.5} strokeDasharray="5 5" />
+          <circle cx={CENTER.x} cy={CENTER.y} r={112} fill="rgb(30 30 29 / 0.035)" stroke="#8F8F8B" strokeWidth={1.5} strokeDasharray="5 5" />
           {/* 2호차 운행 경로 */}
-          <path d={van.travelled} fill="none" stroke="#B0B8C1" strokeWidth={3} strokeDasharray="1 7" strokeLinecap="round" />
-          <path d={van.ahead} fill="none" stroke="#4E5968" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={van.travelled} fill="none" stroke="#B4B4B0" strokeWidth={3} strokeDasharray="1 7" strokeLinecap="round" />
+          <path d={van.ahead} fill="none" stroke="#4B4B49" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
 
-          <g fontFamily="var(--font-pretendard)" fontSize={16} fill="#8B95A1" fontWeight={500}>
+          <g fontFamily="var(--font-pretendard)" fontSize={16} fill="#8F8F8B" fontWeight={500}>
             <text x={-150} y={460}>햇살로</text>
             <text x={478} y={86} transform="rotate(90 478 86)">가람대로</text>
             <text x={60} y={262} transform="rotate(-8.7 60 262)">가람북로</text>
             <text x={20} y={400} fill="#6E8257">가람근린공원</text>
             <text x={540} y={560} fill="#8A7C5E">햇살초등학교</text>
             <text x={640} y={812} fill="#5F8297">햇살천</text>
-            <text x={CENTER.x - 175} y={CENTER.y + 120} fill="#6B7684">센터 안심구역 250m</text>
+            <text x={CENTER.x - 175} y={CENTER.y + 120} fill="#6B6B68">센터 안심구역 250m</text>
           </g>
           {places.map((p) => (
             <g key={p.name}>
-              <circle cx={p.x} cy={p.y} r={5} fill="#FBFCFD" stroke="#8B95A1" strokeWidth={2} />
-              <text x={p.x + 10} y={p.y + 5} fontSize={16} fill="#6B7684" fontWeight={500} fontFamily="var(--font-pretendard)">
+              <circle cx={p.x} cy={p.y} r={5} fill="#FCFCFB" stroke="#8F8F8B" strokeWidth={2} />
+              <text x={p.x + 10} y={p.y + 5} fontSize={16} fill="#6B6B68" fontWeight={500} fontFamily="var(--font-pretendard)">
                 {p.name}
               </text>
             </g>
@@ -165,7 +165,7 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
               <span
                 className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-float ${
                   alert ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
-                } ${on ? "ring-2 ring-brand ring-offset-2 ring-offset-[#FBFCFD]" : ""}`}
+                } ${on ? "ring-2 ring-brand ring-offset-2 ring-offset-[#FCFCFB]" : ""}`}
               >
                 {x.place === "home" ? <House size={14} className={alert ? "" : "text-ink-3"} /> : <MapPin size={14} className={alert ? "" : "text-ink-3"} />}
                 {x.name}
