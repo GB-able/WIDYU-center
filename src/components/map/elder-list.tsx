@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { FilterButton, Scroller, Tag } from "@/components/ui";
-import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, lasting, needsContact, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
 const PLACE_FILTERS = [
@@ -141,12 +141,6 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
     </ul>
   );
 }
-
-/** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 */
-const lasting = (since: string) => {
-  const m = minutesBetween(since, NOW);
-  return m < 60 ? `${m}분째` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}째`;
-};
 
 /**
  * 어르신 한 줄. 연락이 필요한 분도 나머지 분도 같은 틀:

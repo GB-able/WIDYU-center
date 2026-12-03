@@ -1,15 +1,9 @@
 "use client";
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
-import { useState } from "react";
+import { StatusBox } from "@/components/status-box";
 import { Tag } from "@/components/ui";
-import { CENTER, STATUSES, STATUS_MEANS, type Elder, type Status } from "@/lib/dummy";
-
-/** 받침 있으면 「으로」, 없거나 ㄹ이면 「로」 */
-const ro = (w: string) => {
-  const c = w.charCodeAt(w.length - 1) - 0xac00;
-  return c < 0 || c > 11171 || c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
-};
+import { CENTER, type Elder, type Status } from "@/lib/dummy";
 
 type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void };
 
@@ -36,7 +30,17 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
 
       <HeartSummary elder={x} />
 
-      {it ? <StatusBox elder={x} onStatus={onStatus} /> : null}
+      {it ? (
+        <StatusBox elder={x} onStatus={onStatus} className="mx-3 mt-2">
+          {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 안심구역 일만 문장으로 */}
+          {it.kind === "zone" ? (
+            <div className="pb-2.5">
+              <p className="text-[14px] font-semibold">{it.say}</p>
+              <p className="text-[13px] text-ink-3">{it.sub}</p>
+            </div>
+          ) : null}
+        </StatusBox>
+      ) : null}
 
       <dl className="flex flex-col gap-3 px-5 py-4 text-[14px]">
         <Row icon={<MapPin size={16} />} term="현위치">
@@ -71,91 +75,6 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
         </button>
       </footer>
     </aside>
-  );
-}
-
-/** 확인할 일의 지금 상황. 바꾸기는 「상황 바꾸기」 → 고르기 → 「○○로 바꾸기」 두 번을 거친다. */
-function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onStatus"] }) {
-  const it = x.item!;
-  const [picking, setPicking] = useState(false);
-  const [pick, setPick] = useState<Status | null>(null);
-  const close = () => {
-    setPicking(false);
-    setPick(null);
-  };
-  const plate = it.status === "확인 필요";
-
-  return (
-    <section className="mx-3 mt-2 rounded-xl bg-sunken px-4 py-3" aria-label="확인할 일">
-      {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 안심구역 일만 문장으로 */}
-      {it.kind === "zone" ? (
-        <div className="pb-2.5">
-          <p className="text-[14px] font-semibold">{it.say}</p>
-          <p className="text-[13px] text-ink-3">{it.sub}</p>
-        </div>
-      ) : null}
-
-      {!picking ? (
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-ink-3">지금 상황</p>
-            <p className={`text-[15px] font-bold ${plate ? "text-caution" : "text-ink"}`}>{it.status}</p>
-            <p className="truncate text-[12px] text-ink-3">{it.changed ? `${it.changed.at} · ${it.changed.by} 바꿈` : "아직 바꾼 사람 없음"}</p>
-          </div>
-          <button type="button" onClick={() => setPicking(true)} className="h-9 shrink-0 rounded-control bg-ink px-3 text-[13px] font-semibold text-on-plate hover:bg-plate-2">
-            상황 바꾸기
-          </button>
-        </div>
-      ) : (
-        <div className="-mx-2 rounded-control bg-surface p-2">
-          <p className="px-1 pb-1.5 text-[13px] text-ink-2">
-            지금 상황은 <span className="font-semibold text-ink">{it.status}</span>. 어떤 상황으로 바꿀까요?
-          </p>
-          <div role="radiogroup" aria-label="바꿀 상황" className="flex flex-col gap-1">
-            {STATUSES.filter((s) => s !== it.status).map((s) => {
-              const on = pick === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setPick(s)}
-                  className={`flex items-center gap-2.5 rounded-control px-2.5 py-2 text-left transition-colors ${on ? "bg-brand-tint" : "hover:bg-sunken"}`}
-                >
-                  <span className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${on ? "border-brand" : "border-line-strong"}`}>
-                    {on ? <span className="size-2 rounded-full bg-brand" /> : null}
-                  </span>
-                  <span>
-                    <span className="block text-[14px] font-semibold">{s}</span>
-                    <span className="block text-[12px] text-ink-3">
-                      {STATUS_MEANS[s]}
-                      {s === "무사하심" && it.kind === "heart" ? " · 주의가 풀려요" : ""}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex gap-1.5">
-            <button type="button" onClick={close} className="h-9 rounded-control px-3 text-[13px] font-medium text-ink-2 hover:bg-sunken">
-              취소
-            </button>
-            <button
-              type="button"
-              disabled={!pick}
-              onClick={() => {
-                onStatus(x.id, pick!);
-                close();
-              }}
-              className="h-9 flex-1 rounded-control bg-brand text-[13px] font-semibold text-ink transition-colors hover:bg-brand-hover disabled:bg-sunken disabled:text-ink-3"
-            >
-              {pick ? `「${pick}」${ro(pick)} 바꾸기` : "바꿀 상황을 골라 주세요"}
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
   );
 }
 
