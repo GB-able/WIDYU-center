@@ -1,6 +1,10 @@
 // 디자인 단계 더미 데이터. 기준 시각 11월 19일(목) 14:12 (docs/structure.md 15절)
 
 export type HeartState = "caution" | "lost" | "off" | "normal";
+/** 확인할 일의 지금 상황. 센터 직원이 직접 바꾼다. */
+export const STATUSES = ["확인 필요", "본인에게 연락 중", "가족에게 연락 중", "무사하심"] as const;
+export type Status = (typeof STATUSES)[number];
+
 export type Place = "center" | "van" | "home" | "out" | "last";
 
 export type Elder = {
@@ -18,13 +22,15 @@ export type Elder = {
   heart: HeartState;
   heartSince?: string; // 주의 시작 · 벗어 두신 시각
   item?: {
-    kind: "heart" | "zone" | "help" | "off" | "lost";
-    stage: "처리 전" | "처리 중"; // 처리 전: 아직 아무도 연락 안 함 / 처리 중: 「기관이 연락할게요」를 누른 뒤
+    kind: "heart" | "zone" | "off" | "lost";
+    status: Status;
     since: string;
     say: string; // 무슨 일인지 한 문장
     figure?: { value: string; unit: string }; // 크게 보일 숫자
     sub: string; // 얼마나 됐는지 · 누구에게 알림이 갔는지
   };
+  phone: string; // 본인 (워치 번호)
+  family: { name: string; relation: string; phone: string }; // 가족 대표
   pos?: { x: number; y: number }; // 지도에 따로 그리는 분만 (센터·차량·연결 끊김 제외)
 };
 
@@ -32,15 +38,15 @@ export const NOW = "14:12";
 export const TODAY = "11월 19일 (목)";
 export const CENTER = { name: "햇살마루 센터", x: 410, y: 420, present: 23 };
 
-const e = (x: Elder) => x;
+const e = (x: Omit<Elder, "phone" | "family">): Elder => ({ ...x, phone: "", family: { name: "", relation: "", phone: "" } });
 
 export const elders: Elder[] = [
-  e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "13:57", item: { kind: "heart", stage: "처리 전", since: "13:57", say: "심박이 평소와 달라요", figure: { value: "118", unit: "BPM" }, sub: "15분째 · 13:57 가족 대표에게 알림" } }),
-  e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeNote: "4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", stage: "처리 전", since: "14:03", say: "심박이 평소와 달라요", figure: { value: "112", unit: "BPM" }, sub: "9분째 · 14:03 가족 대표에게 알림" } }),
-  e({ id: "e03", name: "박정자", age: 81, manager: "한도현", service: "주간보호", place: "out", placeNote: "새봄경로당 근처 · 24분째", address: "가람시 햇살구 새봄길 41 부근", bpm: 84, lastRx: "14:11", locRx: "14:11", heart: "normal", item: { kind: "zone", stage: "처리 전", since: "13:48", say: "안심구역 밖, 새봄경로당 근처에 계세요", figure: { value: "24", unit: "분째" }, sub: "13:48 가족 대표에게 알림" }, pos: { x: 584, y: 256 } }),
-  e({ id: "e04", name: "조순자", age: 80, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 2분째", address: "가람시 햇살구 햇살로 112", bpm: 76, lastRx: "14:11", locRx: "14:11", heart: "normal", item: { kind: "help", stage: "처리 중", since: "13:31", say: "워치 버튼으로 도움을 요청하셨어요", sub: "13:31 · 센터에서 연락하기로 함" } }),
-  e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeNote: "4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "11:58", locRx: "14:11", heart: "off", heartSince: "11:58", item: { kind: "off", stage: "처리 중", since: "11:58", say: "워치를 2시간 14분째 벗어 두셨어요", sub: "11:58부터 · 센터에서 연락하기로 함" } }),
-  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "11:40", locRx: "11:40", heart: "lost", item: { kind: "lost", stage: "처리 중", since: "11:40", say: "워치 연결이 끊겼어요", sub: "마지막 수신 11:40 · 가람북로 근처" } }),
+  e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "13:57", item: { kind: "heart", status: "확인 필요", since: "13:57", say: "심박이 평소와 달라요", figure: { value: "118", unit: "BPM" }, sub: "13:57부터 · 15분째" } }),
+  e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeNote: "4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", status: "가족에게 연락 중", since: "14:03", say: "심박이 평소와 달라요", figure: { value: "112", unit: "BPM" }, sub: "14:03부터 · 9분째" } }),
+  e({ id: "e03", name: "박정자", age: 81, manager: "한도현", service: "주간보호", place: "out", placeNote: "새봄경로당 근처 · 24분째", address: "가람시 햇살구 새봄길 41 부근", bpm: 84, lastRx: "14:11", locRx: "14:11", heart: "normal", item: { kind: "zone", status: "확인 필요", since: "13:48", say: "안심구역 밖, 새봄경로당 근처에 계세요", figure: { value: "24", unit: "분째" }, sub: "13:48부터 · 24분째" }, pos: { x: 584, y: 256 } }),
+  e({ id: "e04", name: "조순자", age: 80, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 2분째", address: "가람시 햇살구 햇살로 112", bpm: 76, lastRx: "14:11", locRx: "14:11", heart: "normal" }),
+  e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeNote: "4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "11:58", locRx: "14:11", heart: "off", heartSince: "11:58", item: { kind: "off", status: "본인에게 연락 중", since: "11:58", say: "워치를 2시간 14분째 벗어 두셨어요", sub: "11:58부터 · 2시간 14분째" } }),
+  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "11:40", locRx: "11:40", heart: "lost", item: { kind: "lost", status: "가족에게 연락 중", since: "11:40", say: "워치 연결이 끊겼어요", sub: "마지막 수신 11:40 · 가람북로 근처" } }),
 
   e({ id: "e07", name: "강복례", age: 82, manager: "박지훈", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 68, lastRx: "14:08", locRx: "14:08", heart: "normal" }),
   e({ id: "e08", name: "문옥자", age: 77, manager: "최유나", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 73, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
@@ -67,7 +73,8 @@ export const elders: Elder[] = [
       ["안병철", 78, "박지훈", "3시간 55분째", 79, "14:11"],
       ["조덕희", 85, "최유나", "5시간 6분째", 70, "14:11"],
     ] as const
-  ).map(([name, age, manager, stay, bpm, lastRx], i): Elder => ({
+  ).map(([name, age, manager, stay, bpm, lastRx], i): Elder =>
+    e({
     id: `c${i}`,
     name,
     age,
@@ -80,8 +87,17 @@ export const elders: Elder[] = [
     lastRx,
     locRx: lastRx,
     heart: "normal",
-  })),
+  }),
+  ),
 ];
+
+// ponytail: 연락처는 더미. 실제로는 위듀 어르신 정보(본인)와 가족 방장(가족 대표)에서 받는다.
+const FAMILY = [["김지영", "딸"], ["이성민", "아들"], ["박현주", "며느리"], ["최동욱", "아들"], ["정미경", "딸"], ["한승우", "손자"]] as const;
+elders.forEach((x, i) => {
+  const [name, relation] = FAMILY[i % FAMILY.length];
+  x.phone = `010-${String(2100 + i * 317).slice(-4)}-${String(4800 + i * 593).slice(-4)}`;
+  x.family = { name, relation, phone: `010-${String(5300 + i * 271).slice(-4)}-${String(1900 + i * 433).slice(-4)}` };
+});
 
 export const van = {
   name: "2호차",
@@ -96,14 +112,13 @@ export const van = {
 /** 있는 곳 (기능정의서 4-2) */
 export const PLACE: Record<Place, string> = { center: "센터", van: "2호차", home: "집", out: "외출", last: "마지막 위치" };
 
-/** 센터에 바로 알림이 가는 일(기능정의서 4-6 「기관 알림 있음」)만 위로 올린다. 안심구역 이탈·오래 벗어 둠 등은 확인할 일 화면에서 다룬다. */
-export const needsContact = (x: Elder) => x.item?.kind === "heart" || x.item?.kind === "help";
+/** 센터에 바로 알림이 오는 일(심박 주의)만 목록 위로 올린다. 안심구역 이탈·오래 벗어 둠 등은 확인할 일 화면에서 다룬다. */
+export const needsContact = (x: Elder) => x.item?.kind === "heart";
 
-/** 지도 목록 묶기: 연락이 필요한 어르신(연락 전 먼저) / 나머지(심박을 늦게 받은 순) / 위치를 못 받는 어르신 */
 export function groupElders(list: Elder[]) {
   const urgent = list
     .filter(needsContact)
-    .sort((a, b) => Number(a.item!.stage === "처리 중") - Number(b.item!.stage === "처리 중"));
+    .sort((a, b) => STATUSES.indexOf(a.item!.status) - STATUSES.indexOf(b.item!.status));
   const rest = list.filter((x) => !needsContact(x) && x.heart !== "lost").sort((a, b) => a.lastRx.localeCompare(b.lastRx));
   const offline = list.filter((x) => !needsContact(x) && x.heart === "lost");
   return { urgent, rest, offline };

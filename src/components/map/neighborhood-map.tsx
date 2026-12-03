@@ -151,7 +151,7 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
 
         {/* 센터·차량 밖에 계신 분 */}
         {outside.map((x) => {
-          const alert = needsContact(x) && x.item?.stage === "처리 전";
+          const alert = needsContact(x) && x.item?.status === "확인 필요";
           const on = x.id === selectedId;
           return (
             <button

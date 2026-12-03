@@ -1,4 +1,4 @@
-import { ChevronDown, HandHelping, HeartPulse } from "lucide-react";
+import { ChevronDown, HeartPulse } from "lucide-react";
 import { NOW, PLACE, TODAY, type Elder } from "@/lib/dummy";
 
 type Groups = { urgent: Elder[]; rest: Elder[]; offline: Elder[] };
@@ -6,7 +6,7 @@ type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string)
 
 /** 어르신 목록: 연락이 필요한 어르신 / 나머지(워치·있는 곳·심박 표) / 위치를 못 받는 어르신 */
 export function ElderList({ groups, selectedId, onSelect }: Props) {
-  const waiting = groups.urgent.filter((x) => x.item?.stage === "처리 전").length;
+  const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length + groups.offline.length;
   return (
     <section className="flex w-[400px] shrink-0 flex-col overflow-hidden rounded-[20px] bg-surface" aria-label="어르신 목록">
@@ -21,7 +21,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
 
       <div className="flex-1 overflow-y-auto px-3 pb-4">
         {groups.urgent.length ? (
-          <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명은 아직 연락 전` : undefined}>
+          <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명 확인 필요` : undefined}>
             <ul className="flex flex-col gap-1.5">
               {groups.urgent.map((x) => (
                 <UrgentRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
@@ -70,50 +70,50 @@ function Group({ title, count, hint, children }: { title: string; count: number;
   );
 }
 
-/** 센터에 알림이 오는 일(심박 주의 · 도움 요청). 연락 전은 반전 판에 문장으로, 연락 중은 옅은 면에 한 줄로. */
+/** 심박 주의. 확인 필요는 반전 판에 문장으로, 연락 중은 옅은 면에 한 줄로, 무사하심은 더 옅게. */
 function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const it = x.item!;
-  const plate = it.stage === "처리 전";
-  const heart = it.kind === "heart";
-  const Icon = heart ? HeartPulse : HandHelping;
+  const plate = it.status === "확인 필요";
+  const done = it.status === "무사하심";
   return (
     <li>
       <button
         type="button"
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
-        className={`w-full rounded-2xl px-4 py-3 text-left transition-colors ${plate ? "bg-plate text-on-plate hover:bg-plate-2" : "bg-sunken hover:bg-line"} ${
-          selected ? "ring-2 ring-brand ring-offset-2 ring-offset-surface" : ""
-        }`}
+        className={`w-full rounded-2xl px-4 py-3 text-left transition-colors ${
+          plate ? "bg-plate text-on-plate hover:bg-plate-2" : done ? "text-ink-3 hover:bg-sunken" : "bg-sunken hover:bg-line"
+        } ${selected ? "ring-2 ring-brand ring-offset-2 ring-offset-surface" : ""}`}
       >
         <span className="flex items-center gap-2">
-          <span className="text-[16px] font-bold">{x.name}</span>
+          <span className={`text-[16px] font-bold ${done ? "text-ink-2" : ""}`}>{x.name}</span>
           <span className={`text-[13px] ${plate ? "text-on-plate-2" : "text-ink-3"}`}>{x.age}세</span>
-          <span
-            className={`ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
-              plate ? (heart ? "bg-caution text-white" : "bg-plate-2 text-on-plate") : "bg-surface text-ink-2"
-            }`}
-          >
-            <Icon size={13} strokeWidth={2.2} />
-            {heart ? "주의" : "도움 요청"}
+          <span className={`ml-auto rounded-full px-2 py-0.5 text-[12px] font-semibold ${plate ? "bg-plate-2 text-on-plate" : "bg-surface text-ink-2"}`}>
+            {it.status}
           </span>
         </span>
         {plate ? (
           <>
             <span className="mt-1.5 flex items-end justify-between gap-3">
-              <span className="text-[15px] leading-snug font-semibold">{it.say}</span>
+              <span className="flex items-center gap-1.5 text-[15px] leading-snug font-semibold">
+                <span className="flex items-center gap-1 rounded-full bg-caution px-2 py-0.5 text-[12px] text-white">
+                  <HeartPulse size={13} strokeWidth={2.2} />
+                  주의
+                </span>
+                {it.say}
+              </span>
               {it.figure ? (
                 <span className="flex shrink-0 items-baseline gap-1">
-                  <span className={`text-[26px] leading-none font-bold tracking-[-0.03em] ${heart ? "text-caution-on-dark" : ""}`}>{it.figure.value}</span>
+                  <span className="text-[26px] leading-none font-bold tracking-[-0.03em] text-caution-on-dark">{it.figure.value}</span>
                   <span className="text-[12px] text-on-plate-2">{it.figure.unit}</span>
                 </span>
               ) : null}
             </span>
-            <span className="mt-1 block text-[13px] text-on-plate-2">{it.sub} · 아직 연락 전</span>
+            <span className="mt-1 block text-[13px] text-on-plate-2">{it.sub}</span>
           </>
         ) : (
           <span className="mt-0.5 block text-[13px] text-ink-3">
-            {it.say} · <span className="text-ink-2">센터에서 연락 중</span>
+            {done ? it.say : <>주의 · <span className="font-semibold text-ink-2">{x.bpm}</span> BPM · {it.sub}</>}
           </span>
         )}
       </button>
@@ -123,7 +123,7 @@ function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
 
 const COLS = "grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_88px] gap-x-3";
 
-/** 나머지: 이름 · 있는 곳(위치 받은 시각) · 심박(심박 받은 시각). 워치를 벗으셨거나 끊기면 심박 칸이 그 상태를 말한다. */
+/** 나머지: 이름 · 있는 곳 · 심박. 받은 시각은 정보 패널에만. 워치를 벗으셨거나 끊기면 심박 칸이 그 상태를 말한다. */
 function Table({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
   return (
     <div className="rounded-2xl bg-sunken/70 p-1">
@@ -149,7 +149,7 @@ function TableRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         type="button"
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
-        className={`${COLS} w-full items-start rounded-xl px-3 py-2 text-left transition-colors ${
+        className={`${COLS} w-full items-baseline rounded-xl px-3 py-2 text-left transition-colors ${
           selected ? "bg-brand-tint" : look || "hover:bg-surface"
         }`}
       >
@@ -163,27 +163,17 @@ function TableRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
             <span className="shrink-0 font-semibold text-ink-2">{PLACE[x.place]}</span>
             <span className="truncate text-[13px] text-ink-3">{x.placeNote}</span>
           </span>
-          <span className="block text-[12px] text-ink-3">{x.locRx} 받음</span>
         </span>
 
         <span className="text-right">
           {x.heart === "off" ? (
-            <>
-              <span className="block text-[14px] font-semibold text-off">벗어 두심</span>
-              <span className="block text-[12px] text-off">{x.heartSince}부터</span>
-            </>
+<span className="text-[14px] font-semibold text-off">벗어 두심</span>
           ) : x.heart === "lost" ? (
-            <>
-              <span className="block text-[14px] font-semibold text-ink-2">연결 끊김</span>
-              <span className="block text-[12px] text-ink-3">{x.lastRx} 받음</span>
-            </>
+<span className="text-[14px] font-semibold text-ink-2">연결 끊김</span>
           ) : (
-            <>
-              <span className="block text-[14px] text-ink-2">
-                <span className="font-semibold">{x.bpm}</span> <span className="text-[12px] text-ink-3">BPM</span>
-              </span>
-              <span className="block text-[12px] text-ink-3">{x.lastRx} 받음</span>
-            </>
+            <span className="text-[14px] text-ink-2">
+              <span className="font-semibold">{x.bpm}</span> <span className="text-[12px] text-ink-3">BPM</span>
+            </span>
           )}
         </span>
       </button>

@@ -5,11 +5,15 @@ import { AppNav } from "@/components/app-nav";
 import { ElderList } from "@/components/map/elder-list";
 import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
-import { elders, groupElders } from "@/lib/dummy";
+import { elders as seed, groupElders, type Status } from "@/lib/dummy";
 
 /** 지도: 「누가 어디 계신가」. 확인할 일 처리는 확인할 일 화면이 맡는다. */
 export function MapScreen() {
+  const [elders, setElders] = useState(seed);
   const [selectedId, setSelectedId] = useState<string | null>("e01");
+  // ponytail: 화면 안에서만 바뀌는 상황. Supabase 연결 때 확인할 일 테이블에 저장한다.
+  const setStatus = (id: string, status: Status) =>
+    setElders((list) => list.map((x) => (x.id === id && x.item ? { ...x, item: { ...x.item, status } } : x)));
   const selected = elders.find((x) => x.id === selectedId) ?? null;
 
   return (
@@ -19,7 +23,7 @@ export function MapScreen() {
         <ElderList groups={groupElders(elders)} selectedId={selectedId} onSelect={setSelectedId} />
         <div className="relative flex min-w-0 flex-1">
           <NeighborhoodMap outside={elders.filter((x) => x.pos)} selectedId={selectedId} onSelect={setSelectedId} />
-          {selected ? <ElderPanel elder={selected} onClose={() => setSelectedId(null)} /> : null}
+          {selected ? <ElderPanel elder={selected} onClose={() => setSelectedId(null)} onStatus={setStatus} /> : null}
         </div>
       </main>
     </div>
