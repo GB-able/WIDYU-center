@@ -3,6 +3,13 @@
 export type HeartState = "caution" | "lost" | "off" | "normal";
 /** 확인할 일의 지금 상황. 센터 직원이 직접 바꾼다. */
 export const STATUSES = ["확인 필요", "본인에게 연락 중", "가족에게 연락 중", "무사하심"] as const;
+export const STATUS_MEANS: Record<(typeof STATUSES)[number], string> = {
+  "확인 필요": "아직 아무도 연락하지 않았어요",
+  "본인에게 연락 중": "어르신께 직접 연락하고 있어요",
+  "가족에게 연락 중": "가족에게 연락하고 있어요",
+  무사하심: "괜찮으신 걸 확인했어요",
+};
+export const ME = "이서윤 센터장";
 export type Status = (typeof STATUSES)[number];
 
 export type Place = "center" | "van" | "home" | "out" | "last";
@@ -24,6 +31,7 @@ export type Elder = {
   item?: {
     kind: "heart" | "zone" | "off" | "lost";
     status: Status;
+    changed?: { at: string; by: string }; // 마지막으로 상황을 바꾼 시각·사람
     since: string;
     say: string; // 무슨 일인지 한 문장
     figure?: { value: string; unit: string }; // 크게 보일 숫자
@@ -42,11 +50,11 @@ const e = (x: Omit<Elder, "phone" | "family">): Elder => ({ ...x, phone: "", fam
 
 export const elders: Elder[] = [
   e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "13:57", item: { kind: "heart", status: "확인 필요", since: "13:57", say: "심박이 평소와 달라요", figure: { value: "118", unit: "BPM" }, sub: "13:57부터 · 15분째" } }),
-  e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeNote: "4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", status: "가족에게 연락 중", since: "14:03", say: "심박이 평소와 달라요", figure: { value: "112", unit: "BPM" }, sub: "14:03부터 · 9분째" } }),
+  e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeNote: "4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", status: "가족에게 연락 중", changed: { at: "14:06", by: "최유나" }, since: "14:03", say: "심박이 평소와 달라요", figure: { value: "112", unit: "BPM" }, sub: "14:03부터 · 9분째" } }),
   e({ id: "e03", name: "박정자", age: 81, manager: "한도현", service: "주간보호", place: "out", placeNote: "새봄경로당 근처 · 24분째", address: "가람시 햇살구 새봄길 41 부근", bpm: 84, lastRx: "14:11", locRx: "14:11", heart: "normal", item: { kind: "zone", status: "확인 필요", since: "13:48", say: "안심구역 밖, 새봄경로당 근처에 계세요", figure: { value: "24", unit: "분째" }, sub: "13:48부터 · 24분째" }, pos: { x: 584, y: 256 } }),
   e({ id: "e04", name: "조순자", age: 80, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 2분째", address: "가람시 햇살구 햇살로 112", bpm: 76, lastRx: "14:11", locRx: "14:11", heart: "normal" }),
-  e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeNote: "4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "11:58", locRx: "14:11", heart: "off", heartSince: "11:58", item: { kind: "off", status: "본인에게 연락 중", since: "11:58", say: "워치를 2시간 14분째 벗어 두셨어요", sub: "11:58부터 · 2시간 14분째" } }),
-  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "11:40", locRx: "11:40", heart: "lost", item: { kind: "lost", status: "가족에게 연락 중", since: "11:40", say: "워치 연결이 끊겼어요", sub: "마지막 수신 11:40 · 가람북로 근처" } }),
+  e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeNote: "4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "11:58", locRx: "14:11", heart: "off", heartSince: "11:58", item: { kind: "off", status: "본인에게 연락 중", changed: { at: "12:10", by: "한도현" }, since: "11:58", say: "워치를 2시간 14분째 벗어 두셨어요", sub: "11:58부터 · 2시간 14분째" } }),
+  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "11:40", locRx: "11:40", heart: "lost", item: { kind: "lost", status: "가족에게 연락 중", changed: { at: "12:45", by: "최유나" }, since: "11:40", say: "워치 연결이 끊겼어요", sub: "마지막 수신 11:40 · 가람북로 근처" } }),
 
   e({ id: "e07", name: "강복례", age: 82, manager: "박지훈", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 68, lastRx: "14:08", locRx: "14:08", heart: "normal" }),
   e({ id: "e08", name: "문옥자", age: 77, manager: "최유나", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 73, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
