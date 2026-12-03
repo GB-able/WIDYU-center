@@ -1,33 +1,102 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T12:00:00Z",
+  "generatedAt": "2026-12-03T14:00:00Z",
   "title": "Design System: 위듀 센터",
   "extensions": {
     "colorMeta": {
-      "canvas": { "role": "neutral", "displayName": "바탕 회색" },
-      "surface": { "role": "neutral", "displayName": "흰 면" },
-      "sunken": { "role": "neutral", "displayName": "움푹한 회색" },
-      "ink": { "role": "neutral", "displayName": "먹" },
-      "brand": { "role": "primary", "displayName": "햇살 주황" },
-      "brand-tint": { "role": "primary", "displayName": "옅은 햇살" },
-      "caution": { "role": "secondary", "displayName": "주의 빨강" },
-      "caution-tint": { "role": "secondary", "displayName": "옅은 주의" },
-      "off": { "role": "tertiary", "displayName": "미착용 파랑" },
-      "plate": { "role": "neutral", "displayName": "검은 판 (고른 것)" }
+      "canvas": {
+        "role": "neutral",
+        "displayName": "바탕 회색"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "흰 면"
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "움푹한 회색"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "먹"
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "햇살 주황"
+      },
+      "brand-tint": {
+        "role": "primary",
+        "displayName": "옅은 햇살"
+      },
+      "caution": {
+        "role": "secondary",
+        "displayName": "주의 빨강"
+      },
+      "caution-tint": {
+        "role": "secondary",
+        "displayName": "옅은 주의"
+      },
+      "off": {
+        "role": "tertiary",
+        "displayName": "미착용 파랑"
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "검은 판 (고른 것)"
+      },
+      "brand-hover": {
+        "role": "primary",
+        "displayName": "햇살 주황 (누를 때)"
+      },
+      "caution-tint-hover": {
+        "role": "secondary",
+        "displayName": "옅은 주의 (누를 때)"
+      }
     },
     "typographyMeta": {
-      "figure": { "displayName": "숫자", "purpose": "정보 창 심박 BPM" },
-      "title": { "displayName": "묶음 제목", "purpose": "목록 묶음 제목" },
-      "body": { "displayName": "본문", "purpose": "이름, 메뉴, 본문" },
-      "meta": { "displayName": "보조", "purpose": "있는 곳, 시각, 칩" },
-      "label": { "displayName": "태그", "purpose": "태그, 주의 지속 시간" }
+      "figure": {
+        "displayName": "숫자",
+        "purpose": "정보 창 심박 BPM"
+      },
+      "title": {
+        "displayName": "묶음 제목",
+        "purpose": "목록 묶음 제목"
+      },
+      "body": {
+        "displayName": "본문",
+        "purpose": "이름, 메뉴, 본문"
+      },
+      "control": {
+        "displayName": "버튼·본문",
+        "purpose": "버튼, 필터, 정보 창 본문, 목록 평소 BPM"
+      },
+      "meta": {
+        "displayName": "보조",
+        "purpose": "있는 곳, 시각, 칩"
+      },
+      "label": {
+        "displayName": "태그",
+        "purpose": "태그, 주의 지속 시간"
+      }
     },
     "shadows": [
-      { "name": "float", "value": "0 6px 20px -4px rgb(30 30 29 / 0.16), 0 1px 3px rgb(30 30 29 / 0.08)", "purpose": "지도 위에 떠 있는 것(정보 창, 마커, 지도 카드, 지도 도구)에만." }
+      {
+        "name": "float",
+        "value": "0 6px 20px -4px rgb(30 30 29 / 0.16), 0 1px 3px rgb(30 30 29 / 0.08)",
+        "purpose": "지도 위에 떠 있는 것(정보 창, 마커, 지도 카드, 지도 도구)에만."
+      }
     ],
     "motion": [
-      { "name": "fold", "value": "width 200ms", "purpose": "메뉴 접기·펴기. 배치는 그대로, 글은 흐려지며 잘린다." },
-      { "name": "notice-roll", "value": "transform/opacity 500ms ease-out, 6초 간격", "purpose": "안내 배너 문구 넘기기. reduced-motion이면 넘기기만." }
+      {
+        "name": "fold",
+        "value": "width 200ms",
+        "purpose": "메뉴 접기·펴기. 배치는 그대로, 글은 흐려지며 잘린다."
+      },
+      {
+        "name": "notice-roll",
+        "value": "transform/opacity 500ms ease-out, 6초 간격",
+        "purpose": "안내 배너 문구 넘기기. reduced-motion이면 넘기기만."
+      }
     ]
   },
   "components": [
@@ -75,15 +144,55 @@
   "narrative": {
     "northStar": "조용한 관제실",
     "overview": "센터 사무실 PC에 하루 종일 띄워 두고 수시로 눈길을 주는 화면. 평소에는 아무것도 소리치지 않고, 확인이 필요한 일이 생겼을 때만 빨강이 켜진다. 색은 뜻을 가진다: 빨강은 주의, 검정은 지금 고른 것, 주황은 안내와 브랜드 점 하나. 정보는 같은 틀로 반복하고 상태가 바뀌면 바탕색과 태그만 바뀐다.",
-    "keyCharacteristics": ["따뜻한 회색 바탕 위 흰 조각, 테두리 없음", "색 = 뜻 (빨강 주의 · 검정 고름 · 주황 안내)", "상태가 달라도 같은 틀, 바뀌는 것은 바탕과 태그뿐", "숫자는 늘 tabular-nums, 시각은 「14:11」처럼 시각만", "평소 상태는 문장으로 말하지 않는다"],
-    "rules": [
-      { "name": "The Color Is Meaning Rule", "body": "빨강은 주의, 검정은 고른 것, 주황은 안내·브랜드. 고른 것을 테두리나 주황으로 표시하지 않는다.", "section": "colors" },
-      { "name": "The Quiet Normal Rule", "body": "정상은 색이 없다. 정상임을 알리는 문장도 쓰지 않는다.", "section": "colors" },
-      { "name": "The Time Only Rule", "body": "받은 시각은 「14:11」처럼 시각만. 시각과 지난 시간을 나란히 두지 않는다.", "section": "typography" },
-      { "name": "The Plain Count Rule", "body": "사람 수는 「N명」.", "section": "typography" },
-      { "name": "The Map-Only Shadow Rule", "body": "그림자는 지도 위에 떠 있는 것에만.", "section": "elevation" }
+    "keyCharacteristics": [
+      "따뜻한 회색 바탕 위 흰 조각, 테두리 없음",
+      "색 = 뜻 (빨강 주의 · 검정 고름 · 주황 안내)",
+      "상태가 달라도 같은 틀, 바뀌는 것은 바탕과 태그뿐",
+      "숫자는 늘 tabular-nums, 시각은 「14:11」처럼 시각만",
+      "평소 상태는 문장으로 말하지 않는다"
     ],
-    "dos": ["같은 뜻에는 같은 색: 고른 것은 어디서나 검은 판", "상태가 달라도 같은 틀, 바탕색과 태그만 바꾼다", "회색 바탕 위에 흰 조각, 조각 사이 8px 이상", "숫자는 tabular-nums, 시각은 「14:11」", "현장 말을 쓴다"],
-    "donts": ["고른 것에 주황 테두리 금지, 포커스 테두리도 먹색", "테두리로 칸 나누기 금지(메뉴 | 목록 | 지도 세로선 예외)", "목록 줄·버튼 그림자 금지", "빗금 무늬 금지", "KPI 카드 · 보라·파랑 그라데이션 금지", "「위험」「위급」, 정상일 때 「평소와 같아요」 금지", "시각과 지난 시간을 한 줄에 따로 나란히 두지 않는다"]
+    "rules": [
+      {
+        "name": "The Color Is Meaning Rule",
+        "body": "빨강은 주의, 검정은 고른 것, 주황은 안내·브랜드. 고른 것을 테두리나 주황으로 표시하지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Normal Rule",
+        "body": "정상은 색이 없다. 정상임을 알리는 문장도 쓰지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Time Only Rule",
+        "body": "받은 시각은 「14:11」처럼 시각만. 시각과 지난 시간을 나란히 두지 않는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Count Rule",
+        "body": "사람 수는 「N명」.",
+        "section": "typography"
+      },
+      {
+        "name": "The Map-Only Shadow Rule",
+        "body": "그림자는 지도 위에 떠 있는 것에만.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "같은 뜻에는 같은 색: 고른 것은 어디서나 검은 판",
+      "상태가 달라도 같은 틀, 바탕색과 태그만 바꾼다",
+      "회색 바탕 위에 흰 조각, 조각 사이 8px 이상",
+      "숫자는 tabular-nums, 시각은 「14:11」",
+      "현장 말을 쓴다"
+    ],
+    "donts": [
+      "고른 것에 주황 테두리 금지, 포커스 테두리도 먹색",
+      "테두리로 칸 나누기 금지(메뉴 | 목록 | 지도 세로선 예외)",
+      "목록 줄·버튼 그림자 금지",
+      "빗금 무늬 금지",
+      "KPI 카드 · 보라·파랑 그라데이션 금지",
+      "「위험」「위급」, 정상일 때 「평소와 같아요」 금지",
+      "시각과 지난 시간을 한 줄에 따로 나란히 두지 않는다"
+    ]
   }
 }
