@@ -4,18 +4,24 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { NoticeBanner } from "@/components/notice-banner";
 import { TodoDetail } from "@/components/todo/todo-detail";
-import { Scroller, Tag } from "@/components/ui";
-import { KIND_LABEL, NOW, TODAY, evalTodo, lasting, minutesBetween, statusLabel, type Elder, type Status } from "@/lib/dummy";
+import { Tag } from "@/components/ui";
+import { KIND_LABEL, NOW, STATUSES, TODAY, evalTodo, lasting, minutesBetween, statusLabel, type Elder, type Status } from "@/lib/dummy";
 
 /** 연락 중이 이만큼 넘으면 지난 시간을 주의로 보인다 (기능정의서 8절 43) */
 const LONG_CONTACT_MIN = 15;
 
-const GROUPS = [
-  { key: "wait", title: "확인 필요", has: (s: Status) => s === "확인 필요" },
-  { key: "contact", title: "연락 중", has: (s: Status) => s === "본인에게 연락 중" || s === "가족에게 연락 중" },
-  { key: "done", title: "무사하심 · 종료", has: (s: Status) => s === "무사하심" },
+/** 거르기: 지금 상황 넷을 처리 단계 셋으로 */
+const FILTERS = [
+  { key: "all", label: "전체", has: () => true },
+  { key: "wait", label: "처리 전", has: (s: Status) => s === "확인 필요" },
+  { key: "contact", label: "처리 중", has: (s: Status) => s === "본인에게 연락 중" || s === "가족에게 연락 중" },
+  { key: "done", label: "처리 끝", has: (s: Status) => s === "무사하심" },
 ] as const;
-type GroupKey = (typeof GROUPS)[number]["key"] | "all";
+type Filter = (typeof FILTERS)[number];
+
+/** 표의 칸: 지금 상황 | 무슨 일 | 어르신 | 생긴 때 | 가족 확인 | 담당. 좁으면 가족 확인 · 담당은 처리 정보에서만 */
+const COLS = "grid grid-cols-[112px_minmax(0,1fr)_96px_164px] @min-[860px]:grid-cols-[112px_minmax(0,1fr)_96px_164px_128px_64px] items-center gap-x-4";
+const WIDE = "hidden @min-[860px]:block";
 
 type Props = {
   elders: Elder[];
@@ -27,104 +33,93 @@ type Props = {
   onMap: (id: string) => void;
 };
 
-/** 확인할 일: 메뉴 | 일 목록 | 처리 정보. 지도와 같은 3단. */
+/** 확인할 일: 메뉴 | 전체 표 | 처리 정보. 표는 처리 전 → 처리 중 → 처리 끝, 평가 대비는 늘 마지막. */
 export function TodoScreen({ elders, selectedId, onSelect, onStatus, onLog, onMap }: Props) {
-  const [filter, setFilter] = useState<GroupKey>("all");
-  const withItem = elders.filter((x) => x.item);
-  // 같은 상황 안에서는 심박 주의가 먼저, 그다음 먼저 생긴 일
-  const ordered = (list: Elder[]) =>
-    [...list].sort((a, b) => Number(b.item!.kind === "heart") - Number(a.item!.kind === "heart") || (a.item!.day ? 1 : 0) - (b.item!.day ? 1 : 0) || a.item!.since.localeCompare(b.item!.since));
-  const groups = GROUPS.map((g) => ({
-    ...g,
-    rows: ordered(withItem.filter((x) => g.has(x.item!.status))),
-    // 평가 대비(센터 전체)는 늘 그 묶음의 마지막
-    center: g.has(evalTodo.status),
-  }));
-  const count = (g: (typeof groups)[number]) => g.rows.length + (g.center ? 1 : 0);
-  const total = groups.reduce((n, g) => n + count(g), 0);
-  const shown = filter === "all" ? groups : groups.filter((g) => g.key === filter);
+  const [filter, setFilter] = useState<Filter>(FILTERS[0]);
+  const all = elders
+    .filter((x) => x.item)
+    .sort((a, b) => {
+      const p = a.item!, q = b.item!;
+      // 처리 전 → 처리 중 → 처리 끝, 같은 단계 안에서는 심박 주의 먼저, 그다음 먼저 생긴 일
+      const stage = (s: Status) => FILTERS.findIndex((f) => f.key !== "all" && f.has(s));
+      return stage(p.status) - stage(q.status) || Number(q.kind === "heart") - Number(p.kind === "heart") || (p.day ? 1 : 0) - (q.day ? 1 : 0) || p.since.localeCompare(q.since) || STATUSES.indexOf(p.status) - STATUSES.indexOf(q.status);
+    });
+  const count = (f: Filter) => all.filter((x) => f.has(x.item!.status)).length + (f.has(evalTodo.status) ? 1 : 0);
+  const rows = all.filter((x) => filter.has(x.item!.status));
+  const showEval = filter.has(evalTodo.status);
   const selected = elders.find((x) => x.id === selectedId && x.item) ?? null;
 
   return (
-    <>
-      <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4" aria-label="확인할 일 목록">
-        <p className="flex items-baseline justify-between pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
-          <span>
-            확인할 일 <span className="font-semibold text-ink-2 tabular-nums">{total}건</span>
-          </span>
-          <span className="tabular-nums">
-            {TODAY} {NOW} 기준
-          </span>
-        </p>
-        <div className="pr-4 pl-1">
-          <Scroller label="상황">
-            {[{ key: "all" as const, title: "전체", n: total }, ...groups.map((g) => ({ key: g.key, title: g.title, n: count(g) }))].map((f) => {
-              const on = filter === f.key;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setFilter(f.key)}
-                  className={`flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors ${
-                    on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-surface"
-                  }`}
-                >
-                  {f.title}
-                  <span className={on ? "text-on-plate-2" : f.key === "wait" && f.n ? "font-semibold text-caution" : "text-ink-3"}>{f.n}</span>
-                </button>
-              );
-            })}
-          </Scroller>
-        </div>
+    <main className="-ml-4 flex min-w-0 flex-1 flex-col overflow-hidden">
+      <NoticeBanner />
+      <div className="flex min-h-0 flex-1">
+        <section className="@container flex min-w-0 flex-1 flex-col overflow-hidden pt-4 pl-4" aria-label="확인할 일 표">
+          <div className="flex items-center gap-3 pr-6 pb-3 pl-4">
+            <h1 className="text-[20px] font-bold tracking-[-0.02em]">확인할 일</h1>
+            <div role="radiogroup" aria-label="처리 단계" className="flex gap-1">
+              {FILTERS.map((f) => {
+                const on = filter.key === f.key;
+                const n = count(f);
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setFilter(f)}
+                    className={`flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors ${
+                      on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-surface"
+                    }`}
+                  >
+                    {f.label}
+                    <span className={on ? "text-on-plate-2" : f.key === "wait" && n ? "font-semibold text-caution" : "text-ink-3"}>{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="ml-auto text-[13px] text-ink-3 tabular-nums">
+              {TODAY} {NOW} 기준
+            </span>
+          </div>
 
-        <div className="flex-1 overflow-y-auto pr-1.5 pb-4 [scrollbar-gutter:stable]">
-          {total === 0 ? (
-            <p className="mt-4 rounded-2xl bg-surface/70 px-4 py-8 text-center text-[14px] text-ink-3">오늘 확인할 일이 없어요</p>
+          <div className={`${COLS} pr-[30px] pb-2 pl-6 text-[12px] font-semibold text-ink-3`} aria-hidden>
+            <span>지금 상황</span>
+            <span>무슨 일</span>
+            <span>어르신</span>
+            <span>생긴 때</span>
+            <span className={WIDE}>가족 확인</span>
+            <span className={WIDE}>담당</span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto pr-1.5 pb-4 pl-2 [scrollbar-gutter:stable]">
+            {rows.length || showEval ? (
+              <ul className="flex flex-col gap-2">
+                {rows.map((x) => (
+                  <TodoRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+                ))}
+                {showEval ? <EvalRow /> : null}
+              </ul>
+            ) : (
+              <p className="rounded-2xl bg-surface/70 px-4 py-8 text-center text-[14px] text-ink-3">
+                {filter.key === "all" ? "오늘 확인할 일이 없어요" : filter.key === "wait" ? "처리 전인 일이 없어요" : filter.key === "contact" ? "처리 중인 일이 없어요" : "오늘 처리를 마친 일이 없어요"}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <aside className="flex w-[400px] shrink-0 flex-col overflow-hidden border-l border-ink/10" aria-label="처리 정보">
+          {selected ? (
+            <TodoDetail key={selected.id} elder={selected} onStatus={onStatus} onLog={onLog} onMap={onMap} />
           ) : (
-            shown.map((g) => (
-              <div key={g.key} className="pt-3">
-                <h2 className="flex items-baseline gap-1.5 px-2 pb-2 text-[16px] font-bold tracking-[-0.01em]">
-                  {g.title}
-                  <span className="text-ink-3">{count(g)}건</span>
-                </h2>
-                {count(g) ? (
-                  <ul className="flex flex-col gap-2">
-                    {g.rows.map((x) => (
-                      <TodoRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
-                    ))}
-                    {g.center ? <EvalRow /> : null}
-                  </ul>
-                ) : (
-                  <p className="rounded-2xl bg-surface/70 px-4 py-5 text-center text-[14px] text-ink-3">
-                    {g.key === "wait" ? "지금 확인이 필요한 일은 없어요" : g.key === "contact" ? "연락 중인 일이 없어요" : "오늘 끝난 일이 없어요"}
-                  </p>
-                )}
-              </div>
-            ))
+            <p className="grid flex-1 place-items-center px-8 text-center text-[15px] text-ink-3">표에서 일을 고르면 처리 정보가 보여요</p>
           )}
-        </div>
-      </section>
-
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <NoticeBanner />
-        {selected ? (
-          <TodoDetail key={selected.id} elder={selected} onStatus={onStatus} onLog={onLog} onMap={onMap} />
-        ) : (
-          <p className="grid flex-1 place-items-center text-[15px] text-ink-3">왼쪽 목록에서 일을 고르면 처리 정보가 보여요</p>
-        )}
-      </main>
-    </>
+        </aside>
+      </div>
+    </main>
   );
 }
 
-/**
- * 확인할 일 한 줄. 사람이 아니라 일이 제목이다(지도 어르신 줄과 헷갈리지 않게):
- *   무슨 일 (태그: 지금 상황 · 오래 연락 중)        BPM(심박 주의일 때)
- *   어르신 이름 나이 · 13:57부터 15분째
- * 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면, 끝난 일은 흐리게.
- */
+/** 표 한 줄. 처리 전은 옅은 빨강 면, 고른 줄은 검은 면, 처리 끝은 흐리게. */
 function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const it = x.item!;
   const wait = it.status === "확인 필요";
@@ -139,6 +134,7 @@ function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boo
       ? "bg-caution-tint hover:bg-caution-tint-hover"
       : `bg-surface hover:bg-surface/70 ${done ? "opacity-60 hover:opacity-100" : ""}`;
   const sub = selected ? "text-on-plate-2" : "text-ink-3";
+  const body = selected ? "text-on-plate" : "text-ink-2";
   const when = done ? `${it.day ? `${it.day} ` : ""}${it.since}` : `${it.since}부터 ${lasting(it.since)}`;
   return (
     <li>
@@ -146,33 +142,29 @@ function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boo
         type="button"
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
-        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-[background-color,opacity] ${look}`}
+        className={`${COLS} min-h-14 w-full rounded-xl px-4 py-2.5 text-left text-[14px] transition-[background-color,opacity] ${look}`}
       >
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate text-[15px] font-semibold">{KIND_LABEL[it.kind]}</span>
-          <Tag tone={selected ? "picked" : wait ? "caution" : undefined} className="self-center">
-            {statusLabel(it.status, it.kind)}
-          </Tag>
+        <span className="flex flex-col items-start gap-0.5">
+          <Tag tone={selected ? "picked" : wait ? "caution" : undefined}>{statusLabel(it.status, it.kind)}</Tag>
           {contactMin > LONG_CONTACT_MIN ? (
-            <Tag tone={selected ? "picked" : "caution"} className={`self-center ${selected ? "text-caution-on-dark" : "bg-caution-tint"}`}>
-              연락 {lasting(it.changed!.at)}
-            </Tag>
+            <span className={`pl-1.5 text-[12px] font-semibold ${selected ? "text-caution-on-dark" : "text-caution"}`}>연락 {lasting(it.changed!.at)}</span>
           ) : null}
         </span>
-        {heart ? (
-          <span className="row-span-2 flex items-baseline gap-1 tabular-nums">
-            <span className={`text-[20px] font-bold ${selected ? "text-caution-on-dark" : "text-caution"}`}>{x.bpm ?? "—"}</span>
-            <span className={`text-[12px] ${sub}`}>BPM</span>
-          </span>
-        ) : (
-          <span className="row-span-2" />
-        )}
-        <span className={`truncate text-[13px] ${sub}`}>
-          <span className={selected ? "text-on-plate" : "text-ink-2"}>
-            {x.name} {x.age}세
-          </span>{" "}
-          · {when}
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate text-[15px] font-semibold">{KIND_LABEL[it.kind]}</span>
+          {heart ? (
+            <span className="shrink-0 tabular-nums">
+              <span className={`text-[15px] font-bold ${selected ? "text-caution-on-dark" : "text-caution"}`}>{x.bpm ?? "—"}</span>
+              <span className={`text-[12px] ${sub}`}> BPM</span>
+            </span>
+          ) : null}
         </span>
+        <span className="truncate">
+          <span className="font-semibold">{x.name}</span> <span className={`text-[12px] ${sub}`}>{x.age}세</span>
+        </span>
+        <span className={`whitespace-nowrap tabular-nums ${body}`}>{when}</span>
+        <span className={`${WIDE} truncate ${body}`}>{it.family}</span>
+        <span className={`${WIDE} truncate ${body}`}>{x.manager}</span>
       </button>
     </li>
   );
@@ -185,20 +177,21 @@ function EvalRow() {
     <li>
       <a
         href="#records"
-        className={`grid grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 transition-colors ${
+        className={`${COLS} min-h-14 rounded-xl px-4 py-2.5 text-[14px] transition-colors ${
           wait ? "bg-caution-tint hover:bg-caution-tint-hover" : "bg-surface opacity-60 hover:opacity-100"
         }`}
       >
-        <span className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold">상태변화기록 미작성 {evalTodo.missing.length}명</span>
-          <Tag tone={wait ? "caution" : undefined} className="self-center">
-            {statusLabel(evalTodo.status, "eval")}
-          </Tag>
+        <span>
+          <Tag tone={wait ? "caution" : undefined}>{statusLabel(evalTodo.status, "eval")}</Tag>
         </span>
-        <ChevronRight size={18} className="row-span-2 text-ink-3" aria-hidden />
-        <span className="truncate text-[13px] text-ink-3">
-          <span className="text-ink-2">센터 전체</span> · 평가 대비 · 이번 주
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="truncate text-[15px] font-semibold">평가 대비 · 상태변화기록 미작성 {evalTodo.missing.length}명</span>
+          <ChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden />
         </span>
+        <span className="font-semibold">센터 전체</span>
+        <span className="text-ink-2">이번 주</span>
+        <span className={`${WIDE} text-ink-3`}>—</span>
+        <span className={`${WIDE} text-ink-3`}>—</span>
       </a>
     </li>
   );

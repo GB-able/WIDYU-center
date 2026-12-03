@@ -26,25 +26,25 @@ export function TodoDetail({ elder: x, onStatus, onLog, onMap }: Props) {
   const it = x.item!;
   return (
     <div className="flex-1 overflow-y-auto p-4 [scrollbar-gutter:stable]">
-      <header className="flex items-start justify-between gap-4 px-1 pt-1 pb-4">
-        <div>
+      <header className="px-1 pt-1 pb-4">
+        <div className="flex items-start justify-between gap-3">
           <h2 className="text-[20px] font-bold tracking-[-0.02em]">{KIND_LABEL[it.kind]}</h2>
-          <p className="mt-1 flex items-center gap-1.5">
-            <span className="mr-1 text-[15px] font-semibold">
-              {x.name} <span className="text-[14px] font-normal text-ink-3">{x.age}세</span>
-            </span>
-            <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">담당 {x.manager}</span>
-            <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">{x.service}</span>
-          </p>
+          <button
+            type="button"
+            onClick={() => onMap(x.id)}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink"
+          >
+            <MapIcon size={15} className="text-ink-3" />
+            지도에서 보기
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onMap(x.id)}
-          className="flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 transition-colors hover:text-ink"
-        >
-          <MapIcon size={16} className="text-ink-3" />
-          지도에서 보기
-        </button>
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 whitespace-nowrap">
+          <span className="mr-1 text-[15px] font-semibold">
+            {x.name} <span className="text-[14px] font-normal text-ink-3">{x.age}세</span>
+          </span>
+          <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">담당 {x.manager}</span>
+          <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">{x.service}</span>
+        </p>
       </header>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-3">
