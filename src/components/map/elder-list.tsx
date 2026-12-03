@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, HeartPulse } from "lucide-react";
-import { NOW, PLACE, TODAY, minutesBetween, type Elder, type Place } from "@/lib/dummy";
+import { ChevronDown } from "lucide-react";
+import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder, type Place } from "@/lib/dummy";
 
 const PLACE_FILTERS: { key: Place | "all"; label: string }[] = [
   { key: "all", label: "전체" },
@@ -44,7 +44,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명 확인 필요` : undefined}>
             <ul className="flex flex-col gap-2">
               {groups.urgent.map((x) => (
-                <UrgentRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+                <ElderRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
               ))}
             </ul>
           </Group>
@@ -149,69 +149,12 @@ function Group({ title, count, hint, aside, children }: { title: string; count: 
   );
 }
 
-/** 심박 주의. 확인 필요는 옅은 빨강 면에 문장으로, 연락 중은 흰 면에 한 줄로, 무사하심은 더 옅게. 고른 줄은 검은 면. */
-function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
-  const it = x.item!;
-  const wait = it.status === "확인 필요";
-  const done = it.status === "무사하심";
-  const sub = selected ? "text-on-plate-2" : "text-ink-3";
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onSelect(x.id)}
-        aria-pressed={selected}
-        className={`w-full rounded-2xl px-4 py-3 text-left transition-colors ${
-          selected ? "bg-plate text-on-plate" : wait ? "bg-caution-tint hover:bg-[#f9e1dc]" : done ? "bg-surface/60 text-ink-3 hover:bg-surface" : "bg-surface hover:bg-surface/70"
-        }`}
-      >
-        <span className="flex items-center gap-2">
-          <span className={`text-[16px] font-bold ${done && !selected ? "text-ink-2" : ""}`}>{x.name}</span>
-          <span className={`text-[13px] ${sub}`}>{x.age}세</span>
-          <span
-            className={`ml-auto rounded-full px-2 py-0.5 text-[12px] font-semibold ${
-              selected ? "bg-plate-2 text-on-plate" : wait ? "bg-surface text-caution" : "bg-sunken text-ink-2"
-            }`}
-          >
-            {it.status}
-            {!wait && !done && it.changed ? ` · ${elapsed(it.changed.at)}` : ""}
-          </span>
-        </span>
-        {wait ? (
-          <>
-            <span className="mt-1.5 flex items-end justify-between gap-3">
-              <span className="flex items-center gap-1.5 text-[15px] leading-snug font-semibold">
-                <span className="flex items-center gap-1 rounded-full bg-caution px-2 py-0.5 text-[12px] text-white">
-                  <HeartPulse size={13} strokeWidth={2.2} />
-                  주의
-                </span>
-                {it.say}
-              </span>
-              {it.figure ? (
-                <span className="flex shrink-0 items-baseline gap-1">
-                  <span className={`text-[26px] leading-none font-bold tracking-[-0.03em] tabular-nums ${selected ? "text-caution-on-dark" : "text-caution"}`}>{it.figure.value}</span>
-                  <span className={`text-[12px] ${sub}`}>{it.figure.unit}</span>
-                </span>
-              ) : null}
-            </span>
-            <span className={`mt-1 block text-[13px] ${sub}`}>{it.sub}</span>
-          </>
-        ) : (
-          <span className={`mt-0.5 block text-[13px] ${sub}`}>
-            {done ? it.say : <>주의 · <span className={`font-semibold ${selected ? "text-on-plate" : "text-ink-2"}`}>{x.bpm}</span> BPM · {it.sub}</>}
-          </span>
-        )}
-      </button>
-    </li>
-  );
-}
-
 /** 나머지: 흐리게. 이름 · 심박 / 있는 곳. 받은 시각은 정보 패널에만. 워치를 벗으셨거나 끊기면 심박은 — */
 function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
   return (
     <ul className="flex flex-col gap-2">
       {elders.map((x) => (
-        <QuietRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+        <ElderRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
       ))}
     </ul>
   );
@@ -223,25 +166,52 @@ const elapsed = (at: string) => {
   return m < 1 ? "방금" : `${m}분째`;
 };
 
-function QuietRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
-  const look = selected ? "bg-plate text-on-plate" : x.heart === "lost" ? "hatch-lost bg-surface/60" : "bg-surface hover:bg-surface/70";
+/**
+ * 어르신 한 줄. 연락이 필요한 분도 나머지 분도 같은 틀:
+ *   이름 나이 (태그: 지금 상황 · 미착용 · 연결 끊김)        BPM
+ *   있는 곳 · 머문 시간
+ * 확인 필요는 옅은 빨강 면, 심박 주의는 BPM이 빨강, 고른 줄은 검은 면.
+ */
+function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
+  const it = needsContact(x) ? x.item : undefined;
+  const wait = it?.status === "확인 필요";
+  const caution = !!it && it.status !== "무사하심";
+  const look = selected
+    ? "bg-plate text-on-plate"
+    : wait
+      ? "bg-caution-tint hover:bg-[#f9e1dc]"
+      : x.heart === "lost"
+        ? "hatch-lost bg-surface/60"
+        : "bg-surface hover:bg-surface/70";
   const sub = selected ? "text-on-plate-2" : "text-ink-3";
+  const tag = "self-center rounded-full px-1.5 text-[12px] font-semibold whitespace-nowrap";
   return (
     <li>
       <button
         type="button"
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
-        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2 text-left transition-colors ${look}`}
+        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-colors ${look}`}
       >
-        <span className="flex items-baseline gap-1.5">
-          <span className={`text-[15px] font-semibold ${selected ? "" : "text-ink-2"}`}>{x.name}</span>
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <span className={`text-[15px] font-semibold ${selected || it ? "" : "text-ink-2"}`}>{x.name}</span>
           <span className={`text-[12px] ${sub}`}>{x.age}세</span>
-          {x.heart === "off" ? <span className="self-center rounded-full bg-off-tint px-1.5 text-[12px] font-semibold text-off">미착용</span> : null}
-          {x.heart === "lost" ? <span className="self-center rounded-full bg-sunken px-1.5 text-[12px] font-semibold text-ink-2">연결 끊김</span> : null}
+          {it ? (
+            <span className={`${tag} ${selected ? "bg-plate-2 text-on-plate" : wait ? "bg-surface text-caution" : "bg-sunken text-ink-2"}`}>
+              {it.status}
+              {!wait && it.status !== "무사하심" && it.changed ? ` · ${elapsed(it.changed.at)}` : ""}
+            </span>
+          ) : null}
+          {x.heart === "off" ? <span className={`${tag} bg-off-tint text-off`}>미착용</span> : null}
+          {x.heart === "lost" ? <span className={`${tag} bg-sunken text-ink-2`}>연결 끊김</span> : null}
         </span>
-        <span className={`row-span-2 text-[14px] tabular-nums ${selected ? "" : "text-ink-2"}`}>
-          <span className="font-semibold">{x.bpm ?? "—"}</span> <span className={`text-[12px] ${sub}`}>BPM</span>
+        <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
+          <span
+            className={`font-bold ${caution ? `text-[20px] ${selected ? "text-caution-on-dark" : "text-caution"}` : "text-[14px] font-semibold"}`}
+          >
+            {x.bpm ?? "—"}
+          </span>
+          <span className={`text-[12px] ${sub}`}>BPM</span>
         </span>
         <span className={`truncate text-[13px] ${sub}`}>
           {PLACE[x.place]} · {x.placeNote}
