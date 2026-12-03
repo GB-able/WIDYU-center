@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder, type Place } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, needsContact, type Elder, type Place } from "@/lib/dummy";
 
 const PLACE_FILTERS: { key: Place | "all"; label: string }[] = [
   { key: "all", label: "전체" },
@@ -160,12 +160,6 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
   );
 }
 
-/** 상황이 바뀐 뒤 지난 시간 (기준 시각 NOW) */
-const elapsed = (at: string) => {
-  const m = minutesBetween(at, NOW);
-  return m < 1 ? "방금" : `${m}분째`;
-};
-
 /**
  * 어르신 한 줄. 연락이 필요한 분도 나머지 분도 같은 틀:
  *   이름 나이 (태그: 지금 상황 · 미착용 · 연결 끊김)        BPM
@@ -199,7 +193,6 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           {it ? (
             <span className={`${tag} ${selected ? "bg-plate-2 text-on-plate" : wait ? "bg-surface text-caution" : "bg-sunken text-ink-2"}`}>
               {it.status}
-              {!wait && it.status !== "무사하심" && it.changed ? ` · ${elapsed(it.changed.at)}` : ""}
             </span>
           ) : null}
           {x.heart === "off" ? <span className={`${tag} bg-off-tint text-off`}>미착용</span> : null}
