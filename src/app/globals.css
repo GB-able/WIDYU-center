@@ -55,9 +55,15 @@
     background: var(--color-brand-tint);
     color: var(--color-brand-ink);
   }
+  /* 키보드로 옮겨 다닐 때만 진한 테두리. 주황은 쓰지 않는다. */
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
+  }
+  /* 고르기 상자는 마우스로 눌러도 focus-visible이 되어 테두리 대신 흰 바탕으로 */
+  select:focus-visible {
+    outline: none;
+    background-color: var(--color-surface);
   }
   * {
     scrollbar-width: thin;
