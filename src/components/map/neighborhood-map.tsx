@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Bus, ChevronDown, HeartPulse, Maximize2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { Building2, Bus, ChevronDown, HeartPulse, House, MapPin, Maximize2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { CENTER, NOW, PLACE, needsContact, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
@@ -183,7 +183,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
 
 /*
  * 표시는 모두 꼬리 없는 캡슐 하나. 평소엔 작고 조용하게, 정보는 고르면 위에 열린다.
- * 1. 어르신: 이름만.
+ * 1. 어르신: 있는 곳 아이콘(집 · 안심구역 · 외출) + 이름.
  * 2·3. 센터·송영 차량: 아이콘 + 인원 숫자 (아이콘만 다르다).
  * 이상이 있으면 검은 면 + 빨간 표시. 고른 표시는 진한 테두리 하나.
  */
@@ -192,8 +192,12 @@ const PICKED = "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]";
 /** 지금 눈에 띄어야 하는 분: 무사하심이 아닌 심박 주의 */
 const caution = (x: Elder) => needsContact(x) && x.item?.status !== "무사하심";
 
+/** 있는 곳 아이콘: 집 · 안심구역(센터) · 외출 */
+const PLACE_ICON = { home: House, center: ShieldCheck, out: MapPin, last: MapPin, van: Bus } as const;
+
 function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const wait = needsContact(x) && x.item?.status === "확인 필요";
+  const Icon = PLACE_ICON[x.place];
   return (
     <button
       type="button"
@@ -204,10 +208,13 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
       style={at(x.pos!)}
     >
       <span
-        className={`relative flex h-8 items-center rounded-full px-3 text-[14px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
+        className={`relative flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
           wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
         } ${selected ? PICKED : ""}`}
       >
+        <span className={`grid size-6 place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
+          <Icon size={13} />
+        </span>
         {x.name}
         {wait ? <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-caution ring-2 ring-surface" /> : null}
       </span>
