@@ -42,7 +42,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
       <div className="flex-1 overflow-y-auto pb-4">
         {groups.urgent.length ? (
           <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명 확인 필요` : undefined}>
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex flex-col gap-2">
               {groups.urgent.map((x) => (
                 <UrgentRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
               ))}
@@ -209,7 +209,7 @@ function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
 /** 나머지: 흐리게. 이름 · 심박 / 있는 곳. 받은 시각은 정보 패널에만. 워치를 벗으셨거나 끊기면 심박은 — */
 function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-2">
       {elders.map((x) => (
         <QuietRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
       ))}
