@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
@@ -33,8 +33,8 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
   const [sort, setSort] = useState<SortKey>("name");
   const rest = groups.rest.filter(place.has).sort(SORTS[sort].fn);
   return (
-    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4 pr-4" aria-label="어르신 목록">
-      <p className="flex items-baseline justify-between px-2 pt-1 pb-3 text-[13px] text-ink-3">
+    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4" aria-label="어르신 목록">
+      <p className="flex items-baseline justify-between pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
         <span>
           담당 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
         </span>
@@ -42,7 +42,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           {TODAY} {NOW} 기준
         </span>
       </p>
-      <div className="flex items-center gap-2 px-1 pb-1">
+      <div className="flex items-center gap-2 pr-4 pb-1 pl-1">
         <FilterButton label="담당자 전체" />
         <FilterButton label="서비스 전체" />
         <label className="ml-auto flex cursor-pointer items-center gap-2 text-[14px] text-ink-2">
@@ -50,7 +50,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           오늘 오시는 분
         </label>
       </div>
-      <div className="flex-1 overflow-y-auto pb-4">
+      <div className="flex-1 overflow-y-auto pr-1.5 pb-4 [scrollbar-gutter:stable]">
         {groups.urgent.length ? (
           <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명 확인 필요` : undefined}>
             <ul className="flex flex-col gap-2">
@@ -82,7 +82,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
             </label>
           }
         >
-          <div className="flex overflow-x-auto pb-2" role="radiogroup" aria-label="있는 곳">
+          <Scroller label="있는 곳">
             {PLACE_FILTERS.map((f) => {
               const n = groups.rest.filter(f.has).length;
               const on = place.key === f.key;
@@ -93,7 +93,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
                   role="radio"
                   aria-checked={on}
                   onClick={() => setPlace(f)}
-                  className={`flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13px] whitespace-nowrap transition-colors ${
+                  className={`flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] whitespace-nowrap transition-colors ${
                     on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-surface"
                   }`}
                 >
@@ -102,7 +102,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
                 </button>
               );
             })}
-          </div>
+          </Scroller>
           {rest.length ? (
             <Rows elders={rest} selectedId={selectedId} onSelect={onSelect} />
           ) : (
@@ -113,6 +113,45 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
       </div>
 
     </section>
+  );
+}
+
+/** 가로로 넘기는 줄. 넘칠 때만 양쪽에 넘기기 버튼이 보인다. */
+function Scroller({ label, children }: { label: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  const check = () => {
+    const el = ref.current;
+    if (el) setEdge({ l: el.scrollLeft > 1, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+  };
+  useEffect(() => {
+    const ro = new ResizeObserver(check);
+    ro.observe(ref.current!);
+    return () => ro.disconnect();
+  }, []);
+  const go = (d: number) => ref.current?.scrollBy({ left: d * 160, behavior: "smooth" });
+  const arrow = "absolute top-0 grid h-8 w-12 items-center from-canvas from-50% to-transparent";
+  const btn = "grid size-7 place-items-center rounded-full bg-surface text-ink-2 hover:text-ink";
+  return (
+    <div className="relative mb-2">
+      <div ref={ref} onScroll={check} role="radiogroup" aria-label={label} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+        {children}
+      </div>
+      {edge.l ? (
+        <span className={`${arrow} left-0 justify-start bg-gradient-to-r`}>
+          <button type="button" onClick={() => go(-1)} aria-label="앞으로 넘기기" className={btn}>
+            <ChevronLeft size={16} />
+          </button>
+        </span>
+      ) : null}
+      {edge.r ? (
+        <span className={`${arrow} right-0 justify-end bg-gradient-to-l`}>
+          <button type="button" onClick={() => go(1)} aria-label="뒤로 넘기기" className={btn}>
+            <ChevronRight size={16} />
+          </button>
+        </span>
+      ) : null}
+    </div>
   );
 }
 
