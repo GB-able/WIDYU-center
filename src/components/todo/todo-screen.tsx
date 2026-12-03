@@ -65,6 +65,22 @@ export function TodoScreen({ elders, selectedId, onSelect, onStatus, onLog, onMa
     <main className="-ml-4 flex min-w-0 flex-1 flex-col overflow-hidden">
       <NoticeBanner />
       <div className="flex min-h-0 flex-1 p-4 pl-8">
+
+        {/* 처리 정보: 고르면 표 왼쪽에서 열리고(지도 정보 창과 같은 쪽), ✕ · Esc · 같은 줄 다시 누르기로 닫힌다. 닫히면 표가 넓어진다 */}
+        <aside
+          aria-label="처리 정보"
+          aria-hidden={!open}
+          inert={!open}
+          className={`shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "w-[376px] min-[1600px]:w-[436px]" : "w-0"}`}
+        >
+          <div
+            className={`mr-4 flex h-full w-[360px] min-[1600px]:w-[420px] flex-col overflow-hidden rounded-[14px] bg-surface ring-1 ring-line transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              open ? "translate-x-0 opacity-100" : "-translate-x-10 opacity-0"
+            }`}
+          >
+            {shown ? <TodoDetail key={shown.id} elder={shown} onStatus={onStatus} onLog={onLog} onMap={onMap} onClose={() => onSelect(null)} /> : null}
+          </div>
+        </aside>
         <section className="@container flex min-w-0 flex-1 flex-col" aria-labelledby="todo-h">
           <header className="flex flex-wrap items-end gap-x-6 gap-y-3 pb-4">
             <div className="mr-auto">
@@ -135,28 +151,13 @@ export function TodoScreen({ elders, selectedId, onSelect, onStatus, onLog, onMa
           </div>
         </section>
 
-        {/* 처리 정보: 고르면 오른쪽에서 열리고, ✕ · Esc · 같은 줄 다시 누르기로 닫힌다. 닫히면 표가 넓어진다 */}
-        <aside
-          aria-label="처리 정보"
-          aria-hidden={!open}
-          inert={!open}
-          className={`shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "w-[436px]" : "w-0"}`}
-        >
-          <div
-            className={`ml-4 flex h-full w-[420px] flex-col overflow-hidden rounded-[14px] bg-surface ring-1 ring-line transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-              open ? "translate-x-0 opacity-100" : "translate-x-10 opacity-0"
-            }`}
-          >
-            {shown ? <TodoDetail key={shown.id} elder={shown} onStatus={onStatus} onLog={onLog} onMap={onMap} onClose={() => onSelect(null)} /> : null}
-          </div>
-        </aside>
       </div>
     </main>
   );
 }
 
 /** 칸 하나의 공통 여백과 줄 */
-const TD = "border-b border-line px-4 py-3 align-top";
+const TD = "border-b border-line px-4 py-3 align-middle whitespace-nowrap";
 
 /** 지금 상황 칩. 처리 전만 빨강, 처리 중은 회색 면, 처리 끝은 빈 점 */
 function StatusChip({ status, kind }: { status: Status; kind: Kind }) {
@@ -201,43 +202,41 @@ function TodoRow({ elder: x, selected: on, onSelect }: { elder: Elder; selected:
       }}
       className={`cursor-pointer transition-colors outline-none focus-visible:bg-sunken ${on ? "bg-sunken" : "hover:bg-canvas/60"} ${done && !on ? "text-ink-3" : ""}`}
     >
-      <td className={`${TD} relative !pl-5 whitespace-nowrap`}>
+      <td className={`${TD} relative !pl-5`}>
         <span className={`absolute inset-y-0 left-0 w-[3px] ${on ? "bg-ink" : wait ? "bg-caution" : ""}`} aria-hidden />
-        <span className="block text-[15px] font-semibold">{x.name}</span>
-        <span className="block text-[12px] text-ink-3">
-          {x.age}세<span className="@min-[880px]:hidden"> · {x.manager}</span>
-        </span>
+        <span className="text-[15px] font-semibold">{x.name}</span> <span className="hidden text-[13px] text-ink-3 @min-[1000px]:inline">{x.age}세</span>
       </td>
-      <td className={`${TD} whitespace-nowrap`}>
+      <td className={`${TD} w-full max-w-0 overflow-hidden`}>
         <span className="flex items-baseline gap-2">
-          <span className={`text-[15px] ${done ? "" : "font-semibold"}`}>{KIND_LABEL[it.kind]}</span>
-          {heart ? <span className="text-[14px] font-bold whitespace-nowrap text-caution tabular-nums">{x.bpm ?? "—"} BPM</span> : null}
+          <span className={`shrink-0 text-[15px] ${done ? "" : "font-semibold"}`}>{KIND_LABEL[it.kind]}</span>
+          {heart ? <span className="shrink-0 text-[14px] font-bold text-caution tabular-nums">{x.bpm ?? "—"} BPM</span> : null}
+          <span className="hidden min-w-0 truncate text-[13px] text-ink-3 @min-[1000px]:inline">· {it.sub}</span>
         </span>
-        <span className="block text-[12.5px] text-ink-3">{it.sub}</span>
       </td>
-      <td className={`${TD} whitespace-nowrap tabular-nums`}>
+      <td className={`${TD} tabular-nums`}>
         {done ? (
-          <span className="block">
+          <>
             {it.day ? <span className="text-ink-3">{it.day} </span> : null}
             {it.since}
-          </span>
+          </>
         ) : (
           <>
-            <span className="block font-semibold">{lasting(it.since)}</span>
-            <span className="block text-[12.5px] text-ink-3">{it.since}부터</span>
+            <span className="hidden text-[13px] text-ink-3 @min-[1000px]:inline">{it.since}부터 </span><span className="font-semibold">{lasting(it.since)}</span>
           </>
         )}
       </td>
-      <td className={`${TD} whitespace-nowrap`}>
-        <StatusChip status={it.status} kind={it.kind} />
-        <span className={`mt-0.5 block text-[12.5px] tabular-nums ${long ? "font-semibold text-caution" : "text-ink-3"}`}>
-          {long ? `연락 ${lasting(it.changed!.at)}` : it.changed ? `${it.changed.at} ${it.changed.by}` : "아직 아무도"}
+      <td className={TD}>
+        <span className="flex flex-col items-start gap-0.5 @min-[1000px]:flex-row @min-[1000px]:items-center @min-[1000px]:gap-2">
+          <StatusChip status={it.status} kind={it.kind} />
+          <span className={`text-[13px] tabular-nums ${long ? "" : "hidden @min-[1000px]:inline"} ${long ? "font-semibold text-caution" : "text-ink-3"}`}>
+            {long ? `연락 ${lasting(it.changed!.at)}` : it.changed ? `${it.changed.at} ${it.changed.by}` : ""}
+          </span>
         </span>
       </td>
       <td className={`${TD} hidden text-[13px] @min-[880px]:table-cell ${it.family === "아무도 확인 안 함" && !done ? "text-ink" : "text-ink-2"}`}>
         {it.family === "—" ? <span className="text-ink-3">가족 알림 없음</span> : it.family}
       </td>
-      <td className={`${TD} hidden !pr-5 text-[13px] whitespace-nowrap text-ink-2 @min-[880px]:table-cell`}>{x.manager}</td>
+      <td className={`${TD} hidden !pr-5 text-[13px] text-ink-2 @min-[880px]:table-cell`}>{x.manager}</td>
     </tr>
   );
 }
@@ -247,21 +246,21 @@ function EvalRow() {
   const wait = evalTodo.status === "확인 필요";
   return (
     <tr onClick={() => (location.hash = "#records")} className={`cursor-pointer transition-colors hover:bg-canvas/60 ${wait ? "" : "text-ink-3"}`}>
-      <td className={`${TD} relative !pl-5 whitespace-nowrap`}>
+      <td className={`${TD} relative !pl-5`}>
         <span className={`absolute inset-y-0 left-0 w-[3px] ${wait ? "bg-caution" : ""}`} aria-hidden />
-        <span className="block text-[15px] font-semibold">센터 전체</span>
-        <span className="block text-[12px] text-ink-3">평가 대비</span>
+        <span className="text-[15px] font-semibold">센터 전체</span>
       </td>
-      <td className={`${TD} whitespace-nowrap`}>
-        <a href="#records" onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5 text-[15px] font-semibold hover:underline">
-          상태변화기록 미작성 {evalTodo.missing.length}명
-          <ChevronRight size={15} className="text-ink-3" />
-        </a>
-        <span className="block text-[12.5px] text-ink-3">{evalTodo.missing.join(", ")}</span>
+      <td className={`${TD} w-full max-w-0 overflow-hidden`}>
+        <span className="flex items-baseline gap-2">
+          <a href="#records" onClick={(e) => e.stopPropagation()} className="flex min-w-0 items-center gap-0.5 text-[15px] font-semibold hover:underline">
+            평가 대비 · 상태변화기록 미작성 {evalTodo.missing.length}명
+            <ChevronRight size={15} className="text-ink-3" />
+          </a>
+          <span className="hidden min-w-0 truncate text-[13px] text-ink-3 @min-[1000px]:inline">{evalTodo.missing.join(", ")}</span>
+        </span>
       </td>
-      <td className={`${TD} whitespace-nowrap`}>
-        <span className="block font-semibold">이번 주</span>
-        <span className="block text-[12.5px] text-ink-3">{evalTodo.since}부터</span>
+      <td className={TD}>
+        <span className="text-[13px] text-ink-3">{evalTodo.since}부터</span>
       </td>
       <td className={TD}>
         <StatusChip status={evalTodo.status} kind="eval" />
