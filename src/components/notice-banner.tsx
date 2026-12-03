@@ -17,23 +17,19 @@ export function NoticeBanner() {
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2 overflow-hidden bg-brand-tint px-4 text-[13px] font-medium text-brand-ink" role="status" aria-live="polite">
-      <Info size={15} className="shrink-0 text-brand" />
-      <span className="relative h-5 flex-1 overflow-hidden">
-        {NOTICES.map((text, n) => (
-          <span
-            key={text}
-            className="absolute inset-x-0 truncate transition-[transform,opacity] duration-500 motion-reduce:transition-none"
-            style={{ transform: `translateY(${(n - i) * 100}%)`, opacity: n === i ? 1 : 0 }}
-            aria-hidden={n !== i}
-          >
-            {text}
-          </span>
-        ))}
-      </span>
-      <span className="shrink-0 text-[12px] text-brand-ink/70 tabular-nums">
-        {i + 1}/{NOTICES.length}
-      </span>
+    <div className="relative h-10 shrink-0 overflow-hidden bg-brand-tint text-[13px] font-medium text-brand-ink" role="status" aria-live="polite">
+      {/* 아이콘과 글이 한 줄로 같이 넘어간다 */}
+      {NOTICES.map((text, n) => (
+        <p
+          key={text}
+          className="absolute inset-0 flex items-center gap-2 px-4 transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none"
+          style={{ transform: `translateY(${(n - i) * 100}%)`, opacity: n === i ? 1 : 0 }}
+          aria-hidden={n !== i}
+        >
+          <Info size={15} className="shrink-0 text-brand" />
+          <span className="truncate">{text}</span>
+        </p>
+      ))}
     </div>
   );
 }

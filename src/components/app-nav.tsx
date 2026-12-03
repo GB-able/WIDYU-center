@@ -19,7 +19,7 @@ export function AppNav({ current }: { current: string }) {
   const [folded, setFolded] = useState(false);
   const Toggle = folded ? PanelLeftOpen : PanelLeftClose;
   return (
-    <nav className={`flex shrink-0 flex-col border-r border-ink/10 pt-5 pb-4 transition-[width] duration-200 mr-4 ${folded ? "w-[68px] px-2.5" : "w-[208px] px-3"}`}>
+    <nav className={`flex shrink-0 flex-col overflow-hidden border-r whitespace-nowrap border-ink/10 pt-5 pb-4 transition-[width] duration-200 mr-4 ${folded ? "w-[68px] px-2.5" : "w-[208px] px-3"}`}>
       <div className={`flex items-center pb-7 ${folded ? "flex-col gap-3" : "justify-between pl-3"}`}>
         <span className="flex items-center gap-2" title="위듀 센터">
           <span className="size-2.5 rounded-full bg-brand" aria-hidden />
