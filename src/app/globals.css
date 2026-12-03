@@ -4,9 +4,9 @@
   --font-sans: var(--font-pretendard), system-ui, sans-serif;
 
   /* 뉴트럴: 따뜻한 회색 */
-  --color-canvas: #f6f5f2;
+  --color-canvas: #ebe8e2;
   --color-surface: #ffffff;
-  --color-sunken: #f0eee9;
+  --color-sunken: #f2f0eb;
   --color-line: #e6e3dd;
   --color-line-strong: #d4d0c7;
   --color-ink: #1c1b19;

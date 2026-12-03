@@ -2,13 +2,18 @@ import { Building2, Bus, House, Maximize2, MapPin, Minus, Plus, RefreshCw, Shiel
 import { CENTER, NOW, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
-// 좌표계는 0~840이고, 정보 패널 뒤로 이어지도록 왼쪽(-340)까지 더 그린다.
+// 좌표계는 0~840이고, 넓은 화면에서도 비지 않도록 왼쪽(-340)까지 더 그린다.
 const OX = -340;
 const W = 840;
 const H = 860;
 const XS = [OX, -190, 0, 150, 300, 470, 640, 760, W];
-// 센터가 정보 패널 오른쪽 빈 곳 가운데쯤 오게 미는 양
-const SHIFT = 96;
+// 패널 가운데에 올 지점과 축소 비율: 센터·외출하신 분·차량이 한 화면에 들어오게
+const FOCUS = { x: 430, y: 450 };
+const ZOOM = 0.72;
+const at = (p: { x: number; y: number }) => ({
+  left: `calc(50% + ${(p.x - FOCUS.x) * ZOOM}px)`,
+  top: `calc(50% + ${(p.y - FOCUS.y) * ZOOM}px)`,
+});
 const YS = [0, 330, 470, 620, 740, H];
 const MAJOR_X = new Set([470]);
 const MAJOR_Y = new Set([470]);
@@ -36,14 +41,29 @@ const places = [
   { name: "햇살도서관", x: 548, y: 682 },
 ];
 
-type Props = { outside: Elder[]; selectedId: string | null; onSelect: (id: string) => void };
+type Props = { outside: Elder[]; inVan: Elder[] };
 
-export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
+/** 밖에 계신 분: 센터·차량 밖에 계신 분과 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
+export function NeighborhoodMap({ outside, inVan }: Props) {
   return (
-    <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F7F6F2]">
+    <section aria-labelledby="out-h" className="flex min-h-0 flex-col rounded-[20px] bg-surface p-5">
+      <header className="flex items-baseline gap-3 pb-3">
+        <h2 id="out-h" className="text-[22px] font-bold tracking-[-0.02em]">
+          밖에 계신 분 {outside.length + inVan.length}
+        </h2>
+        <p className="text-[14px] text-ink-3">외출 1 · 결석 2 · 송영 중 {inVan.length}</p>
+      </header>
+    <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-[#F7F6F2]">
       <div
-        className="absolute top-1/2 -translate-y-1/2"
-        style={{ width: W - OX, height: H, left: `calc(50% + ${SHIFT - CENTER.x + OX}px)` }}
+        className="absolute"
+        style={{
+          width: W - OX,
+          height: H,
+          left: `calc(50% + ${OX - FOCUS.x}px)`,
+          top: `calc(50% - ${FOCUS.y}px)`,
+          transform: `scale(${ZOOM})`,
+          transformOrigin: `${FOCUS.x - OX}px ${FOCUS.y}px`,
+        }}
       >
         <div className="absolute inset-y-0" style={{ left: -OX, width: W }}>
         <svg width={W - OX} height={H} viewBox={`${OX} 0 ${W - OX} ${H}`} aria-hidden className="absolute inset-y-0" style={{ left: OX }}>
@@ -109,12 +129,16 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
             </g>
           ))}
         </svg>
+        </div>
+      </div>
 
+      {/* 표시는 축소하지 않는다: 좌표만 줄여서 놓는다 */}
+      <div className="absolute inset-0">
         {/* 센터 묶음 표시 */}
         <button
           type="button"
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-ink bg-surface py-1.5 pr-1.5 pl-3 text-[14px] font-semibold shadow-float transition-transform hover:scale-[1.03]"
-          style={{ left: CENTER.x, top: CENTER.y }}
+          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-surface py-1.5 pr-1.5 pl-3 text-[14px] font-semibold shadow-float transition-transform hover:scale-[1.03]"
+          style={at(CENTER)}
         >
           <Building2 size={16} className="text-ink-2" />
           {CENTER.name}
@@ -124,8 +148,8 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
         {/* 송영 차량 */}
         <button
           type="button"
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-[13px] shadow-float"
-          style={{ left: van.x, top: van.y }}
+          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] whitespace-nowrap shadow-float"
+          style={at(van)}
         >
           <Bus size={15} className="text-ink-2" />
           <span className="font-semibold">{van.name}</span>
@@ -135,36 +159,33 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
         {/* 센터·차량 밖에 계신 분 */}
         {outside.map((x) => {
           const alert = x.item?.stage === "처리 전";
-          const on = x.id === selectedId;
           return (
             <button
               key={x.id}
               type="button"
-              onClick={() => onSelect(x.id)}
-              className={`absolute flex -translate-x-1/2 -translate-y-full flex-col items-center ${on ? "z-10" : ""}`}
-              style={{ left: x.pos!.x, top: x.pos!.y }}
+              className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center"
+              style={at(x.pos!)}
             >
               <span
                 className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-float ${
-                  alert ? "bg-plate text-on-plate" : "border border-line-strong bg-surface text-ink-2"
-                } ${on ? "ring-2 ring-brand ring-offset-2 ring-offset-[#FBFAF7]" : ""}`}
+                  alert ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
+                }`}
               >
                 {alert ? <MapPin size={14} /> : <House size={14} className="text-ink-3" />}
                 {x.name}
                 <span className={alert ? "font-medium text-on-plate-2" : "font-normal text-ink-3"}>
-                  {alert ? "이탈 24분째" : "집"}
+                  {alert ? "안심구역 밖 24분째" : "집 · 결석"}
                 </span>
               </span>
               <span className={`mt-1 size-2.5 rounded-full border-2 border-surface ${alert ? "bg-plate" : "bg-ink-3"}`} />
             </button>
           );
         })}
-        </div>
       </div>
 
       {/* 지도 도구 */}
-      <div className="absolute top-4 right-4 flex flex-col gap-2">
-        <div className="flex flex-col overflow-hidden rounded-control bg-surface shadow-float">
+      <div className="absolute right-3 bottom-3 flex items-center gap-2">
+        <div className="flex overflow-hidden rounded-control bg-surface shadow-float">
           <ToolButton label="확대"><Plus size={18} /></ToolButton>
           <ToolButton label="축소"><Minus size={18} /></ToolButton>
           <ToolButton label="전체 보기"><Maximize2 size={16} /></ToolButton>
@@ -175,12 +196,19 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
         </button>
       </div>
 
-      <div className="absolute right-4 bottom-4 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
+      <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
         <RefreshCw size={13} />
-        {NOW} 갱신
+        {NOW} 위치 받음 · 지도 자리 표시
       </div>
-      <p className="absolute bottom-4 left-4 text-[12px] text-ink-3">지도 자리 표시 · 실제 지도 연결 전</p>
     </div>
+
+      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-sunken px-4 py-3 text-[14px]">
+        <Bus size={16} className="shrink-0 text-ink-2" />
+        <span className="font-semibold">{van.name}</span>
+        <span className="text-ink-3">4분 뒤 센터 도착 · 탑승 5/8</span>
+        <span className="ml-auto truncate text-ink-2">{inVan.map((x) => x.name).join(" · ")}</span>
+      </div>
+    </section>
   );
 }
 
@@ -190,7 +218,7 @@ function ToolButton({ label, children }: { label: string; children: React.ReactN
       type="button"
       aria-label={label}
       title={label}
-      className="grid size-10 place-items-center text-ink-2 transition-colors not-last:border-b not-last:border-line hover:bg-sunken hover:text-ink"
+      className="grid size-10 place-items-center text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
     >
       {children}
     </button>
