@@ -8,13 +8,13 @@ const items = [
   { label: "출결", icon: ClipboardCheck, href: "#attendance" },
   { label: "송영", icon: Bus, href: "#transport" },
   { label: "센터 기록", icon: NotebookPen, href: "#records", count: 2 },
-  { label: "확인할 일", icon: ListChecks, href: "#todo", count: 3, attention: true },
+  { label: "확인할 일", icon: ListChecks, href: "#todo", attention: true },
   { label: "어르신", icon: Users, href: "#elders" },
   { label: "관리", icon: Settings, href: "#admin" },
 ];
 
 /** 메뉴. 접으면 아이콘만 남는다(개수는 아이콘 위 작은 숫자로). */
-export function AppNav({ current }: { current: string }) {
+export function AppNav({ current, todo }: { current: string; todo: number }) {
   // ponytail: 접힘 상태는 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
   const [folded, setFolded] = useState(false);
   const Toggle = folded ? PanelLeftOpen : PanelLeftClose;
@@ -30,7 +30,8 @@ export function AppNav({ current }: { current: string }) {
       </div>
 
       <ul className="flex flex-col gap-0.5">
-        {items.map(({ label, icon: Icon, href, count, attention }) => {
+        {items.map(({ label, icon: Icon, href, count: fixed, attention }) => {
+          const count = attention ? todo : fixed;
           const on = label === current;
           return (
             <li key={label}>
