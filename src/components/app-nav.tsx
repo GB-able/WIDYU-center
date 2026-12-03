@@ -12,7 +12,7 @@ const items = [
 
 export function AppNav({ current }: { current: string }) {
   return (
-    <nav className="flex w-[208px] shrink-0 flex-col px-3 pt-5 pb-4">
+    <nav className="mr-4 flex w-[208px] shrink-0 flex-col border-r border-ink/10 px-3 pt-5 pb-4">
       <div className="flex items-center gap-2 px-3 pb-7">
         <span className="size-2.5 rounded-full bg-brand" aria-hidden />
         <span className="text-[17px] font-bold tracking-[-0.02em]">위듀 센터</span>
