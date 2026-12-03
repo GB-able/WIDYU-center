@@ -1,5 +1,23 @@
+"use client";
+
+import { useState } from "react";
 import { ChevronDown, HeartPulse } from "lucide-react";
-import { NOW, PLACE, TODAY, type Elder } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, type Elder, type Place } from "@/lib/dummy";
+
+const PLACE_FILTERS: { key: Place | "all"; label: string }[] = [
+  { key: "all", label: "전체" },
+  { key: "center", label: "센터" },
+  { key: "van", label: "송영 중" },
+  { key: "home", label: "집" },
+  { key: "out", label: "외출" },
+];
+
+const SORTS = {
+  name: { label: "이름순", fn: (a: Elder, b: Elder) => a.name.localeCompare(b.name, "ko") },
+  age: { label: "나이 많은 순", fn: (a: Elder, b: Elder) => b.age - a.age },
+  manager: { label: "담당자순", fn: (a: Elder, b: Elder) => a.manager.localeCompare(b.manager, "ko") || a.name.localeCompare(b.name, "ko") },
+} as const;
+type SortKey = keyof typeof SORTS;
 
 type Groups = { urgent: Elder[]; rest: Elder[]; offline: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
@@ -8,6 +26,9 @@ type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string)
 export function ElderList({ groups, selectedId, onSelect }: Props) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length + groups.offline.length;
+  const [place, setPlace] = useState<Place | "all">("all");
+  const [sort, setSort] = useState<SortKey>("name");
+  const rest = groups.rest.filter((x) => place === "all" || x.place === place).sort(SORTS[sort].fn);
   return (
     <section className="flex w-[400px] shrink-0 flex-col overflow-hidden rounded-[20px] bg-surface" aria-label="어르신 목록">
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
@@ -17,6 +38,27 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           <input type="checkbox" className="size-4 accent-brand" />
           오늘 오시는 분
         </label>
+      </div>
+      <div className="flex gap-1 px-4 pb-1" role="radiogroup" aria-label="있는 곳">
+        {PLACE_FILTERS.map((f) => {
+          const n = f.key === "all" ? groups.rest.length : groups.rest.filter((x) => x.place === f.key).length;
+          const on = place === f.key;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setPlace(f.key)}
+              className={`flex h-8 items-center gap-1 rounded-full px-3 text-[13px] transition-colors ${
+                on ? "bg-ink font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken"
+              }`}
+            >
+              {f.label}
+              <span className={on ? "text-on-plate-2" : "text-ink-3"}>{n}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 pb-4">
@@ -30,13 +72,37 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           </Group>
         ) : null}
 
-        <Group title="나머지 어르신" count={groups.rest.length} hint="심박을 늦게 받은 순">
-          <Table elders={groups.rest} selectedId={selectedId} onSelect={onSelect} />
+        <Group
+          title={place === "all" ? "나머지 어르신" : `${PLACE_FILTERS.find((f) => f.key === place)!.label}에 계신 어르신`}
+          count={rest.length}
+          aside={
+            <label className="relative ml-auto flex items-center text-[13px] font-normal text-ink-2">
+              <span className="sr-only">정렬</span>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+                className="h-7 cursor-pointer appearance-none rounded-control bg-transparent pr-6 pl-2 hover:bg-sunken"
+              >
+                {Object.entries(SORTS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="pointer-events-none absolute right-1 text-ink-3" />
+            </label>
+          }
+        >
+          {rest.length ? (
+            <Rows elders={rest} selectedId={selectedId} onSelect={onSelect} />
+          ) : (
+            <p className="rounded-2xl bg-sunken/70 px-4 py-6 text-center text-[14px] text-ink-3">지금 여기에 계신 어르신이 없어요</p>
+          )}
         </Group>
 
         {groups.offline.length ? (
           <Group title="위치를 못 받는 어르신" count={groups.offline.length} hint="워치 연결 끊김">
-            <Table elders={groups.offline} selectedId={selectedId} onSelect={onSelect} />
+            <Rows elders={groups.offline} selectedId={selectedId} onSelect={onSelect} />
           </Group>
         ) : null}
       </div>
@@ -57,13 +123,14 @@ function FilterButton({ label }: { label: string }) {
   );
 }
 
-function Group({ title, count, hint, children }: { title: string; count: number; hint?: string; children: React.ReactNode }) {
+function Group({ title, count, hint, aside, children }: { title: string; count: number; hint?: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="pt-4">
       <h2 className="flex items-baseline gap-1.5 px-2 pb-2 text-[16px] font-bold tracking-[-0.01em]">
         {title}
         <span className="text-ink-3">{count}명</span>
         {hint ? <span className="ml-auto text-[13px] font-normal text-ink-3">{hint}</span> : null}
+        {aside}
       </h2>
       {children}
     </div>
@@ -121,27 +188,18 @@ function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
   );
 }
 
-const COLS = "grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_88px] gap-x-3";
-
-/** 나머지: 이름 · 있는 곳 · 심박. 받은 시각은 정보 패널에만. 워치를 벗으셨거나 끊기면 심박 칸이 그 상태를 말한다. */
-function Table({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
+/** 나머지: 흐리게. 이름 · 심박 / 있는 곳. 받은 시각은 정보 패널에만. 워치를 벗으셨거나 끊기면 심박은 — */
+function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
   return (
-    <div className="rounded-2xl bg-sunken/70 p-1">
-      <p className={`${COLS} px-3 pt-1.5 pb-1 text-[12px] text-ink-3`}>
-        <span>이름</span>
-        <span>있는 곳</span>
-        <span className="text-right">심박</span>
-      </p>
-      <ul className="flex flex-col">
-        {elders.map((x) => (
-          <TableRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
-        ))}
-      </ul>
-    </div>
+    <ul className="flex flex-col rounded-2xl bg-sunken/70 p-1">
+      {elders.map((x) => (
+        <QuietRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+      ))}
+    </ul>
   );
 }
 
-function TableRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
+function QuietRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const look = x.heart === "off" ? "bg-off-tint" : x.heart === "lost" ? "hatch-lost bg-surface/60" : "";
   return (
     <li>
@@ -149,32 +207,19 @@ function TableRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         type="button"
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
-        className={`${COLS} w-full items-baseline rounded-xl px-3 py-2 text-left transition-colors ${
+        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2 text-left transition-colors ${
           selected ? "bg-brand-tint" : look || "hover:bg-surface"
         }`}
       >
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className={`truncate text-[15px] ${selected ? "font-bold text-ink" : "font-semibold text-ink-2"}`}>{x.name}</span>
+        <span className="flex items-baseline gap-1.5">
+          <span className={`text-[15px] ${selected ? "font-bold text-ink" : "font-semibold text-ink-2"}`}>{x.name}</span>
           <span className="text-[12px] text-ink-3">{x.age}세</span>
         </span>
-
-        <span className="min-w-0">
-          <span className="flex items-baseline gap-1.5 text-[14px]">
-            <span className="shrink-0 font-semibold text-ink-2">{PLACE[x.place]}</span>
-            <span className="truncate text-[13px] text-ink-3">{x.placeNote}</span>
-          </span>
+        <span className="row-span-2 text-[14px] text-ink-2">
+          <span className="font-semibold">{x.bpm ?? "—"}</span> <span className="text-[12px] text-ink-3">BPM</span>
         </span>
-
-        <span className="text-right">
-          {x.heart === "off" ? (
-<span className="text-[14px] font-semibold text-off">벗어 두심</span>
-          ) : x.heart === "lost" ? (
-<span className="text-[14px] font-semibold text-ink-2">연결 끊김</span>
-          ) : (
-            <span className="text-[14px] text-ink-2">
-              <span className="font-semibold">{x.bpm}</span> <span className="text-[12px] text-ink-3">BPM</span>
-            </span>
-          )}
+        <span className="truncate text-[13px] text-ink-3">
+          {PLACE[x.place]} · {x.placeNote}
         </span>
       </button>
     </li>

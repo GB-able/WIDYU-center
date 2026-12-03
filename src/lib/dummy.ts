@@ -119,7 +119,7 @@ export function groupElders(list: Elder[]) {
   const urgent = list
     .filter(needsContact)
     .sort((a, b) => STATUSES.indexOf(a.item!.status) - STATUSES.indexOf(b.item!.status));
-  const rest = list.filter((x) => !needsContact(x) && x.heart !== "lost").sort((a, b) => a.lastRx.localeCompare(b.lastRx));
+  const rest = list.filter((x) => !needsContact(x) && x.heart !== "lost");
   const offline = list.filter((x) => !needsContact(x) && x.heart === "lost");
   return { urgent, rest, offline };
 }
