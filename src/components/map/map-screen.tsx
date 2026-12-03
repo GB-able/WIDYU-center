@@ -31,11 +31,11 @@ export function MapScreen() {
   const selected = elders.find((x) => x.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
+    <div className="flex h-full min-h-[720px] min-w-[1280px] bg-side">
       <AppNav current="지도" />
-      {/* 어르신 목록은 사이드바와 같은 회색 바탕에 이어 붙이고, 지도만 떠 있는 본 화면으로 */}
+      {/* 사이드바(메뉴 + 어르신 목록)는 짙은 회색 한 덩어리, 지도는 나머지를 꽉 채운다 */}
       <ElderList groups={groups} selectedId={selectedId} onSelect={setSelectedId} />
-      <main className="relative my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-[20px] bg-surface shadow-[0_1px_2px_rgb(30_30_29/0.06),0_8px_28px_-10px_rgb(30_30_29/0.18)]">
+      <main className="relative flex min-w-0 flex-1 overflow-hidden">
         <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={setSelectedId} />
         {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => setSelectedId(null)} onStatus={setStatus} /> : null}
       </main>

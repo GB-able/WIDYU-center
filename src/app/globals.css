@@ -5,6 +5,7 @@
 
   /* 뉴트럴: 따뜻한 회색 */
   --color-canvas: #f2f2f0;
+  --color-side: #e3e3df; /* 사이드바(메뉴 + 어르신 목록): 지도보다 한 단계 짙게 */
   --color-surface: #ffffff;
   --color-sunken: #f3f3f1;
   --color-line: #e6e6e3;

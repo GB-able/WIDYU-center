@@ -173,8 +173,8 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
         ))}
       </div>
       {/* 지도 도구 */}
-      <p className="absolute right-4 bottom-16 text-[12px] text-ink-3">지도 자리 표시 · 실제 지도 연결 전</p>
-      <div className="absolute right-3 bottom-3 flex items-center gap-2">
+      <p className="absolute right-5 bottom-[68px] text-[12px] text-ink-3">지도 자리 표시 · 실제 지도 연결 전</p>
+      <div className="absolute right-4 bottom-4 flex items-center gap-2">
         <div className="flex overflow-hidden rounded-control bg-surface shadow-float">
           <ToolButton label="확대"><Plus size={18} /></ToolButton>
           <ToolButton label="축소"><Minus size={18} /></ToolButton>
@@ -186,7 +186,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
         </button>
       </div>
 
-      <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
+      <div className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
         <RefreshCw size={13} />
         {NOW}
       </div>
