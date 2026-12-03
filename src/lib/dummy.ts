@@ -83,7 +83,7 @@ export const elders: Elder[] = [
 
 export const van = {
   name: "2호차",
-  line: "4분 뒤 도착",
+  line: "탑승 5/8 · 4분 뒤 도착",
   x: 590,
   y: 620,
   // 지나온 길 / 센터까지 남은 길 (도로를 따라)
@@ -91,18 +91,12 @@ export const van = {
   ahead: "M590 620 H470 V478",
 };
 
-/** 업무 순서대로 나눈다: 아직 아무도 연락 안 한 일 → 센터가 연락하기로 한 일 → 센터에 계신 분 → 결석 · 송영 */
-export function sortForDesk(list: Elder[]) {
-  const waiting = list.filter((x) => x.item?.stage === "처리 전");
-  const handling = list.filter((x) => x.item?.stage === "처리 중");
-  // 센터에 계신 분 = 오늘 출석(입실 + 도착 감지). 확인할 일 있는 분이 먼저, 그다음 마지막 수신이 오래된 순 (기능정의서 6-3)
-  const present = list
-    .filter((x) => x.place === "center" || x.place === "out" || x.place === "last")
-    .sort((a, b) => Number(!a.item) - Number(!b.item) || a.lastRx.localeCompare(b.lastRx));
-  const absent = list.filter((x) => x.place === "home");
-  const inVan = list.filter((x) => x.place === "van");
-  return { waiting, handling, present, absent, inVan };
+/** 기능정의서 6-3: 확인할 일 있는 분(처리 전 먼저) / 그 밖(마지막 수신 오래된 순) / 지도에 없는 분(연결 끊김) */
+export function groupElders(list: Elder[]) {
+  const check = list
+    .filter((x) => x.item && x.heart !== "lost")
+    .sort((a, b) => Number(a.item!.stage === "처리 중") - Number(b.item!.stage === "처리 중"));
+  const other = list.filter((x) => !x.item && x.heart !== "lost").sort((a, b) => a.lastRx.localeCompare(b.lastRx));
+  const offline = list.filter((x) => x.heart === "lost");
+  return { check, other, offline };
 }
-
-/** 어르신과 상관없는 확인할 일 (처리 전) */
-export const centerTodo = { say: "상태변화기록 이번 주 안 쓴 분", figure: "3", unit: "명", sub: "평가 대비 · 한말분 · 강복례 · 조순자" };
