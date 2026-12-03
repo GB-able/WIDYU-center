@@ -45,7 +45,7 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
           </span>
           {stayNote(x) ? <span className="block text-ink-2">{stayNote(x)}</span> : null}
           {x.address && x.place !== "home" ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
-          <span className="block text-[13px] text-ink-3">{x.locRx}에 받음</span>
+          <span className="block text-[13px] text-ink-3">{x.locRx}</span>
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="flex items-center gap-1.5">
@@ -163,7 +163,7 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
       <button type="button" className="mx-3 flex w-[calc(100%-24px)] items-end justify-between rounded-xl bg-plate px-4 py-3.5 text-left text-on-plate hover:bg-plate-2">
         <span>
           <span className="block text-[14px] font-semibold text-caution-on-dark">주의 · 평소와 다른 심박</span>
-          <span className="mt-0.5 block text-[13px] text-on-plate-2">{x.lastRx}에 받음</span>
+          <span className="mt-0.5 block text-[13px] text-on-plate-2">{x.lastRx}</span>
         </span>
         <span className="flex items-baseline gap-1">
           <span className="text-[40px] leading-none font-bold tracking-[-0.03em]">{x.bpm}</span>
@@ -178,7 +178,7 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
         <span className="flex items-center justify-between">
           <span>
             <span className={`block text-[14px] font-semibold ${x.heart === "off" ? "text-off" : "text-ink"}`}>{x.heart === "off" ? "미착용" : "연결 끊김"}</span>
-            <span className="block text-[13px] text-ink-2">{x.heart === "off" ? `${x.heartSince}부터 심박을 받지 못해요` : `${x.lastRx}에 마지막으로 받음`}</span>
+            <span className="block text-[13px] text-ink-2">{x.heart === "off" ? `${x.heartSince}부터 심박을 받지 못해요` : `마지막 ${x.lastRx}`}</span>
           </span>
           <span className="flex items-baseline gap-1">
             <span className="text-[28px] leading-none font-bold text-ink-3">—</span>
@@ -189,7 +189,7 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
     );
   return (
     <button type="button" className="mx-3 flex w-[calc(100%-24px)] items-center justify-between rounded-xl bg-sunken px-4 py-3 text-left hover:bg-line/60">
-      <span className="text-[13px] text-ink-3">심박 · {x.lastRx}에 받음</span>
+      <span className="text-[13px] text-ink-3">심박 · {x.lastRx}</span>
       <span className="flex items-baseline gap-1">
         <span className="text-[28px] leading-none font-bold tracking-[-0.02em]">{x.bpm}</span>
         <span className="text-[13px] text-ink-3">BPM</span>

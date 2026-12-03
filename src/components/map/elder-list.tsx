@@ -162,7 +162,7 @@ function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
         aria-pressed={selected}
         className={`w-full rounded-2xl px-4 py-3 text-left transition-colors ${
           plate ? "bg-plate text-on-plate hover:bg-plate-2" : done ? "text-ink-3 hover:bg-sunken" : "bg-sunken hover:bg-line"
-        } ${selected ? "ring-2 ring-brand ring-offset-2 ring-offset-surface" : ""}`}
+        } ${selected ? "ring-2 ring-ink ring-offset-2 ring-offset-surface" : ""}`}
       >
         <span className="flex items-center gap-2">
           <span className={`text-[16px] font-bold ${done ? "text-ink-2" : ""}`}>{x.name}</span>
@@ -227,7 +227,7 @@ function QuietRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
         className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2 text-left transition-colors ${
-          selected ? "bg-brand-tint" : look || "hover:bg-surface"
+          selected ? "bg-surface shadow-[0_1px_3px_rgb(30_30_29/0.12)]" : look || "hover:bg-surface"
         }`}
       >
         <span className="flex items-baseline gap-1.5">
