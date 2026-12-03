@@ -182,9 +182,9 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
 }
 
 /*
- * 표시는 모두 꼬리 없는 네모 하나. 평소엔 작고 조용하게, 정보는 고르면 위에 열린다.
- * 1. 어르신: 이름 두 글자(사진이 생기면 사진).
- * 2·3. 센터·송영 차량: 아이콘 + 인원 숫자.
+ * 표시는 모두 꼬리 없는 캡슐 하나. 평소엔 작고 조용하게, 정보는 고르면 위에 열린다.
+ * 1. 어르신: 이름만.
+ * 2·3. 센터·송영 차량: 아이콘 + 인원 숫자 (아이콘만 다르다).
  * 이상이 있으면 검은 면 + 빨간 표시. 고른 표시는 진한 테두리 하나.
  */
 const PICKED = "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]";
@@ -203,22 +203,13 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
       className={`group absolute -translate-x-1/2 -translate-y-1/2 ${selected ? "z-10" : ""}`}
       style={at(x.pos!)}
     >
-      {/* ponytail: 사진이 없어 이름 두 글자. 위듀 프로필 사진이 오면 img로 바꾼다. */}
       <span
-        className={`relative grid size-9 place-items-center rounded-[10px] text-[13px] font-bold shadow-float transition-transform group-hover:-translate-y-0.5 ${
-          wait ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
+        className={`relative flex h-8 items-center rounded-full px-3 text-[14px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
+          wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
         } ${selected ? PICKED : ""}`}
       >
-        {x.name.slice(-2)}
+        {x.name}
         {wait ? <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-caution ring-2 ring-surface" /> : null}
-      </span>
-      {/* 고르거나 올리면 이름과 있는 곳 */}
-      <span
-        className={`absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 rounded-full bg-surface px-2 py-0.5 text-[12px] whitespace-nowrap shadow-float ${
-          selected ? "" : "hidden group-hover:block"
-        }`}
-      >
-        <span className="font-semibold text-ink">{x.name}</span> <span className="text-ink-3">{PLACE[x.place]}</span>
       </span>
     </button>
   );
@@ -294,12 +285,12 @@ function PlaceMarker({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={show}
         aria-label={`${title} ${count}명${alerts ? ` · 심박 주의 ${alerts}명` : ""}`}
-        className={`flex h-9 items-center gap-1.5 rounded-[10px] py-1 pr-2.5 pl-1 text-[15px] font-bold tabular-nums shadow-float transition-transform hover:-translate-y-0.5 ${
+        className={`flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold tabular-nums shadow-float transition-transform hover:-translate-y-0.5 ${
           wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
         } ${show ? PICKED : ""}`}
       >
-        <span className={`grid size-7 place-items-center rounded-[7px] ${wait ? "bg-plate-2" : kind === "van" ? "bg-ink-2 text-surface" : "bg-sunken text-ink-2"}`}>
-          <Icon size={15} />
+        <span className={`grid size-6 place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
+          <Icon size={13} />
         </span>
         {count}
         {alerts ? (
