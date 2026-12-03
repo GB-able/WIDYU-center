@@ -1,0 +1,289 @@
+---
+name: 위듀 센터
+description: 주간·주야간보호센터 직원이 하루 종일 띄워 두는 어르신 모니터링 화면
+colors:
+  canvas: "#f2f2f0"
+  surface: "#ffffff"
+  sunken: "#f3f3f1"
+  line: "#e6e6e3"
+  line-strong: "#d3d3cf"
+  ink: "#1e1e1d"
+  ink-2: "#4b4b49"
+  ink-3: "#6b6b68"
+  ink-4: "#8f8f8b"
+  brand: "#ff7618"
+  brand-tint: "#fff1e6"
+  brand-ink: "#a9480a"
+  caution: "#c2311e"
+  caution-tint: "#fcece9"
+  caution-on-dark: "#ff9a8a"
+  off: "#2557a7"
+  off-tint: "#eef3fb"
+  plate: "#1e1e1d"
+  plate-2: "#363634"
+  on-plate: "#fafaf9"
+  on-plate-2: "#b4b4b0"
+typography:
+  figure:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+    fontFeature: "tnum"
+  headline:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "tnum"
+  meta:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Pretendard, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+rounded:
+  control: "8px"
+  row: "12px"
+  box: "12px"
+  panel: "18px"
+  pill: "9999px"
+spacing:
+  row-gap: "8px"
+  row-pad: "10px 12px"
+  panel-pad: "16px"
+  edge: "16px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-plate}"
+    rounded: "{rounded.control}"
+    height: "36px"
+    padding: "0 12px"
+  button-primary-hover:
+    backgroundColor: "{colors.plate-2}"
+  button-confirm:
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "36px"
+  button-quiet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.control}"
+    height: "32px"
+    padding: "0 10px"
+  chip:
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.pill}"
+    height: "32px"
+    padding: "0 12px"
+  chip-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-plate}"
+  tag:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 6px"
+  tag-caution:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.caution}"
+  tag-off:
+    backgroundColor: "{colors.off-tint}"
+    textColor: "{colors.off}"
+  elder-row:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.row}"
+    padding: "{spacing.row-pad}"
+  elder-row-caution:
+    backgroundColor: "{colors.caution-tint}"
+  elder-row-selected:
+    backgroundColor: "{colors.plate}"
+    textColor: "{colors.on-plate}"
+  map-marker:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    height: "32px"
+  map-marker-selected:
+    backgroundColor: "{colors.plate}"
+    textColor: "{colors.on-plate}"
+  notice-banner:
+    backgroundColor: "{colors.brand-tint}"
+    textColor: "{colors.brand-ink}"
+    height: "40px"
+---
+
+# Design System: 위듀 센터
+
+## Overview
+
+**Creative North Star: "조용한 관제실"**
+
+센터 사무실 PC에 하루 종일 띄워 두고, 다른 일을 하다가 수시로 눈길을 주는 화면이다. 관제실처럼 평소에는 아무것도 소리치지 않는다. 따뜻한 회색 바탕에 흰 줄과 흰 판이 차분히 놓여 있고, 확인이 필요한 일이 생겼을 때만 빨강이 켜진다. 눈길을 한 번 줬을 때 「지금 확인이 필요한 어르신이 있나?」에 바로 답하는 것이 이 화면의 일이다.
+
+색은 뜻을 가진다. **빨강은 주의, 검정은 지금 고른 것, 주황은 안내와 브랜드 점 하나.** 그 밖은 모두 뉴트럴이다. 같은 뜻에는 어디서나 같은 색을 쓴다(목록 줄 · 지도 마커 · 정보 창이 같은 규칙을 따른다). 장식용 색, 그라데이션, 카드마다 그림자, 테두리로 칸을 나누는 방식은 쓰지 않는다.
+
+정보는 같은 틀로 반복한다. 어르신 한 줄은 어디서나 「이름 나이 (태그) … BPM / 있는 곳 · 머문 시간」이고, 심박 칸은 상태가 무엇이든 「아이콘 상태 / 시각 … BPM」이다. 상태가 바뀌어도 모양은 그대로이고 바탕색과 태그만 바뀐다.
+
+**Key Characteristics:**
+- 따뜻한 회색 바탕 위 흰 조각, 테두리 없음
+- 색 = 뜻 (빨강 주의 · 검정 고름 · 주황 안내)
+- 상태가 달라도 같은 틀, 바뀌는 것은 바탕과 태그뿐
+- 숫자는 늘 tabular-nums, 시각은 「14:11」처럼 시각만
+- 평소 상태는 문장으로 말하지 않는다 (「평소와 같아요」 금지)
+
+## Colors
+
+따뜻한 중립 회색(갈색도, 토스식 푸른 회색도 아닌)을 바탕으로, 상태 색 셋과 브랜드 주황 하나만 얹는다.
+
+### Primary
+- **햇살 주황** (brand): 브랜드 점(로고 자리), 지금 메뉴 아이콘, 상황 바꾸기 확인 버튼, 라디오 선택 표시. 화면당 몇 군데뿐이다. 상태를 나타내는 데는 쓰지 않는다.
+- **옅은 햇살** (brand-tint) · **짙은 햇살** (brand-ink): 안내 배너 바탕과 글. 글자 선택 영역.
+
+### Secondary
+- **주의 빨강** (caution): 심박 주의의 모든 표시. 주의 BPM 숫자, 「확인 필요」 글자, 주의 태그 글자, 지도 마커의 빨간 점과 「♥N」, 확인할 일 개수.
+- **옅은 주의** (caution-tint): 「확인 필요」 줄, 정보 창 심박 칸(주의)의 바탕.
+- **어두운 면 위 주의** (caution-on-dark): 고른(검은) 줄 위에서 주의 숫자와 문구.
+
+### Tertiary
+- **미착용 파랑** (off) · **옅은 파랑** (off-tint): 워치 미착용 태그와 심박 칸. 주의보다 한 단계 낮은 「알아 둘 일」.
+
+### Neutral
+- **바탕 회색** (canvas): 메뉴·어르신 목록이 놓이는 바탕. 화면 대부분이 이 색이다.
+- **흰 면** (surface): 어르신 줄, 정보 창, 지도 마커, 버튼. 회색 바탕 위에 놓이는 조각.
+- **움푹한 회색** (sunken): 흰 판 안의 칸(지금 상황, 정상 심박 칸), 기본 태그 바탕.
+- **먹** (ink) ~ **옅은 먹** (ink-4): 글자 4단계. ink는 이름·숫자, ink-2는 본문, ink-3은 보조 정보(나이, 있는 곳, 시각), ink-4는 지도 위 이름표 정도.
+- **검은 판** (plate) · plate-2 · on-plate · on-plate-2: 고른 것. 고른 어르신 줄, 고른 지도 마커, 지도 카드 안 고른 줄, 선택된 칩, 주 버튼.
+- **선** (line) · **진한 선** (line-strong): 거의 쓰지 않는다. 칸 나누기는 바탕색으로 하고, 선은 메뉴 | 목록 | 지도 사이 세로 구분선(ink 10%)과 스크롤바 정도.
+
+### Named Rules
+**The Color Is Meaning Rule.** 빨강은 주의, 검정은 고른 것, 주황은 안내·브랜드. 이 세 가지 말고 다른 뜻으로 색을 쓰지 않는다. 고른 것을 테두리나 주황으로 표시하지 않는다.
+
+**The Quiet Normal Rule.** 정상은 색이 없다. 정상 줄은 흰 면에 먹 글자, 정상 심박 칸은 움푹한 회색. 정상임을 알리는 문장도 쓰지 않는다.
+
+## Typography
+
+**Body Font:** Pretendard (로컬 글꼴, 대체 system-ui)
+
+**Character:** 한 가족으로 크기와 두께만 바꾼다. 숫자는 몸 전체에 tabular-nums가 켜져 있어 심박·시각·인원이 흔들리지 않는다.
+
+### Hierarchy
+- **Figure** (700, 32px, 줄 간격 1, -0.03em): 정보 창 심박 BPM. 목록에서 주의 BPM은 20px 700.
+- **Headline** (700, 20px, -0.02em): 정보 창 어르신 이름.
+- **Title** (700, 16px, -0.01em): 목록 묶음 제목(「연락이 필요한 어르신」 「그 밖의 어르신」). 이름 옆 개수는 같은 크기 ink-3.
+- **Body** (400~600, 15px, 1.5): 어르신 이름(600), 메뉴 이름, 본문.
+- **Meta** (400, 13px): 있는 곳 · 머문 시간, 시각, 칩 글자, 지도 카드 줄.
+- **Label** (600, 12px): 태그, 「13:57부터 15분째 주의」, 나이 옆 작은 글.
+
+### Named Rules
+**The Time Only Rule.** 받은 시각은 「14:11」처럼 시각만 쓴다(「14:11에 받음」 금지). 한 줄에 시각과 지난 시간을 나란히 두지 않는다. 필요하면 「13:57부터 15분째 주의」처럼 한 문장으로 붙인다.
+
+**The Plain Count Rule.** 사람 수는 「N명」. 「~분」 높임 단위로 세지 않는다.
+
+## Layout
+
+데스크톱 전용(최소 1280×720). 왼쪽부터 **메뉴(208px, 접으면 68px) | 어르신 목록(392px) | 지도(나머지 전부)** 세 칸이고, 사이에 ink 10% 세로선 하나씩.
+
+- 메뉴와 목록은 같은 바탕 회색 위에 놓인다. 지도는 둥근 모서리 없이 남은 면을 꽉 채우고, 지도 위 떠 있는 것들(정보 창, 지도 도구, 시각)은 가장자리에서 16px 안쪽.
+- 지도 맨 위에 높이 40px 안내 배너. 문구가 6초마다 아이콘과 함께 위로 넘어간다.
+- 목록 줄 사이 8px. 줄 안쪽 10px 12px. 묶음 사이 16px.
+- 목록 맨 위: 「담당 어르신 N명」(왼쪽) · 「날짜 시각 기준」(오른쪽), 그 아래 필터.
+- 스크롤 영역은 스크롤바 자리를 늘 비워 둔다(scrollbar-gutter: stable). 줄과 스크롤바 사이 6px.
+- 메뉴를 접고 펼 때 배치는 그대로, 너비만 바뀐다. 아이콘 자리는 고정, 글은 잘리며 흐려진다.
+
+## Elevation & Depth
+
+기본은 평평하다. 깊이는 바탕색 단계(바탕 회색 → 흰 면 → 움푹한 회색)로 만든다. 그림자는 **지도 위에 떠 있는 것에만** 쓴다.
+
+### Shadow Vocabulary
+- **떠 있음** (`box-shadow: 0 6px 20px -4px rgb(30 30 29 / 0.16), 0 1px 3px rgb(30 30 29 / 0.08)`): 정보 창, 지도 마커, 지도 카드(센터·차량 정보), 지도 도구, 시각 표시.
+
+### Named Rules
+**The Map-Only Shadow Rule.** 목록 줄, 버튼, 칸에는 그림자를 넣지 않는다. 고른 줄을 그림자로 띄우지 않는다(줄 사이 그림자가 겹쳐 보였다). 그림자는 「지도 위에 떠 있다」는 뜻 하나다.
+
+## Shapes
+
+부드럽지만 동글지 않은 모서리. 버튼·고르기는 8px, 줄·칸은 12px, 정보 창은 18px, 칩·태그·지도 마커는 캡슐. 테두리는 쓰지 않는다. 마커에 꼬리(핀 모양)를 달지 않는다.
+
+## Components
+
+### Buttons
+- **주 버튼** (먹 바탕, 흰 글자, 8px, 높이 36px): 「상황 바꾸기」처럼 그 칸의 한 가지 일. 올리면 plate-2.
+- **확인 버튼** (햇살 주황 바탕, 먹 글자): 두 단계 바꾸기의 마지막 「『X』로 바꾸기」. 고르기 전에는 움푹한 회색 + ink-3 글자로 눌리지 않는다.
+- **조용한 버튼** (흰 면, ink-2 글자, 높이 32~40px): 필터(「담당자 전체 ⌄」), 「상세 보기」, 「심박 기록 보기 ›」(주의 칸 안에서는 반투명 흰 면 + 빨강 글자).
+
+### Chips
+- **있는 곳 거르기**: 캡슐, 높이 32px, 글자 13px + 개수(ink-3). 고르면 먹 바탕 흰 글자. 넘치면 가로로 넘기고, 가려진 쪽에만 흰 동그라미 「‹ ›」 버튼과 끝 흐림.
+
+### Tags
+- 캡슐, 12px 600, 좌우 6px. 이름 옆이나 상태 이름 옆에 붙는다.
+- 기본(움푹한 회색 · ink-2): 「가족에게 연락 중」 「착용」 「안심구역」 「연결 끊김」.
+- 주의(흰 면 · 빨강): 「확인 필요」 「주의」. 미착용(옅은 파랑 · 파랑): 「미착용」.
+- 고른 줄 위에서는 plate-2 바탕 · on-plate 글자.
+
+### Elder Row (signature)
+어르신 한 줄. 연락이 필요한 분도 그 밖의 분도 같은 틀.
+```
+13:57부터 15분째 주의          ← 심박 주의일 때만, 12px 빨강
+한말분 83세 [확인 필요]          118 BPM
+센터 · 5시간 20분째
+```
+- 흰 면, 12px 모서리, 줄 사이 8px. 「확인 필요」는 옅은 주의 바탕. 고르면 검은 판.
+- BPM: 평소 14px 600, 주의 20px 700 빨강, 못 받으면 「— BPM」.
+- 연결 끊김은 둘째 줄을 「위치 없음 · 마지막 11:40」으로.
+
+### Heart Box (signature)
+정보 창 맨 위 심박 칸. 「♥ 아이콘 · 상태 이름 / 시각 … BPM」 한 틀.
+- 주의: 옅은 주의 바탕, 아이콘·「주의」·숫자 빨강, 아래에 「심박 기록 보기 ›」 버튼.
+- 정상: 움푹한 회색, 「정상」 ink-2. 누를 곳 없음.
+- 미착용: 옅은 파랑, 「미착용」 파랑, 「11:58부터」, 「—」.
+- 연결 끊김: 움푹한 회색, 「마지막 11:40」, 「—」.
+
+### Map Markers
+- 모두 꼬리 없는 캡슐 32px, 흰 면, 떠 있음 그림자. 「아이콘 동그라미 + 글」.
+- 어르신: 있는 곳 아이콘(집 · 안심구역 · 외출) + 이름. 「확인 필요」면 오른쪽 위 빨간 점.
+- 센터·송영 차량: 건물·버스 아이콘 + 인원 숫자. 안에 심박 주의가 있으면 빨간 「♥N」.
+- 고르면 검은 판. 한 번에 하나만 고른 상태가 된다. 센터·차량을 고르면 위에 카드가 열린다(이름 · 인원, 주의인 분 줄, 「어르신 보기 N명 ⌄」).
+
+### Navigation
+- 메뉴 항목 높이 40px, 8px 모서리. 지금 메뉴는 흰 면 + 600 + 주황 아이콘, 나머지는 ink-2 + ink-3 아이콘.
+- 개수: 확인할 일은 옅은 주의 바탕 빨강 숫자, 그 밖은 ink-3 숫자. 접으면 아이콘 오른쪽 위 작은 배지.
+- 맨 위 「● 위듀 센터」, 맨 아래 계정 정보와 「메뉴 접기」.
+
+### Notice Banner
+지도 위 40px 띠. 옅은 햇살 바탕, 짙은 햇살 13px 500 글자, 주황 안내 아이콘. 아이콘과 글이 한 줄로 함께 넘어간다. 순번 표시 없음.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** 같은 뜻에는 같은 색을 쓴다: 고른 것은 목록·지도·카드 어디서나 검은 판(plate).
+- **Do** 상태가 달라도 같은 틀을 유지하고, 바탕색과 태그만 바꾼다.
+- **Do** 회색 바탕(canvas) 위에 흰 조각(surface)을 놓고, 조각 사이를 8px 이상 띄운다.
+- **Do** 숫자는 tabular-nums, 시각은 「14:11」.
+- **Do** 현장 말을 쓴다: 어르신, 송영, 안심구역, 미착용, 「주의」 「평소와 다른 심박」.
+
+### Don't:
+- **Don't** 고른 것에 주황 테두리를 두르지 않는다. 포커스 테두리도 먹색이다.
+- **Don't** 테두리로 칸을 나누지 않는다. 바탕색 차이로 나눈다(예외: 메뉴 | 목록 | 지도 세로선).
+- **Don't** 목록 줄이나 버튼에 그림자를 넣지 않는다.
+- **Don't** 빗금 무늬를 쓰지 않는다.
+- **Don't** 상단에 KPI 카드를 깔지 않는다. 보라·파랑 그라데이션 금지.
+- **Don't** 「위험」 「위급」, 정상일 때 「평소와 같아요」를 쓰지 않는다.
+- **Don't** 한 줄 안에 시각과 지난 시간을 따로 나란히 두지 않는다(「14:03부터 · 6분째」).
