@@ -1,4 +1,4 @@
-import { Building2, Bus, House, Maximize2, MapPin, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { Building2, Bus, HeartPulse, House, Maximize2, MapPin, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { CENTER, NOW, PLACE, needsContact, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
@@ -43,10 +43,10 @@ const places = [
   { name: "햇살도서관", x: 548, y: 682 },
 ];
 
-type Props = { outside: Elder[]; selectedId: string | null; onSelect: (id: string) => void };
+type Props = { outside: Elder[]; atCenter: Elder[]; selectedId: string | null; onSelect: (id: string) => void };
 
 /** 동네 지도: 센터 묶음 · 센터와 차량 밖에 계신 분 · 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
-export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
+export function NeighborhoodMap({ outside, atCenter, selectedId, onSelect }: Props) {
   return (
     <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-[#F5F5F3]">
       <div
@@ -127,58 +127,12 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
 
       {/* 표시는 축소하지 않는다: 좌표만 줄여서 놓는다 */}
       <div className="absolute inset-0">
-        {/* 센터 묶음 표시 */}
-        <button
-          type="button"
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-surface py-1.5 pr-1.5 pl-3 text-[14px] font-semibold shadow-float transition-transform hover:scale-[1.03]"
-          style={at(CENTER)}
-        >
-          <Building2 size={16} className="text-ink-2" />
-          {CENTER.name}
-          <span className="rounded-full bg-ink px-2.5 py-0.5 text-[13px] text-on-plate">계신 분 {CENTER.present}</span>
-        </button>
-
-        {/* 송영 차량 */}
-        <button
-          type="button"
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] whitespace-nowrap shadow-float"
-          style={at(van)}
-        >
-          <Bus size={15} className="text-ink-2" />
-          <span className="font-semibold">{van.name}</span>
-          <span className="text-ink-3">{van.line}</span>
-        </button>
-
-        {/* 센터·차량 밖에 계신 분 */}
-        {outside.map((x) => {
-          const alert = needsContact(x) && x.item?.status === "확인 필요";
-          const on = x.id === selectedId;
-          return (
-            <button
-              key={x.id}
-              type="button"
-              onClick={() => onSelect(x.id)}
-              aria-pressed={on}
-              className={`absolute flex -translate-x-1/2 -translate-y-full flex-col items-center ${on ? "z-10" : ""}`}
-              style={at(x.pos!)}
-            >
-              <span
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-float ${
-                  alert ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
-                } ${on ? "ring-2 ring-brand ring-offset-2 ring-offset-[#FCFCFB]" : ""}`}
-              >
-                {x.place === "home" ? <House size={14} className={alert ? "" : "text-ink-3"} /> : <MapPin size={14} className={alert ? "" : "text-ink-3"} />}
-                {x.name}
-                <span className={alert ? "font-medium text-on-plate-2" : "font-normal text-ink-3"}>
-                  {PLACE[x.place]}
-                </span>
-              </span>
-              <span className={`mt-1 size-2.5 rounded-full border-2 border-surface ${alert ? "bg-plate" : "bg-ink-3"}`} />
-            </button>
-          );
-        })}
+        <CenterMarker atCenter={atCenter} selectedId={selectedId} onSelect={onSelect} />
+        <VanMarker />
+        {outside.map((x) => (
+          <PersonMarker key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+        ))}
       </div>
-
       {/* 지도 도구 */}
       <p className="absolute right-4 bottom-16 text-[12px] text-ink-3">지도 자리 표시 · 실제 지도 연결 전</p>
       <div className="absolute right-3 bottom-3 flex items-center gap-2">
@@ -199,6 +153,95 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
       </div>
     </div>
 
+  );
+}
+
+/*
+ * 표시는 세 가지로 나눈다. 모양만 보고도 무엇인지 알 수 있게.
+ * 1. 어르신(개인): 끝이 뾰족한 이름표. 이름 + 있는 곳. 그 자리를 가리킨다.
+ * 2. 센터: 아이콘 칸이 있는 네모 카드. 이름 + 계신 분 수. 센터 안 심박 주의는 카드 아래 이름표로.
+ * 3. 송영 차량: 둥근 아이콘이 앞에 붙은 캡슐. 차 이름 + 도착 예정 + 탑승. 운행 경로 끝에 붙는다.
+ * 검은 반전 면은 「확인 필요」에만 쓴다.
+ */
+function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
+  const wait = needsContact(x) && x.item?.status === "확인 필요";
+  const Icon = x.place === "home" ? House : MapPin;
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(x.id)}
+      aria-pressed={selected}
+      aria-label={`${x.name} 어르신 · ${PLACE[x.place]}`}
+      className={`absolute flex -translate-x-1/2 -translate-y-full flex-col items-center ${selected ? "z-10" : ""}`}
+      style={at(x.pos!)}
+    >
+      <span
+        className={`flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[13px] font-semibold whitespace-nowrap shadow-float ${
+          wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
+        } ${selected ? (wait ? "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]" : "ring-2 ring-brand") : ""}`}
+      >
+        <span className={`grid size-6 place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken"}`}>
+          <Icon size={13} className={wait ? "text-on-plate" : "text-ink-2"} />
+        </span>
+        {x.name}
+        <span className={`font-medium ${wait ? "text-on-plate-2" : "text-ink-3"}`}>{PLACE[x.place]}</span>
+      </span>
+      {/* 뾰족한 끝: 이 자리 */}
+      <svg width="12" height="7" viewBox="0 0 12 7" aria-hidden className="-mt-px drop-shadow-sm">
+        <path d="M0 0 H12 L6 7 Z" className={wait ? "fill-plate" : "fill-surface"} />
+      </svg>
+    </button>
+  );
+}
+
+function CenterMarker({ atCenter, selectedId, onSelect }: { atCenter: Elder[]; selectedId: string | null; onSelect: (id: string) => void }) {
+  return (
+    <div className="absolute flex -translate-x-1/2 -translate-y-[28px] flex-col items-center gap-1.5" style={at(CENTER)}>
+      <button type="button" className="flex items-center gap-2.5 rounded-[12px] bg-surface p-1.5 pr-3.5 text-left whitespace-nowrap shadow-float">
+        <span className="grid size-9 place-items-center rounded-[9px] bg-sunken">
+          <Building2 size={18} className="text-ink-2" />
+        </span>
+        <span>
+          <span className="block text-[14px] leading-tight font-bold">{CENTER.name}</span>
+          <span className="block text-[13px] leading-tight text-ink-3">계신 분 {CENTER.present}명</span>
+        </span>
+      </button>
+      {atCenter.map((x) => {
+        const wait = x.item?.status === "확인 필요";
+        const on = x.id === selectedId;
+        return (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => onSelect(x.id)}
+            aria-pressed={on}
+            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap shadow-float ${
+              wait ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
+            } ${on ? (wait ? "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]" : "ring-2 ring-brand") : ""}`}
+          >
+            <HeartPulse size={13} className={wait ? "text-caution-on-dark" : "text-caution"} />
+            {x.name}
+            <span className={`font-medium ${wait ? "text-on-plate-2" : "text-ink-3"}`}>{wait ? `${x.bpm} BPM · 확인 필요` : x.item?.status}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function VanMarker() {
+  return (
+    <button
+      type="button"
+      className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border-2 border-ink-2 bg-surface py-1 pr-3 pl-1 text-[13px] whitespace-nowrap shadow-float"
+      style={at(van)}
+    >
+      <span className="grid size-6 place-items-center rounded-full bg-ink-2">
+        <Bus size={13} className="text-surface" />
+      </span>
+      <span className="font-bold">{van.name}</span>
+      <span className="text-ink-2">{van.line}</span>
+    </button>
   );
 }
 
