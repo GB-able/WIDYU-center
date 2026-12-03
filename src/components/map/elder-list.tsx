@@ -19,19 +19,27 @@ const SORTS = {
 } as const;
 type SortKey = keyof typeof SORTS;
 
-type Groups = { urgent: Elder[]; rest: Elder[]; offline: Elder[] };
+type Groups = { urgent: Elder[]; rest: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
 
-/** 어르신 목록: 연락이 필요한 어르신 / 나머지(워치·있는 곳·심박 표) / 위치를 못 받는 어르신 */
+/** 어르신 목록: 연락이 필요한 어르신 / 나머지 어르신. 위치를 못 받는 분은 나머지에 「위치 없음」으로. */
 export function ElderList({ groups, selectedId, onSelect }: Props) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
-  const total = groups.urgent.length + groups.rest.length + groups.offline.length;
+  const total = groups.urgent.length + groups.rest.length;
   const [place, setPlace] = useState<Place | "all">("all");
   const [sort, setSort] = useState<SortKey>("name");
   const rest = groups.rest.filter((x) => place === "all" || x.place === place).sort(SORTS[sort].fn);
   return (
-    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4 pr-4 pb-3" aria-label="어르신 목록">
-      <div className="flex items-center gap-2 px-1 pt-1 pb-1">
+    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4 pr-4" aria-label="어르신 목록">
+      <p className="flex items-baseline justify-between px-2 pt-1 pb-3 text-[13px] text-ink-3">
+        <span>
+          맡으신 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
+        </span>
+        <span className="tabular-nums">
+          {TODAY} {NOW} 기준
+        </span>
+      </p>
+      <div className="flex items-center gap-2 px-1 pb-1">
         <FilterButton label="담당자 전체" />
         <FilterButton label="서비스 전체" />
         <label className="ml-auto flex cursor-pointer items-center gap-2 text-[14px] text-ink-2">
@@ -48,19 +56,6 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
               ))}
             </ul>
           </Group>
-        ) : null}
-
-        {groups.offline.length ? (
-          <button
-            type="button"
-            onClick={() => onSelect(groups.offline[0].id)}
-            className="hatch-lost mt-3 flex w-full items-center justify-between rounded-xl bg-surface/60 px-4 py-2.5 text-left text-[14px] hover:bg-surface"
-          >
-            <span className="rounded bg-surface px-1.5 font-semibold text-ink">위치를 못 받는 어르신 {groups.offline.length}명</span>
-            <span className="rounded bg-surface px-1.5 text-[13px] text-ink-2">
-              {groups.offline.map((x) => `${x.name} ${x.lastRx}부터`).join(" · ")}
-            </span>
-          </button>
         ) : null}
 
         <Group
@@ -112,16 +107,8 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
           )}
         </Group>
 
-        {groups.offline.length ? (
-          <Group title="위치를 못 받는 어르신" count={groups.offline.length} hint="워치 연결 끊김">
-            <Rows elders={groups.offline} selectedId={selectedId} onSelect={onSelect} />
-          </Group>
-        ) : null}
       </div>
 
-      <p className="px-2 pt-2 text-[13px] text-ink-3">
-        {TODAY} {NOW} 기준 · 맡으신 어르신 {total}명
-      </p>
     </section>
   );
 }
@@ -180,9 +167,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
     ? "bg-plate text-on-plate"
     : wait
       ? "bg-caution-tint hover:bg-[#f9e1dc]"
-      : x.heart === "lost"
-        ? "hatch-lost bg-surface/60"
-        : "bg-surface hover:bg-surface/70";
+      : "bg-surface hover:bg-surface/70";
   const sub = selected ? "text-on-plate-2" : "text-ink-3";
   const tag = "self-center rounded-full px-1.5 text-[12px] font-semibold whitespace-nowrap";
   return (
@@ -216,7 +201,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           <span className={`text-[12px] ${sub}`}>BPM</span>
         </span>
         <span className={`truncate text-[13px] ${sub}`}>
-          {PLACE[x.place]} · {x.placeNote}
+          {x.heart === "lost" ? `위치 없음 · 마지막 ${x.locRx}` : `${PLACE[x.place]} · ${x.placeNote}`}
         </span>
       </button>
     </li>
