@@ -31,9 +31,9 @@ export function MapScreen() {
   const selected = elders.find((x) => x.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-full min-h-[720px] min-w-[1280px] bg-side">
+    <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
       <AppNav current="지도" />
-      {/* 사이드바(메뉴 + 어르신 목록)는 짙은 회색 한 덩어리, 지도는 나머지를 꽉 채운다 */}
+      {/* 메뉴 | 어르신 목록 | 지도를 구분선으로 나누고, 지도는 나머지를 꽉 채운다 */}
       <ElderList groups={groups} selectedId={selectedId} onSelect={setSelectedId} />
       <main className="relative flex min-w-0 flex-1 overflow-hidden">
         <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={setSelectedId} />
