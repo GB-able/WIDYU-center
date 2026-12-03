@@ -86,8 +86,8 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
 
   return (
     <section className="mx-3 mt-2 rounded-xl bg-sunken px-4 py-3" aria-label="확인할 일">
-      {/* 심박 일은 위 심박 칸이 이미 말하고 있으니 다시 쓰지 않는다 */}
-      {it.kind !== "heart" ? (
+      {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 안심구역 일만 문장으로 */}
+      {it.kind === "zone" ? (
         <div className="pb-2.5">
           <p className="text-[14px] font-semibold">{it.say}</p>
           <p className="text-[13px] text-ink-3">{it.sub}</p>
@@ -158,28 +158,33 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
   );
 }
 
-/** 심박 요약. 주의 · 정상 · 미착용 · 연결 끊김 모두 같은 틀이고 색만 다르다. */
+/**
+ * 심박 요약. 목록 줄과 같은 틀: 「심박 (태그)」 / 받은 시각, 오른쪽에 BPM.
+ * 상태는 바탕색과 태그로만 나타내고 숫자는 늘 같은 색.
+ */
 const HEART_LOOK = {
-  caution: { title: "주의 · 평소와 다른 심박", box: "bg-caution-tint hover:bg-[#f9e1dc]", label: "text-caution", num: "text-caution" },
-  normal: { title: "심박", box: "bg-sunken hover:bg-line/60", label: "text-ink-2", num: "text-ink" },
-  off: { title: "미착용", box: "bg-off-tint", label: "text-off", num: "text-ink-3" },
-  lost: { title: "연결 끊김", box: "hatch-lost bg-sunken", label: "text-ink", num: "text-ink-3" },
+  caution: { tag: "주의", box: "bg-caution-tint hover:bg-[#f9e1dc]", tagLook: "bg-surface text-caution" },
+  normal: { tag: null, box: "bg-sunken hover:bg-line/60", tagLook: "" },
+  off: { tag: "미착용", box: "bg-off-tint", tagLook: "bg-surface text-off" },
+  lost: { tag: "연결 끊김", box: "hatch-lost bg-sunken", tagLook: "bg-surface text-ink-2" },
 } as const;
 
 function HeartSummary({ elder: x }: { elder: Elder }) {
   const look = HEART_LOOK[x.heart];
   const live = x.heart === "caution" || x.heart === "normal";
-  const note =
-    x.heart === "caution" && x.item?.kind === "heart" ? `${x.lastRx} · ${x.item.sub}` : x.heart === "off" ? `${x.heartSince}부터 받지 못해요` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
+  const when = x.heart === "off" ? `${x.heartSince}부터` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
   const Box = live ? "button" : "div";
   return (
     <Box {...(live ? { type: "button" as const } : {})} className={`mx-3 flex w-[calc(100%-24px)] items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ${look.box}`}>
       <span className="min-w-0">
-        <span className={`block text-[14px] font-semibold ${look.label}`}>{look.title}</span>
-        <span className="mt-0.5 block truncate text-[13px] text-ink-3">{note}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="text-[14px] font-semibold text-ink">심박</span>
+          {look.tag ? <span className={`rounded-full px-1.5 text-[12px] font-semibold ${look.tagLook}`}>{look.tag}</span> : null}
+        </span>
+        <span className="mt-0.5 block text-[13px] text-ink-3">{when}</span>
       </span>
       <span className="flex shrink-0 items-baseline gap-1">
-        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${look.num}`}>{x.bpm ?? "—"}</span>
+        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${live ? "text-ink" : "text-ink-3"}`}>{x.bpm ?? "—"}</span>
         <span className="text-[13px] text-ink-3">BPM</span>
         {live ? <ChevronRight size={16} className="ml-0.5 self-center text-ink-3" /> : null}
       </span>

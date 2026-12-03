@@ -199,9 +199,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           {x.heart === "lost" ? <span className={`${tag} bg-sunken text-ink-2`}>연결 끊김</span> : null}
         </span>
         <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
-          <span
-            className={`font-bold ${caution ? `text-[20px] ${selected ? "text-caution-on-dark" : "text-caution"}` : "text-[14px] font-semibold"}`}
-          >
+          <span className={caution ? "text-[20px] font-bold" : "text-[14px] font-semibold"}>
             {x.bpm ?? "—"}
           </span>
           <span className={`text-[12px] ${sub}`}>BPM</span>
