@@ -160,10 +160,10 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
 
 /**
  * 심박 요약. 심박 아이콘으로 「심박 칸」임을 알리고, 제목은 상태 하나(주의 · 정상 · 미착용 · 연결 끊김).
- * 더 볼 것(심박 기록)은 주의일 때만 있어 그때만 누를 수 있다.
+ * 더 볼 것(심박 기록)은 주의일 때만 있어, 그때만 칸 아래에 「심박 기록 보기」 버튼이 붙는다.
  */
 const HEART_LOOK = {
-  caution: { title: "주의", box: "bg-caution-tint hover:bg-[#f9e1dc]", tone: "text-caution", num: "text-caution" },
+  caution: { title: "주의", box: "bg-caution-tint", tone: "text-caution", num: "text-caution" },
   normal: { title: "정상", box: "bg-sunken", tone: "text-ink-2", num: "text-ink" },
   off: { title: "미착용", box: "bg-off-tint", tone: "text-off", num: "text-ink-3" },
   lost: { title: "연결 끊김", box: "hatch-lost bg-sunken", tone: "text-ink-2", num: "text-ink-3" },
@@ -171,25 +171,31 @@ const HEART_LOOK = {
 
 function HeartSummary({ elder: x }: { elder: Elder }) {
   const look = HEART_LOOK[x.heart];
-  const more = x.heart === "caution";
   const when = x.heart === "off" ? `${x.heartSince}부터` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
-  const Box = more ? "button" : "div";
   return (
-    <Box
-      {...(more ? { type: "button" as const, "aria-label": "심박 기록 보기" } : {})}
-      className={`mx-3 flex w-[calc(100%-24px)] items-center gap-3 rounded-xl px-4 py-3 text-left ${look.box}`}
-    >
-      <HeartPulse size={20} strokeWidth={2.2} className={`shrink-0 ${look.tone}`} aria-hidden />
-      <span className="min-w-0 flex-1">
-        <span className={`block text-[15px] font-bold ${look.tone}`}>{look.title}</span>
-        <span className="block text-[13px] text-ink-3">{when}</span>
-      </span>
-      <span className="flex shrink-0 items-baseline gap-1">
-        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${look.num}`}>{x.bpm ?? "—"}</span>
-        <span className="text-[13px] text-ink-3">BPM</span>
-        {more ? <ChevronRight size={16} className="ml-0.5 self-center text-ink-3" /> : null}
-      </span>
-    </Box>
+    <div className={`mx-3 rounded-xl px-4 py-3 ${look.box}`}>
+      <div className="flex items-center gap-3">
+        <HeartPulse size={20} strokeWidth={2.2} className={`shrink-0 ${look.tone}`} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className={`block text-[15px] font-bold ${look.tone}`}>{look.title}</span>
+          <span className="block text-[13px] text-ink-3">{when}</span>
+        </span>
+        <span className="flex shrink-0 items-baseline gap-1">
+          <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${look.num}`}>{x.bpm ?? "—"}</span>
+          <span className="text-[13px] text-ink-3">BPM</span>
+        </span>
+      </div>
+      {/* 더 볼 것(심박 기록)은 주의일 때만 */}
+      {x.heart === "caution" ? (
+        <button
+          type="button"
+          className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-caution transition-colors hover:bg-surface"
+        >
+          심박 기록 보기
+          <ChevronRight size={15} />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
