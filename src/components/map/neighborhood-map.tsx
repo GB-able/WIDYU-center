@@ -323,6 +323,7 @@ function PlaceMarker({
   );
 }
 
+/** 카드 안 한 줄. 목록과 같은 기준: 고른 줄은 검은 면, 확인 필요는 옅은 빨강 면. */
 function MemberRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const c = caution(x);
   const wait = c && x.item?.status === "확인 필요";
@@ -332,13 +333,13 @@ function MemberRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
       onClick={() => onSelect(x.id)}
       aria-pressed={selected}
       className={`flex w-full items-center gap-1.5 rounded-[8px] px-2 py-1 text-left text-[13px] whitespace-nowrap ${
-        wait ? "bg-plate text-on-plate" : c ? "bg-sunken text-ink-2" : selected ? "bg-surface text-ink" : "text-ink-2 hover:bg-sunken"
-      } ${selected ? (wait ? "ring-2 ring-on-plate ring-inset" : "ring-2 ring-ink ring-inset") : ""}`}
+        selected ? "bg-plate text-on-plate" : wait ? "bg-caution-tint text-ink" : c ? "bg-sunken text-ink-2" : "text-ink-2 hover:bg-sunken"
+      }`}
     >
-      {c ? <HeartPulse size={13} className={wait ? "text-caution-on-dark" : "text-caution"} /> : null}
+      {c ? <HeartPulse size={13} className={selected ? "text-caution-on-dark" : "text-caution"} /> : null}
       <span className="font-semibold">{x.name}</span>
-      {wait ? <span className="font-semibold text-caution-on-dark">{x.bpm}</span> : null}
-      <span className={`ml-auto pl-3 ${wait ? "text-on-plate-2" : "text-ink-3"}`}>{c ? x.item?.status : `${x.bpm ?? "—"} BPM`}</span>
+      {wait ? <span className={`font-semibold tabular-nums ${selected ? "text-caution-on-dark" : "text-caution"}`}>{x.bpm}</span> : null}
+      <span className={`ml-auto pl-3 ${selected ? "text-on-plate-2" : "text-ink-3"}`}>{c ? x.item?.status : `${x.bpm ?? "—"} BPM`}</span>
     </button>
   );
 }
