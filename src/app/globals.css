@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+
+  /* 뉴트럴: 따뜻한 회색 */
+  --color-canvas: #f6f5f2;
+  --color-surface: #ffffff;
+  --color-sunken: #f0eee9;
+  --color-line: #e6e3dd;
+  --color-line-strong: #d4d0c7;
+  --color-ink: #1c1b19;
+  --color-ink-2: #4c4a45;
+  --color-ink-3: #6b6861;
+  --color-ink-4: #9b978e;
+
+  /* 브랜드 포인트: 하나뿐. 상태에는 쓰지 않는다 */
+  --color-brand: #ff7618;
+  --color-brand-tint: #fff1e6;
+  --color-brand-ink: #a9480a;
+
+  /* 상태 색: 주의 / 연결 끊김 / 벗어 두심 */
+  --color-caution: #c2311e;
+  --color-caution-tint: #fcece9;
+  --color-caution-on-dark: #ff9a8a;
+  --color-lost: #77736b;
+  --color-off: #2557a7;
+  --color-off-tint: #eef3fb;
+
+  /* 반전 판: 확인할 일 처리 전 */
+  --color-plate: #22211e;
+  --color-plate-2: #3a3833;
+  --color-on-plate: #f6f5f2;
+  --color-on-plate-2: #bdb8ae;
+
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --shadow-float: 0 6px 20px -4px rgb(28 27 25 / 0.16), 0 1px 3px rgb(28 27 25 / 0.08);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-brand-tint);
+    color: var(--color-brand-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* 연결 끊김: 색 대신 빗금으로도 읽힌다 */
+.hatch-lost {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(119 115 107 / 0.22) 0 2px,
+    transparent 2px 6px
+  );
 }
