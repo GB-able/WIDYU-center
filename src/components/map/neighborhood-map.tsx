@@ -1,5 +1,5 @@
 import { Building2, Bus, House, Maximize2, MapPin, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
-import { CENTER, NOW, van, type Elder } from "@/lib/dummy";
+import { CENTER, NOW, PLACE, needsContact, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
 // 좌표계 0~840이 동네 중심이고, 어떤 화면 크기에서도 비지 않도록 사방으로 더 그린다.
@@ -151,7 +151,7 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
 
         {/* 센터·차량 밖에 계신 분 */}
         {outside.map((x) => {
-          const alert = x.item?.stage === "처리 전";
+          const alert = needsContact(x) && x.item?.stage === "처리 전";
           const on = x.id === selectedId;
           return (
             <button
@@ -167,10 +167,10 @@ export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
                   alert ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
                 } ${on ? "ring-2 ring-brand ring-offset-2 ring-offset-[#FBFAF7]" : ""}`}
               >
-                {alert ? <MapPin size={14} /> : <House size={14} className="text-ink-3" />}
+                {x.place === "home" ? <House size={14} className={alert ? "" : "text-ink-3"} /> : <MapPin size={14} className={alert ? "" : "text-ink-3"} />}
                 {x.name}
                 <span className={alert ? "font-medium text-on-plate-2" : "font-normal text-ink-3"}>
-                  {alert ? "안심구역 밖 24분째" : "집 · 결석"}
+                  {PLACE[x.place]}
                 </span>
               </span>
               <span className={`mt-1 size-2.5 rounded-full border-2 border-surface ${alert ? "bg-plate" : "bg-ink-3"}`} />

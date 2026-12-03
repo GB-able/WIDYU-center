@@ -1,9 +1,10 @@
 import { ChevronRight, MapPin, Phone, WatchIcon, X } from "lucide-react";
-import type { Elder } from "@/lib/dummy";
+import { PLACE, needsContact, type Elder } from "@/lib/dummy";
 
 /** 고른 어르신: 심박 요약 + 현위치 정보 + 할 수 있는 일 */
 export function ElderPanel({ elder: x, onClose }: { elder: Elder; onClose: () => void }) {
   const it = x.item;
+  const contact = needsContact(x);
   return (
     <aside className="absolute top-3 left-3 z-20 w-[344px] overflow-hidden rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
       <header className="flex items-start justify-between px-5 pt-4 pb-3">
@@ -26,21 +27,21 @@ export function ElderPanel({ elder: x, onClose }: { elder: Elder; onClose: () =>
 
       <dl className="flex flex-col gap-3 px-5 py-4 text-[14px]">
         <Row icon={<MapPin size={16} />} term="지금 위치">
-          <span className="text-ink">{x.placeLine}</span>
+          <span className="text-ink">{PLACE[x.place]} · {x.placeNote}</span>
+          <span className="block text-[13px] text-ink-3">{x.locRx}에 받음</span>
           {x.address ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="text-ink">{x.heart === "off" ? `벗어 두심 · ${x.heartSince}부터` : x.heart === "lost" ? "연결 끊김" : "차고 계심"}</span>
-          <span className="block text-[13px] text-ink-3">마지막으로 받은 시각 {x.lastRx}</span>
-        </Row>
+                  </Row>
       </dl>
 
       {it ? (
         <div className="mx-3 mb-3 rounded-xl bg-sunken px-4 py-3 text-[14px]">
           <p className="flex items-center justify-between">
-            <span className="font-semibold">{it.say}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${it.stage === "처리 전" ? "bg-plate text-on-plate" : "bg-surface text-ink-2"}`}>
-              {it.stage === "처리 전" ? "아직 연락 전" : "센터에서 연락 중"}
+            <span className="pr-2 font-semibold">{it.say}</span>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${contact && it.stage === "처리 전" ? "bg-plate text-on-plate" : "bg-surface text-ink-2"}`}>
+              {!contact ? "확인할 일에 있음" : it.stage === "처리 전" ? "아직 연락 전" : "센터에서 연락 중"}
             </span>
           </p>
           <p className="mt-0.5 text-[13px] text-ink-3">{it.sub}</p>
@@ -48,7 +49,7 @@ export function ElderPanel({ elder: x, onClose }: { elder: Elder; onClose: () =>
       ) : null}
 
       <footer className="flex gap-2 bg-sunken/60 px-3 py-3">
-        {it?.stage === "처리 전" ? (
+        {contact && it?.stage === "처리 전" ? (
           <button type="button" className="h-10 flex-1 rounded-control bg-brand px-3 text-[14px] font-semibold text-ink transition-colors hover:bg-[#F26A0E]">
             기관이 연락할게요
           </button>
