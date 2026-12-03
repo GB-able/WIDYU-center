@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { FilterButton, Scroller, Tag } from "@/components/ui";
 import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
@@ -116,54 +117,6 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
   );
 }
 
-/** 가로로 넘기는 줄. 넘칠 때만 양쪽에 넘기기 버튼이 보인다. */
-function Scroller({ label, children }: { label: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ l: false, r: false });
-  const check = () => {
-    const el = ref.current;
-    if (el) setEdge({ l: el.scrollLeft > 1, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
-  };
-  useEffect(() => {
-    const ro = new ResizeObserver(check);
-    ro.observe(ref.current!);
-    return () => ro.disconnect();
-  }, []);
-  const go = (d: number) => ref.current?.scrollBy({ left: d * 160, behavior: "smooth" });
-  const arrow = "absolute top-0 grid h-8 w-12 items-center from-canvas from-50% to-transparent";
-  const btn = "grid size-7 place-items-center rounded-full bg-surface text-ink-2 hover:text-ink";
-  return (
-    <div className="relative mb-2">
-      <div ref={ref} onScroll={check} role="radiogroup" aria-label={label} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
-        {children}
-      </div>
-      {edge.l ? (
-        <span className={`${arrow} left-0 justify-start bg-gradient-to-r`}>
-          <button type="button" onClick={() => go(-1)} aria-label="앞으로 넘기기" className={btn}>
-            <ChevronLeft size={16} />
-          </button>
-        </span>
-      ) : null}
-      {edge.r ? (
-        <span className={`${arrow} right-0 justify-end bg-gradient-to-l`}>
-          <button type="button" onClick={() => go(1)} aria-label="뒤로 넘기기" className={btn}>
-            <ChevronRight size={16} />
-          </button>
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function FilterButton({ label }: { label: string }) {
-  return (
-    <button type="button" className="flex h-8 items-center gap-1 rounded-control bg-surface px-2.5 text-[14px] text-ink-2 transition-colors hover:bg-surface/70 hover:text-ink">
-      {label}
-      <ChevronDown size={15} className="text-ink-3" />
-    </button>
-  );
-}
-
 function Group({ title, count, hint, aside, children }: { title: string; count: number; hint?: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="pt-4">
@@ -208,10 +161,9 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
   const look = selected
     ? "bg-plate text-on-plate"
     : wait
-      ? "bg-caution-tint hover:bg-[#f9e1dc]"
+      ? "bg-caution-tint hover:bg-caution-tint-hover"
       : "bg-surface hover:bg-surface/70";
   const sub = selected ? "text-on-plate-2" : "text-ink-3";
-  const tag = "self-center rounded-full px-1.5 text-[12px] font-semibold whitespace-nowrap";
   return (
     <li>
       <button
@@ -229,12 +181,12 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           <span className={`text-[15px] font-semibold ${selected || it ? "" : "text-ink-2"}`}>{x.name}</span>
           <span className={`text-[12px] ${sub}`}>{x.age}세</span>
           {it ? (
-            <span className={`${tag} ${selected ? "bg-plate-2 text-on-plate" : wait ? "bg-surface text-caution" : "bg-sunken text-ink-2"}`}>
+            <Tag tone={selected ? "picked" : wait ? "caution" : undefined} className="self-center">
               {it.status}
-            </span>
+            </Tag>
           ) : null}
-          {x.heart === "off" ? <span className={`${tag} bg-off-tint text-off`}>미착용</span> : null}
-          {x.heart === "lost" ? <span className={`${tag} bg-sunken text-ink-2`}>연결 끊김</span> : null}
+          {x.heart === "off" ? <Tag tone="off" className="self-center">미착용</Tag> : null}
+          {x.heart === "lost" ? <Tag className="self-center">연결 끊김</Tag> : null}
         </span>
         <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
           <span className={caution ? `text-[20px] font-bold ${selected ? "text-caution-on-dark" : "text-caution"}` : "text-[14px] font-semibold"}>
