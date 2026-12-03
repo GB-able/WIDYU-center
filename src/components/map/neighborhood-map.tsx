@@ -53,6 +53,16 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
   const outside = elders.filter((x) => x.pos);
   const inCenter = elders.filter((x) => x.place === "center");
   const inVan = elders.filter((x) => x.place === "van");
+  // 한 번에 한 표시만 열린다. null이면 고른 어르신을 따라간다(센터·차량 안의 분이면 그 표시가 열림).
+  const [place, setPlace] = useState<"center" | "van" | "none" | null>(null);
+  const [prevSel, setPrevSel] = useState(selectedId);
+  if (prevSel !== selectedId) {
+    setPrevSel(selectedId);
+    setPlace(null);
+  }
+  const sel = elders.find((x) => x.id === selectedId);
+  const active = place ?? (sel?.place === "center" ? "center" : sel?.place === "van" ? "van" : sel?.pos ? sel.id : "none");
+  const toggle = (k: "center" | "van") => setPlace(active === k ? "none" : k);
   return (
     <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-[#F5F5F3]">
       <div
@@ -142,6 +152,8 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
           selectedId={selectedId}
           onSelect={onSelect}
           style={at(CENTER)}
+          open={active === "center"}
+          onToggle={() => toggle("center")}
         />
         <PlaceMarker
           kind="van"
@@ -152,10 +164,12 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
           selectedId={selectedId}
           onSelect={onSelect}
           style={at(van)}
+          open={active === "van"}
+          onToggle={() => toggle("van")}
           align="end"
         />
         {outside.map((x) => (
-          <PersonMarker key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+          <PersonMarker key={x.id} elder={x} selected={active === x.id} onSelect={(id) => (onSelect(id), setPlace(null))} />
         ))}
       </div>
       {/* 지도 도구 */}
@@ -185,10 +199,8 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
  * 표시는 모두 꼬리 없는 캡슐 하나. 평소엔 작고 조용하게, 정보는 고르면 위에 열린다.
  * 1. 어르신: 있는 곳 아이콘(집 · 안심구역 · 외출) + 이름.
  * 2·3. 센터·송영 차량: 아이콘 + 인원 숫자 (아이콘만 다르다).
- * 이상이 있으면 검은 면 + 빨간 표시. 고른 표시는 진한 테두리 하나.
+ * 고른(열린) 표시는 검은 면. 심박 주의는 빨간 점(어르신) · 빨간 「♥N」(센터·차량).
  */
-const PICKED = "ring-2 ring-ink ring-offset-2 ring-offset-[#FCFCFB]";
-
 /** 지금 눈에 띄어야 하는 분: 무사하심이 아닌 심박 주의 */
 const caution = (x: Elder) => needsContact(x) && x.item?.status !== "무사하심";
 
@@ -209,10 +221,10 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
     >
       <span
         className={`relative flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
-          wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
-        } ${selected ? PICKED : ""}`}
+          selected ? "bg-plate text-on-plate" : "bg-surface text-ink"
+        }`}
       >
-        <span className={`grid size-6 place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
+        <span className={`grid size-6 place-items-center rounded-full ${selected ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
           <Icon size={13} />
         </span>
         {x.name}
@@ -223,7 +235,7 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
 }
 
 /**
- * 센터·송영 차량: 아이콘 + 인원. 안에 심박 주의인 분이 있으면 빨간 「♥N」, 확인 필요가 있으면 검은 면.
+ * 센터·송영 차량: 아이콘 + 인원. 안에 심박 주의인 분이 있으면 빨간 「♥N」.
  * 누르거나, 목록에서 그 안의 분을 고르면 위에 정보가 열린다(주의인 분 · 고른 분 · 「어르신 보기」).
  */
 function PlaceMarker({
@@ -235,6 +247,8 @@ function PlaceMarker({
   selectedId,
   onSelect,
   style,
+  open: show,
+  onToggle,
   align = "center",
 }: {
   kind: "center" | "van";
@@ -245,15 +259,13 @@ function PlaceMarker({
   selectedId: string | null;
   onSelect: (id: string) => void;
   style: React.CSSProperties;
+  open: boolean;
+  onToggle: () => void;
   align?: "center" | "end";
 }) {
-  const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const Icon = kind === "center" ? Building2 : Bus;
   const alerts = members.filter(caution).length;
-  const wait = members.some((x) => caution(x) && x.item?.status === "확인 필요");
-  const picked = members.some((x) => x.id === selectedId);
-  const show = open || picked;
   const pinned = members.filter((x) => caution(x) || x.id === selectedId);
   const rows = all ? [...pinned, ...members.filter((x) => !pinned.includes(x))] : pinned;
   return (
@@ -289,14 +301,14 @@ function PlaceMarker({
       ) : null}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={onToggle}
         aria-expanded={show}
         aria-label={`${title} ${count}명${alerts ? ` · 심박 주의 ${alerts}명` : ""}`}
         className={`flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold tabular-nums shadow-float transition-transform hover:-translate-y-0.5 ${
-          wait ? "bg-plate text-on-plate" : "bg-surface text-ink"
-        } ${show ? PICKED : ""}`}
+          show ? "bg-plate text-on-plate" : "bg-surface text-ink"
+        }`}
       >
-        <span className={`grid size-6 place-items-center rounded-full ${wait ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
+        <span className={`grid size-6 place-items-center rounded-full ${show ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
           <Icon size={13} />
         </span>
         {count}
