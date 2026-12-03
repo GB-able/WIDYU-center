@@ -42,3 +42,12 @@
 ## 기술
 - Next.js(App Router, TypeScript, Tailwind) + Supabase(가짜 데이터). 데이터 출처 구분은 기능정의서 3절.
 - 디자인 단계에서는 Supabase 연결 없이 로컬 더미 데이터로 만든다.
+
+## Git 규칙 (위듀·위듀 케어와 동일)
+- 브랜치: `main`(배포) ← `develop`(기본·통합) ← 작업 브랜치. 작업 브랜치는 develop에서 따고 develop으로 PR.
+- 작업 브랜치 이름: `{feat|fix|chore}/#{이슈번호}-{영문-kebab}` 예) `feat/#3-map-screen`
+- 이슈: 작업 전에 먼저 만든다. 제목은 한국어로 무엇을 하는지(버그는 `[버그] ` 접두), 라벨 `enhancement` 또는 `bug`, 본문은 `.github/ISSUE_TEMPLATE/기본-이슈-템플릿.md`.
+- PR: 제목은 이슈 제목과 같게, 본문은 `.github/pull_request_template.md`, 「연관된 이슈」에 `Closed #번호`. 라벨은 이슈와 같게.
+- 작업 PR → develop은 squash 머지(커밋 제목 `PR 제목 (#번호)`).
+- develop → main은 merge commit, PR 제목 `develop → main 병합 (YYYY-MM-DD)`, 본문 세부 구현 내용에 포함된 PR 표(| PR | 내용 |).
+- main·develop에 직접 커밋·푸시하지 않는다.
