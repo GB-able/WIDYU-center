@@ -38,23 +38,28 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
       {it ? <StatusBox elder={x} onStatus={onStatus} /> : null}
 
       <dl className="flex flex-col gap-3 px-5 py-4 text-[14px]">
-        <Row icon={<MapPin size={16} />} term="지금 위치">
-          <span className="text-ink">
-            {PLACE[x.place]} · {x.placeNote}
+        <Row icon={<MapPin size={16} />} term="현위치">
+          <span className="flex flex-wrap items-center gap-1">
+            <Tag>{PLACE[x.place]}</Tag>
+            {ZONE[x.place] ? <Tag tone={x.place === "out" ? "strong" : undefined}>{ZONE[x.place]}</Tag> : null}
           </span>
+          <span className="mt-1 block text-ink">{x.placeNote}</span>
           {x.address ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
           <span className="block text-[13px] text-ink-3">{x.locRx}에 받음</span>
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
-          <span className="text-ink">{x.heart === "off" ? `벗어 두심 · ${x.heartSince}부터` : x.heart === "lost" ? "연결 끊김" : "차고 계심"}</span>
+          <span className="flex items-center gap-1.5">
+            {x.heart === "off" ? <Tag tone="off">미착용</Tag> : x.heart === "lost" ? <Tag tone="lost">연결 끊김</Tag> : <Tag>착용</Tag>}
+            {x.heart === "off" ? <span className="text-[13px] text-ink-3">{x.heartSince}부터</span> : null}
+          </span>
         </Row>
         <Row icon={<Phone size={16} />} term="연락처">
-          <span className="block text-ink">{x.phone}</span>
           <span className="block text-[13px] text-ink-3">본인</span>
-          <span className="mt-1.5 block text-ink">{x.family.phone}</span>
-          <span className="block text-[13px] text-ink-3">
+          <span className="block text-ink">{x.phone}</span>
+          <span className="mt-2 block text-[13px] text-ink-3">
             가족 대표 · {x.family.name} ({x.family.relation})
           </span>
+          <span className="block text-ink">{x.family.phone}</span>
         </Row>
       </dl>
 
@@ -170,9 +175,15 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
   if (x.heart === "off" || x.heart === "lost")
     return (
       <div className={`mx-3 rounded-xl px-4 py-3.5 ${x.heart === "off" ? "bg-off-tint" : "hatch-lost bg-sunken"}`}>
-        <span className="block text-[14px] font-semibold text-ink">지금은 심박을 볼 수 없어요</span>
-        <span className={`block text-[13px] ${x.heart === "off" ? "text-off" : "text-ink-2"}`}>
-          {x.heart === "off" ? `워치를 벗어 두셨어요 · ${x.heartSince}부터` : `워치 연결이 끊겼어요 · 마지막 수신 ${x.lastRx}`}
+        <span className="flex items-center justify-between">
+          <span>
+            <span className={`block text-[14px] font-semibold ${x.heart === "off" ? "text-off" : "text-ink"}`}>{x.heart === "off" ? "미착용" : "연결 끊김"}</span>
+            <span className="block text-[13px] text-ink-2">{x.heart === "off" ? `${x.heartSince}부터 심박을 받지 못해요` : `${x.lastRx}에 마지막으로 받음`}</span>
+          </span>
+          <span className="flex items-baseline gap-1">
+            <span className="text-[28px] leading-none font-bold text-ink-3">—</span>
+            <span className="text-[13px] text-ink-3">BPM</span>
+          </span>
         </span>
       </div>
     );
@@ -186,6 +197,15 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
       </span>
     </button>
   );
+}
+
+/** 있는 곳에 따른 안심구역 안/밖 (기능정의서 4-2) */
+const ZONE: Partial<Record<Elder["place"], string>> = { center: "안심구역 안", home: "안심구역 안", out: "안심구역 밖" };
+
+function Tag({ tone, children }: { tone?: "strong" | "off" | "lost"; children: React.ReactNode }) {
+  const look =
+    tone === "strong" ? "bg-ink text-on-plate" : tone === "off" ? "bg-off-tint text-off" : tone === "lost" ? "hatch-lost bg-sunken text-ink" : "bg-sunken text-ink-2";
+  return <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${look}`}>{children}</span>;
 }
 
 function Row({ icon, term, children }: { icon: React.ReactNode; term: string; children: React.ReactNode }) {
