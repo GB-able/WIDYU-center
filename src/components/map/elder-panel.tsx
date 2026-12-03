@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, MapPin, Phone, WatchIcon, X } from "lucide-react";
+import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
 import { CENTER, STATUSES, STATUS_MEANS, type Elder, type Status } from "@/lib/dummy";
 
@@ -159,34 +159,35 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
 }
 
 /**
- * 심박 요약. 목록 줄과 같은 틀: 「심박 (태그)」 / 받은 시각, 오른쪽에 BPM.
- * 상태는 바탕색과 태그로 나타내고, 주의일 때만 숫자도 빨강.
+ * 심박 요약. 심박 아이콘으로 「심박 칸」임을 알리고, 제목은 상태 하나(주의 · 정상 · 미착용 · 연결 끊김).
+ * 더 볼 것(심박 기록)은 주의일 때만 있어 그때만 누를 수 있다.
  */
 const HEART_LOOK = {
-  caution: { tag: "주의", box: "bg-caution-tint hover:bg-[#f9e1dc]", tagLook: "bg-surface text-caution" },
-  normal: { tag: null, box: "bg-sunken hover:bg-line/60", tagLook: "" },
-  off: { tag: "미착용", box: "bg-off-tint", tagLook: "bg-surface text-off" },
-  lost: { tag: "연결 끊김", box: "hatch-lost bg-sunken", tagLook: "bg-surface text-ink-2" },
+  caution: { title: "주의", box: "bg-caution-tint hover:bg-[#f9e1dc]", tone: "text-caution", num: "text-caution" },
+  normal: { title: "정상", box: "bg-sunken", tone: "text-ink-2", num: "text-ink" },
+  off: { title: "미착용", box: "bg-off-tint", tone: "text-off", num: "text-ink-3" },
+  lost: { title: "연결 끊김", box: "hatch-lost bg-sunken", tone: "text-ink-2", num: "text-ink-3" },
 } as const;
 
 function HeartSummary({ elder: x }: { elder: Elder }) {
   const look = HEART_LOOK[x.heart];
-  const live = x.heart === "caution" || x.heart === "normal";
+  const more = x.heart === "caution";
   const when = x.heart === "off" ? `${x.heartSince}부터` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
-  const Box = live ? "button" : "div";
+  const Box = more ? "button" : "div";
   return (
-    <Box {...(live ? { type: "button" as const } : {})} className={`mx-3 flex w-[calc(100%-24px)] items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ${look.box}`}>
-      <span className="min-w-0">
-        <span className="flex items-center gap-1.5">
-          <span className="text-[14px] font-semibold text-ink">심박</span>
-          {look.tag ? <span className={`rounded-full px-1.5 text-[12px] font-semibold ${look.tagLook}`}>{look.tag}</span> : null}
-        </span>
-        <span className="mt-0.5 block text-[13px] text-ink-3">{when}</span>
+    <Box
+      {...(more ? { type: "button" as const, "aria-label": "심박 기록 보기" } : {})}
+      className={`mx-3 flex w-[calc(100%-24px)] items-center gap-3 rounded-xl px-4 py-3 text-left ${look.box}`}
+    >
+      <HeartPulse size={20} strokeWidth={2.2} className={`shrink-0 ${look.tone}`} aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[15px] font-bold ${look.tone}`}>{look.title}</span>
+        <span className="block text-[13px] text-ink-3">{when}</span>
       </span>
       <span className="flex shrink-0 items-baseline gap-1">
-        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${x.heart === "caution" ? "text-caution" : live ? "text-ink" : "text-ink-3"}`}>{x.bpm ?? "—"}</span>
+        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${look.num}`}>{x.bpm ?? "—"}</span>
         <span className="text-[13px] text-ink-3">BPM</span>
-        {live ? <ChevronRight size={16} className="ml-0.5 self-center text-ink-3" /> : null}
+        {more ? <ChevronRight size={16} className="ml-0.5 self-center text-ink-3" /> : null}
       </span>
     </Box>
   );
