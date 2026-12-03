@@ -10,12 +10,13 @@ colors:
   ink: "#1e1e1d"
   ink-2: "#4b4b49"
   ink-3: "#6b6b68"
-  ink-4: "#8f8f8b"
   brand: "#ff7618"
   brand-tint: "#fff1e6"
   brand-ink: "#a9480a"
+  brand-hover: "#f26a0e"
   caution: "#c2311e"
   caution-tint: "#fcece9"
+  caution-tint-hover: "#f9e1dc"
   caution-on-dark: "#ff9a8a"
   off: "#2557a7"
   off-tint: "#eef3fb"
@@ -169,7 +170,7 @@ components:
 - **바탕 회색** (canvas): 메뉴·어르신 목록이 놓이는 바탕. 화면 대부분이 이 색이다.
 - **흰 면** (surface): 어르신 줄, 정보 창, 지도 마커, 버튼. 회색 바탕 위에 놓이는 조각.
 - **움푹한 회색** (sunken): 흰 판 안의 칸(지금 상황, 정상 심박 칸), 기본 태그 바탕.
-- **먹** (ink) ~ **옅은 먹** (ink-4): 글자 4단계. ink는 이름·숫자, ink-2는 본문, ink-3은 보조 정보(나이, 있는 곳, 시각), ink-4는 지도 위 이름표 정도.
+- **먹** (ink) · ink-2 · ink-3: 글자 3단계. ink는 이름·숫자, ink-2는 본문, ink-3은 보조 정보(나이, 있는 곳, 시각).
 - **검은 판** (plate) · plate-2 · on-plate · on-plate-2: 고른 것. 고른 어르신 줄, 고른 지도 마커, 지도 카드 안 고른 줄, 선택된 칩, 주 버튼.
 - **선** (line) · **진한 선** (line-strong): 거의 쓰지 않는다. 칸 나누기는 바탕색으로 하고, 선은 메뉴 | 목록 | 지도 사이 세로 구분선(ink 10%)과 스크롤바 정도.
 
