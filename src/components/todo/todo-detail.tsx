@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, DoorOpen, HeartPulse, Map as MapIcon, MapPin, MapPinOff, Phone, WatchIcon, WifiOff, Users } from "lucide-react";
+import { Clock, DoorOpen, X, HeartPulse, Map as MapIcon, MapPin, MapPinOff, Phone, WatchIcon, WifiOff, Users } from "lucide-react";
 import { StatusBox } from "@/components/status-box";
 import { KIND_LABEL, PLACE, lasting, type Elder, type Kind, type Note, type Status } from "@/lib/dummy";
 
@@ -19,16 +19,17 @@ type Props = {
   onStatus: (id: string, status: Status) => void;
   onLog: (id: string, text: string) => void;
   onMap: (id: string) => void;
+  onClose: () => void;
 };
 
 /** 고른 일의 처리 정보. 제목은 일, 그 아래 어르신. 무슨 일 · 지금 상황 · 위치·가족 / 알림이 간 순서 · 처리 기록 */
-export function TodoDetail({ elder: x, onStatus, onLog, onMap }: Props) {
+export function TodoDetail({ elder: x, onStatus, onLog, onMap, onClose }: Props) {
   const it = x.item!;
   return (
     <div className="flex-1 overflow-y-auto p-4 [scrollbar-gutter:stable]">
       <header className="px-1 pt-1 pb-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[20px] font-bold tracking-[-0.02em]">{KIND_LABEL[it.kind]}</h2>
+        <div className="flex items-start gap-1.5">
+          <h2 className="mr-auto text-[20px] font-bold tracking-[-0.02em]">{KIND_LABEL[it.kind]}</h2>
           <button
             type="button"
             onClick={() => onMap(x.id)}
@@ -36,6 +37,9 @@ export function TodoDetail({ elder: x, onStatus, onLog, onMap }: Props) {
           >
             <MapIcon size={15} className="text-ink-3" />
             지도에서 보기
+          </button>
+          <button type="button" onClick={onClose} aria-label="처리 정보 닫기" title="닫기 (Esc)" className="-mr-1 grid size-8 shrink-0 place-items-center rounded-control text-ink-3 transition-colors hover:bg-surface hover:text-ink">
+            <X size={18} />
           </button>
         </div>
         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 whitespace-nowrap">

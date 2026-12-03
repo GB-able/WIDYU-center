@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { NoticeBanner } from "@/components/notice-banner";
 import { TodoDetail } from "@/components/todo/todo-detail";
@@ -48,6 +48,16 @@ export function TodoScreen({ elders, selectedId, onSelect, onStatus, onLog, onMa
   const rows = all.filter((x) => filter.has(x.item!.status));
   const showEval = filter.has(evalTodo.status);
   const selected = elders.find((x) => x.id === selectedId && x.item) ?? null;
+  // 닫히는 동안에도 내용이 남아 있도록 마지막으로 연 일을 기억한다
+  const [shown, setShown] = useState(selected);
+  if (selected && selected !== shown) setShown(selected);
+  const open = !!selected;
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onSelect(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onSelect]);
 
   return (
     <main className="-ml-4 flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -82,45 +92,56 @@ export function TodoScreen({ elders, selectedId, onSelect, onStatus, onLog, onMa
             </span>
           </div>
 
-          <div className={`${COLS} pr-[30px] pb-2 pl-6 text-[12px] font-semibold text-ink-3`} aria-hidden>
-            <span>지금 상황</span>
-            <span>무슨 일</span>
-            <span>어르신</span>
-            <span>생긴 때</span>
-            <span className={WIDE}>가족 확인</span>
-            <span className={WIDE}>담당</span>
-          </div>
-
-          <div className="flex-1 overflow-y-auto pr-1.5 pb-4 pl-2 [scrollbar-gutter:stable]">
-            {rows.length || showEval ? (
-              <ul className="flex flex-col gap-2">
-                {rows.map((x) => (
-                  <TodoRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
-                ))}
-                {showEval ? <EvalRow /> : null}
-              </ul>
-            ) : (
-              <p className="rounded-2xl bg-surface/70 px-4 py-8 text-center text-[14px] text-ink-3">
-                {filter.key === "all" ? "오늘 확인할 일이 없어요" : filter.key === "wait" ? "처리 전인 일이 없어요" : filter.key === "contact" ? "처리 중인 일이 없어요" : "오늘 처리를 마친 일이 없어요"}
-              </p>
-            )}
+          {/* 표: 흰 판 하나에 줄이 이어진다. 줄이 적으면 판도 짧다 */}
+          <div className="mr-4 mb-4 flex min-h-0 flex-col overflow-hidden rounded-[18px] bg-surface">
+            <div className={`${COLS} border-b border-line px-4 py-2.5 text-[12px] font-semibold text-ink-3`} aria-hidden>
+              <span>지금 상황</span>
+              <span>무슨 일</span>
+              <span>어르신</span>
+              <span>생긴 때</span>
+              <span className={WIDE}>가족 확인</span>
+              <span className={WIDE}>담당</span>
+            </div>
+  
+            <div className="min-h-0 overflow-y-auto">
+              {rows.length || showEval ? (
+                <ul className="divide-y divide-line">
+                  {rows.map((x) => (
+                    <TodoRow key={x.id} elder={x} selected={x.id === selectedId} onSelect={onSelect} />
+                  ))}
+                  {showEval ? <EvalRow /> : null}
+                </ul>
+              ) : (
+                <p className="px-4 py-8 text-center text-[14px] text-ink-3">
+                  {filter.key === "all" ? "오늘 확인할 일이 없어요" : filter.key === "wait" ? "처리 전인 일이 없어요" : filter.key === "contact" ? "처리 중인 일이 없어요" : "오늘 처리를 마친 일이 없어요"}
+                </p>
+              )}
+            </div>
           </div>
         </section>
 
-        <aside className="flex w-[400px] shrink-0 flex-col overflow-hidden border-l border-ink/10" aria-label="처리 정보">
-          {selected ? (
-            <TodoDetail key={selected.id} elder={selected} onStatus={onStatus} onLog={onLog} onMap={onMap} />
-          ) : (
-            <p className="grid flex-1 place-items-center px-8 text-center text-[15px] text-ink-3">표에서 일을 고르면 처리 정보가 보여요</p>
-          )}
+        {/* 처리 정보: 고르면 오른쪽에서 열리고, ✕ · Esc · 같은 줄 다시 누르기로 닫힌다. 닫히면 표가 넓어진다 */}
+        <aside
+          aria-label="처리 정보"
+          aria-hidden={!open}
+          inert={!open}
+          className={`shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "w-[400px]" : "w-0"}`}
+        >
+          <div
+            className={`flex h-full w-[400px] flex-col border-l border-ink/10 transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              open ? "translate-x-0 opacity-100" : "translate-x-10 opacity-0"
+            }`}
+          >
+            {shown ? <TodoDetail key={shown.id} elder={shown} onStatus={onStatus} onLog={onLog} onMap={onMap} onClose={() => onSelect(null)} /> : null}
+          </div>
         </aside>
       </div>
     </main>
   );
 }
 
-/** 표 한 줄. 처리 전은 옅은 빨강 면, 고른 줄은 검은 면, 처리 끝은 흐리게. */
-function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
+/** 표 한 줄. 처리 전은 옅은 빨강 면, 고른 줄은 검은 면, 처리 끝은 흐리게. 고른 줄을 다시 누르면 닫힌다. */
+function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string | null) => void }) {
   const it = x.item!;
   const wait = it.status === "확인 필요";
   const done = it.status === "무사하심";
@@ -132,7 +153,7 @@ function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boo
     ? "bg-plate text-on-plate"
     : wait
       ? "bg-caution-tint hover:bg-caution-tint-hover"
-      : `bg-surface hover:bg-surface/70 ${done ? "opacity-60 hover:opacity-100" : ""}`;
+      : `hover:bg-sunken ${done ? "opacity-60 hover:opacity-100" : ""}`;
   const sub = selected ? "text-on-plate-2" : "text-ink-3";
   const body = selected ? "text-on-plate" : "text-ink-2";
   const when = done ? `${it.day ? `${it.day} ` : ""}${it.since}` : `${it.since}부터 ${lasting(it.since)}`;
@@ -140,9 +161,9 @@ function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boo
     <li>
       <button
         type="button"
-        onClick={() => onSelect(x.id)}
+        onClick={() => onSelect(selected ? null : x.id)}
         aria-pressed={selected}
-        className={`${COLS} min-h-14 w-full rounded-xl px-4 py-2.5 text-left text-[14px] transition-[background-color,opacity] ${look}`}
+        className={`${COLS} min-h-14 w-full px-4 py-2.5 text-left text-[14px] transition-[background-color,opacity] ${look}`}
       >
         <span className="flex flex-col items-start gap-0.5">
           <Tag tone={selected ? "picked" : wait ? "caution" : undefined}>{statusLabel(it.status, it.kind)}</Tag>
@@ -177,8 +198,8 @@ function EvalRow() {
     <li>
       <a
         href="#records"
-        className={`${COLS} min-h-14 rounded-xl px-4 py-2.5 text-[14px] transition-colors ${
-          wait ? "bg-caution-tint hover:bg-caution-tint-hover" : "bg-surface opacity-60 hover:opacity-100"
+        className={`${COLS} min-h-14 px-4 py-2.5 text-[14px] transition-colors ${
+          wait ? "bg-caution-tint hover:bg-caution-tint-hover" : "opacity-60 hover:bg-sunken hover:opacity-100"
         }`}
       >
         <span>
