@@ -10,10 +10,11 @@ export type Elder = {
   manager: string;
   service: "주간보호" | "주·야간보호";
   place: Place;
-  placeLine: string;
+  placeNote: string; // 있는 곳 옆에 붙는 한마디 (머문 시간, 근처 장소)
   address: string;
   bpm: number | null;
-  lastRx: string; // 마지막 수신 HH:MM
+  lastRx: string; // 심박 마지막 수신 HH:MM
+  locRx: string; // 위치 마지막 수신 HH:MM
   heart: HeartState;
   heartSince?: string; // 주의 시작 · 벗어 두신 시각
   item?: {
@@ -34,18 +35,18 @@ export const CENTER = { name: "햇살마루 센터", x: 410, y: 420, present: 23
 const e = (x: Elder) => x;
 
 export const elders: Elder[] = [
-  e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeLine: "센터 · 5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", heart: "caution", heartSince: "13:57", item: { kind: "heart", stage: "처리 전", since: "13:57", say: "심박이 평소와 달라요", figure: { value: "118", unit: "BPM" }, sub: "15분째 · 13:57 가족 대표에게 알림" } }),
-  e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeLine: "센터 · 4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", stage: "처리 전", since: "14:03", say: "심박이 평소와 달라요", figure: { value: "112", unit: "BPM" }, sub: "9분째 · 14:03 가족 대표에게 알림" } }),
-  e({ id: "e03", name: "박정자", age: 81, manager: "한도현", service: "주간보호", place: "out", placeLine: "외출 · 새봄경로당 근처", address: "가람시 햇살구 새봄길 41 부근", bpm: 84, lastRx: "14:11", heart: "normal", item: { kind: "zone", stage: "처리 전", since: "13:48", say: "안심구역 밖, 새봄경로당 근처에 계세요", figure: { value: "24", unit: "분째" }, sub: "13:48 가족 대표에게 알림" }, pos: { x: 584, y: 256 } }),
-  e({ id: "e04", name: "조순자", age: 80, manager: "박지훈", service: "주간보호", place: "center", placeLine: "센터 · 5시간 2분째", address: "가람시 햇살구 햇살로 112", bpm: 76, lastRx: "14:11", heart: "normal", item: { kind: "help", stage: "처리 중", since: "13:31", say: "워치 버튼으로 도움을 요청하셨어요", sub: "13:31 · 센터에서 연락하기로 함" } }),
-  e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeLine: "센터 · 4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "11:58", heart: "off", heartSince: "11:58", item: { kind: "off", stage: "처리 중", since: "11:58", say: "워치를 2시간 14분째 벗어 두셨어요", sub: "11:58부터 · 센터에서 연락하기로 함" } }),
-  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeLine: "마지막 위치 가람북로 · 11:40", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "11:40", heart: "lost", item: { kind: "lost", stage: "처리 중", since: "11:40", say: "워치 연결이 끊겼어요", sub: "마지막 수신 11:40 · 가람북로 근처" } }),
+  e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "13:57", item: { kind: "heart", stage: "처리 전", since: "13:57", say: "심박이 평소와 달라요", figure: { value: "118", unit: "BPM" }, sub: "15분째 · 13:57 가족 대표에게 알림" } }),
+  e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeNote: "4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", stage: "처리 전", since: "14:03", say: "심박이 평소와 달라요", figure: { value: "112", unit: "BPM" }, sub: "9분째 · 14:03 가족 대표에게 알림" } }),
+  e({ id: "e03", name: "박정자", age: 81, manager: "한도현", service: "주간보호", place: "out", placeNote: "새봄경로당 근처 · 24분째", address: "가람시 햇살구 새봄길 41 부근", bpm: 84, lastRx: "14:11", locRx: "14:11", heart: "normal", item: { kind: "zone", stage: "처리 전", since: "13:48", say: "안심구역 밖, 새봄경로당 근처에 계세요", figure: { value: "24", unit: "분째" }, sub: "13:48 가족 대표에게 알림" }, pos: { x: 584, y: 256 } }),
+  e({ id: "e04", name: "조순자", age: 80, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 2분째", address: "가람시 햇살구 햇살로 112", bpm: 76, lastRx: "14:11", locRx: "14:11", heart: "normal", item: { kind: "help", stage: "처리 중", since: "13:31", say: "워치 버튼으로 도움을 요청하셨어요", sub: "13:31 · 센터에서 연락하기로 함" } }),
+  e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeNote: "4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "11:58", locRx: "14:11", heart: "off", heartSince: "11:58", item: { kind: "off", stage: "처리 중", since: "11:58", say: "워치를 2시간 14분째 벗어 두셨어요", sub: "11:58부터 · 센터에서 연락하기로 함" } }),
+  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "11:40", locRx: "11:40", heart: "lost", item: { kind: "lost", stage: "처리 중", since: "11:40", say: "워치 연결이 끊겼어요", sub: "마지막 수신 11:40 · 가람북로 근처" } }),
 
-  e({ id: "e07", name: "강복례", age: 82, manager: "박지훈", service: "주간보호", place: "van", placeLine: "2호차 · 센터로 오시는 중", address: "", bpm: 68, lastRx: "14:08", heart: "normal" }),
-  e({ id: "e08", name: "문옥자", age: 77, manager: "최유나", service: "주간보호", place: "van", placeLine: "2호차 · 센터로 오시는 중", address: "", bpm: 73, lastRx: "14:09", heart: "normal" }),
-  e({ id: "e09", name: "정길수", age: 84, manager: "한도현", service: "주·야간보호", place: "van", placeLine: "2호차 · 센터로 오시는 중", address: "", bpm: 79, lastRx: "14:09", heart: "normal" }),
-  e({ id: "e10", name: "오복남", age: 78, manager: "박지훈", service: "주간보호", place: "home", placeLine: "집 · 1시간째 · 오늘 결석", address: "가람시 햇살구 솔내길 18", bpm: 74, lastRx: "14:10", heart: "normal", pos: { x: 236, y: 600 } }),
-  e({ id: "e11", name: "정막례", age: 88, manager: "한도현", service: "주간보호", place: "home", placeLine: "집 · 오늘 결석", address: "가람시 햇살구 가람북로 27", bpm: 71, lastRx: "14:10", heart: "normal", pos: { x: 262, y: 330 } }),
+  e({ id: "e07", name: "강복례", age: 82, manager: "박지훈", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 68, lastRx: "14:08", locRx: "14:08", heart: "normal" }),
+  e({ id: "e08", name: "문옥자", age: 77, manager: "최유나", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 73, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
+  e({ id: "e09", name: "정길수", age: 84, manager: "한도현", service: "주·야간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 79, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
+  e({ id: "e10", name: "오복남", age: 78, manager: "박지훈", service: "주간보호", place: "home", placeNote: "1시간째 · 오늘 결석", address: "가람시 햇살구 솔내길 18", bpm: 74, lastRx: "14:10", locRx: "14:10", heart: "normal", pos: { x: 236, y: 600 } }),
+  e({ id: "e11", name: "정막례", age: 88, manager: "한도현", service: "주간보호", place: "home", placeNote: "오늘 결석", address: "가람시 햇살구 가람북로 27", bpm: 71, lastRx: "14:10", locRx: "14:10", heart: "normal", pos: { x: 262, y: 330 } }),
   ...(
     [
       ["이상호", 77, "박지훈", "3시간 10분째", 72, "14:10"],
@@ -73,10 +74,11 @@ export const elders: Elder[] = [
     manager,
     service: i % 3 === 0 ? "주·야간보호" : "주간보호",
     place: "center",
-    placeLine: `센터 · ${stay}`,
+    placeNote: stay,
     address: "가람시 햇살구 햇살로 112",
     bpm,
     lastRx,
+    locRx: lastRx,
     heart: "normal",
   })),
 ];
@@ -91,12 +93,18 @@ export const van = {
   ahead: "M590 620 H470 V478",
 };
 
-/** 기능정의서 6-3: 확인할 일 있는 분(처리 전 먼저) / 그 밖(마지막 수신 오래된 순) / 지도에 없는 분(연결 끊김) */
+/** 있는 곳 (기능정의서 4-2) */
+export const PLACE: Record<Place, string> = { center: "센터", van: "2호차", home: "집", out: "외출", last: "마지막 위치" };
+
+/** 센터에 바로 알림이 가는 일(기능정의서 4-6 「기관 알림 있음」)만 위로 올린다. 안심구역 이탈·오래 벗어 둠 등은 확인할 일 화면에서 다룬다. */
+export const needsContact = (x: Elder) => x.item?.kind === "heart" || x.item?.kind === "help";
+
+/** 지도 목록 묶기: 연락이 필요한 어르신(연락 전 먼저) / 나머지(심박을 늦게 받은 순) / 위치를 못 받는 어르신 */
 export function groupElders(list: Elder[]) {
-  const check = list
-    .filter((x) => x.item && x.heart !== "lost")
+  const urgent = list
+    .filter(needsContact)
     .sort((a, b) => Number(a.item!.stage === "처리 중") - Number(b.item!.stage === "처리 중"));
-  const other = list.filter((x) => !x.item && x.heart !== "lost").sort((a, b) => a.lastRx.localeCompare(b.lastRx));
-  const offline = list.filter((x) => x.heart === "lost");
-  return { check, other, offline };
+  const rest = list.filter((x) => !needsContact(x) && x.heart !== "lost").sort((a, b) => a.lastRx.localeCompare(b.lastRx));
+  const offline = list.filter((x) => !needsContact(x) && x.heart === "lost");
+  return { urgent, rest, offline };
 }
