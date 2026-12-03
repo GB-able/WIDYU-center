@@ -2,19 +2,21 @@ import { Building2, Bus, House, Maximize2, MapPin, Minus, Plus, RefreshCw, Shiel
 import { CENTER, NOW, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
-// 좌표계는 0~840이고, 넓은 화면에서도 비지 않도록 왼쪽(-340)까지 더 그린다.
-const OX = -340;
-const W = 840;
-const H = 860;
-const XS = [OX, -190, 0, 150, 300, 470, 640, 760, W];
-// 패널 가운데에 올 지점과 축소 비율: 센터·외출하신 분·차량이 한 화면에 들어오게
-const FOCUS = { x: 430, y: 450 };
+// 좌표계 0~840이 동네 중심이고, 어떤 화면 크기에서도 비지 않도록 사방으로 더 그린다.
+const OX = -720;
+const OY = -300;
+const W = 1140;
+const H = 1180;
+const XS = [OX, -520, -340, -190, 0, 150, 300, 470, 640, 760, 920, W];
+const YS = [OY, -130, 0, 330, 470, 620, 740, 860, 1010, H];
+// 정보 패널(왼쪽 344px)을 뺀 나머지 면의 가운데에 센터가 오게 한다
+const SHIFT = 180;
+const FOCUS = { x: 430, y: 440 };
 const ZOOM = 0.72;
 const at = (p: { x: number; y: number }) => ({
-  left: `calc(50% + ${(p.x - FOCUS.x) * ZOOM}px)`,
+  left: `calc(50% + ${SHIFT + (p.x - FOCUS.x) * ZOOM}px)`,
   top: `calc(50% + ${(p.y - FOCUS.y) * ZOOM}px)`,
 });
-const YS = [0, 330, 470, 620, 740, H];
 const MAJOR_X = new Set([470]);
 const MAJOR_Y = new Set([470]);
 
@@ -31,8 +33,8 @@ function blocks() {
   return out;
 }
 
-const PARK = new Set(["2-1", "3-1"]);
-const SCHOOL = new Set(["6-2"]);
+const PARK = new Set(["4-3", "5-3"]);
+const SCHOOL = new Set(["8-4"]);
 
 const places = [
   { name: "가람중앙병원", x: 662, y: 398 },
@@ -41,33 +43,25 @@ const places = [
   { name: "햇살도서관", x: 548, y: 682 },
 ];
 
-type Props = { outside: Elder[]; inVan: Elder[] };
+type Props = { outside: Elder[]; selectedId: string | null; onSelect: (id: string) => void };
 
-/** 밖에 계신 분: 센터·차량 밖에 계신 분과 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
-export function NeighborhoodMap({ outside, inVan }: Props) {
+/** 동네 지도: 센터 묶음 · 센터와 차량 밖에 계신 분 · 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
+export function NeighborhoodMap({ outside, selectedId, onSelect }: Props) {
   return (
-    <section aria-labelledby="out-h" className="flex min-h-0 flex-col rounded-[20px] bg-surface p-5">
-      <header className="flex items-baseline gap-3 pb-3">
-        <h2 id="out-h" className="text-[22px] font-bold tracking-[-0.02em]">
-          밖에 계신 분 {outside.length + inVan.length}
-        </h2>
-        <p className="text-[14px] text-ink-3">외출 1 · 결석 2 · 송영 중 {inVan.length}</p>
-      </header>
-    <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-[#F7F6F2]">
+    <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-[#F7F6F2]">
       <div
         className="absolute"
         style={{
           width: W - OX,
-          height: H,
-          left: `calc(50% + ${OX - FOCUS.x}px)`,
-          top: `calc(50% - ${FOCUS.y}px)`,
+          height: H - OY,
+          left: `calc(50% + ${SHIFT + OX - FOCUS.x}px)`,
+          top: `calc(50% + ${OY - FOCUS.y}px)`,
           transform: `scale(${ZOOM})`,
-          transformOrigin: `${FOCUS.x - OX}px ${FOCUS.y}px`,
+          transformOrigin: `${FOCUS.x - OX}px ${FOCUS.y - OY}px`,
         }}
       >
-        <div className="absolute inset-y-0" style={{ left: -OX, width: W }}>
-        <svg width={W - OX} height={H} viewBox={`${OX} 0 ${W - OX} ${H}`} aria-hidden className="absolute inset-y-0" style={{ left: OX }}>
-          <rect x={OX} width={W - OX} height={H} fill="#FBFAF7" />
+        <svg width={W - OX} height={H - OY} viewBox={`${OX} ${OY} ${W - OX} ${H - OY}`} aria-hidden>
+          <rect x={OX} y={OY} width={W - OX} height={H - OY} fill="#FBFAF7" />
           {blocks().map((b) => (
             <rect
               key={b.key}
@@ -102,34 +96,33 @@ export function NeighborhoodMap({ outside, inVan }: Props) {
               }),
             )}
           {/* 가람북로: 비스듬한 큰길 */}
-          <path d="M-360 314 L860 128" stroke="#FBFAF7" strokeWidth={22} />
+          <path d="M-740 372 L1160 82" stroke="#FBFAF7" strokeWidth={22} />
           {/* 햇살천 */}
-          <path d="M-360 790 C-200 830 -60 760 -20 820 C180 770 320 840 520 790 S760 740 860 770 V880 H-360 Z" fill="#D6E3EA" />
+          <path d="M-740 800 C-520 760 -400 830 -200 820 C-60 760 -20 820 -20 820 C180 770 320 840 520 790 S760 740 860 770 S1060 790 1160 760 V860 C960 890 760 830 520 870 S120 850 -200 880 S-560 870 -740 880 Z" fill="#D6E3EA" />
           {/* 센터 안심구역 250m */}
           <circle cx={CENTER.x} cy={CENTER.y} r={112} fill="rgb(28 27 25 / 0.035)" stroke="#8C887F" strokeWidth={1.5} strokeDasharray="5 5" />
           {/* 2호차 운행 경로 */}
           <path d={van.travelled} fill="none" stroke="#9B978E" strokeWidth={3} strokeDasharray="1 7" strokeLinecap="round" />
           <path d={van.ahead} fill="none" stroke="#4C4A45" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
 
-          <g fontFamily="var(--font-pretendard)" fontSize={12} fill="#8C887F" fontWeight={500}>
+          <g fontFamily="var(--font-pretendard)" fontSize={16} fill="#8C887F" fontWeight={500}>
             <text x={-150} y={460}>햇살로</text>
             <text x={478} y={86} transform="rotate(90 478 86)">가람대로</text>
             <text x={60} y={262} transform="rotate(-8.7 60 262)">가람북로</text>
             <text x={20} y={400} fill="#6E8257">가람근린공원</text>
             <text x={540} y={560} fill="#8A7C5E">햇살초등학교</text>
             <text x={640} y={812} fill="#5F8297">햇살천</text>
-            <text x={CENTER.x - 52} y={CENTER.y + 132} fill="#6B6861">센터 안심구역 250m</text>
+            <text x={CENTER.x - 175} y={CENTER.y + 120} fill="#6B6861">센터 안심구역 250m</text>
           </g>
           {places.map((p) => (
             <g key={p.name}>
-              <circle cx={p.x} cy={p.y} r={4} fill="#FBFAF7" stroke="#8C887F" strokeWidth={1.5} />
-              <text x={p.x + 9} y={p.y + 4} fontSize={12} fill="#6B6861" fontWeight={500} fontFamily="var(--font-pretendard)">
+              <circle cx={p.x} cy={p.y} r={5} fill="#FBFAF7" stroke="#8C887F" strokeWidth={2} />
+              <text x={p.x + 10} y={p.y + 5} fontSize={16} fill="#6B6861" fontWeight={500} fontFamily="var(--font-pretendard)">
                 {p.name}
               </text>
             </g>
           ))}
         </svg>
-        </div>
       </div>
 
       {/* 표시는 축소하지 않는다: 좌표만 줄여서 놓는다 */}
@@ -159,17 +152,20 @@ export function NeighborhoodMap({ outside, inVan }: Props) {
         {/* 센터·차량 밖에 계신 분 */}
         {outside.map((x) => {
           const alert = x.item?.stage === "처리 전";
+          const on = x.id === selectedId;
           return (
             <button
               key={x.id}
               type="button"
-              className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center"
+              onClick={() => onSelect(x.id)}
+              aria-pressed={on}
+              className={`absolute flex -translate-x-1/2 -translate-y-full flex-col items-center ${on ? "z-10" : ""}`}
               style={at(x.pos!)}
             >
               <span
                 className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap shadow-float ${
                   alert ? "bg-plate text-on-plate" : "bg-surface text-ink-2"
-                }`}
+                } ${on ? "ring-2 ring-brand ring-offset-2 ring-offset-[#FBFAF7]" : ""}`}
               >
                 {alert ? <MapPin size={14} /> : <House size={14} className="text-ink-3" />}
                 {x.name}
@@ -184,6 +180,7 @@ export function NeighborhoodMap({ outside, inVan }: Props) {
       </div>
 
       {/* 지도 도구 */}
+      <p className="absolute right-4 bottom-16 text-[12px] text-ink-3">지도 자리 표시 · 실제 지도 연결 전</p>
       <div className="absolute right-3 bottom-3 flex items-center gap-2">
         <div className="flex overflow-hidden rounded-control bg-surface shadow-float">
           <ToolButton label="확대"><Plus size={18} /></ToolButton>
@@ -198,17 +195,10 @@ export function NeighborhoodMap({ outside, inVan }: Props) {
 
       <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
         <RefreshCw size={13} />
-        {NOW} 위치 받음 · 지도 자리 표시
+        {NOW} 위치 받음
       </div>
     </div>
 
-      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-sunken px-4 py-3 text-[14px]">
-        <Bus size={16} className="shrink-0 text-ink-2" />
-        <span className="font-semibold">{van.name}</span>
-        <span className="text-ink-3">4분 뒤 센터 도착 · 탑승 5/8</span>
-        <span className="ml-auto truncate text-ink-2">{inVan.map((x) => x.name).join(" · ")}</span>
-      </div>
-    </section>
   );
 }
 
