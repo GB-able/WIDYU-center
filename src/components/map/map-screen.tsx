@@ -5,6 +5,7 @@ import { AppNav } from "@/components/app-nav";
 import { ElderList } from "@/components/map/elder-list";
 import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
+import { NoticeBanner } from "@/components/notice-banner";
 import { ME, NOW, elders as seed, groupElders, type Status } from "@/lib/dummy";
 
 /** 지도: 「누가 어디 계신가」. 확인할 일 처리는 확인할 일 화면이 맡는다. */
@@ -35,9 +36,12 @@ export function MapScreen() {
       <AppNav current="지도" />
       {/* 메뉴 | 어르신 목록 | 지도를 구분선으로 나누고, 지도는 나머지를 꽉 채운다 */}
       <ElderList groups={groups} selectedId={selectedId} onSelect={setSelectedId} />
-      <main className="relative flex min-w-0 flex-1 overflow-hidden">
-        <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={setSelectedId} />
-        {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => setSelectedId(null)} onStatus={setStatus} /> : null}
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <NoticeBanner />
+        <div className="relative flex min-h-0 flex-1">
+          <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={setSelectedId} />
+          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => setSelectedId(null)} onStatus={setStatus} /> : null}
+        </div>
       </main>
     </div>
   );
