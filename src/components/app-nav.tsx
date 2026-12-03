@@ -22,20 +22,9 @@ export function AppNav({ current }: { current: string }) {
   const fade = `transition-opacity duration-200 ${folded ? "opacity-0" : ""}`;
   return (
     <nav className={`mr-4 flex shrink-0 flex-col overflow-hidden border-r border-ink/10 px-3 pt-5 pb-4 whitespace-nowrap transition-[width] duration-200 ${folded ? "w-[68px]" : "w-[208px]"}`}>
-      <div className="flex items-center gap-2 pb-7">
-        <button
-          type="button"
-          onClick={() => setFolded((v) => !v)}
-          aria-label={folded ? "메뉴 펼치기" : "메뉴 접기"}
-          title={folded ? "메뉴 펼치기" : "메뉴 접기"}
-          className="grid size-[42px] shrink-0 place-items-center rounded-control text-ink-3 transition-colors hover:bg-surface hover:text-ink"
-        >
-          <Toggle size={18} />
-        </button>
-        <span className={`flex items-center gap-2 ${fade}`} aria-hidden={folded}>
-          <span className="size-2.5 rounded-full bg-brand" aria-hidden />
-          <span className="text-[17px] font-bold tracking-[-0.02em]">위듀 센터</span>
-        </span>
+      <div className="flex h-10 items-center gap-2 px-[16px] pb-7" title="위듀 센터">
+        <span className="size-2.5 shrink-0 rounded-full bg-brand" aria-hidden />
+        <span className={`text-[17px] font-bold tracking-[-0.02em] ${fade}`}>위듀 센터</span>
       </div>
 
       <ul className="flex flex-col gap-0.5">
@@ -80,10 +69,20 @@ export function AppNav({ current }: { current: string }) {
         })}
       </ul>
 
-      <div className="mt-auto flex items-center gap-2 px-2 text-[14px] text-ink-2" title={folded ? "이서윤 센터장" : undefined}>
+      <div className="mt-auto flex items-center gap-2 px-2 pb-2 text-[14px] text-ink-2" title={folded ? "이서윤 센터장" : undefined}>
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-[12px] font-semibold">서윤</span>
         <span className={fade}>이서윤 센터장</span>
       </div>
+      <button
+        type="button"
+        onClick={() => setFolded((v) => !v)}
+        aria-label={folded ? "메뉴 펼치기" : "메뉴 접기"}
+        title={folded ? "메뉴 펼치기" : undefined}
+        className="flex h-10 items-center gap-3 rounded-control px-3 text-[14px] text-ink-3 transition-colors hover:bg-surface/50 hover:text-ink"
+      >
+        <Toggle size={18} className="shrink-0" />
+        <span className={fade}>메뉴 접기</span>
+      </button>
     </nav>
   );
 }
