@@ -21,18 +21,18 @@ type Props = {
   onMap: (id: string) => void;
 };
 
-/** 고른 일의 처리 정보: 무슨 일 · 지금 상황 · 위치·가족 / 알림이 간 순서 · 처리 기록 */
+/** 고른 일의 처리 정보. 제목은 일, 그 아래 어르신. 무슨 일 · 지금 상황 · 위치·가족 / 알림이 간 순서 · 처리 기록 */
 export function TodoDetail({ elder: x, onStatus, onLog, onMap }: Props) {
   const it = x.item!;
   return (
     <div className="flex-1 overflow-y-auto p-4 [scrollbar-gutter:stable]">
       <header className="flex items-start justify-between gap-4 px-1 pt-1 pb-4">
         <div>
-          <h2 className="flex items-baseline gap-1.5 text-[20px] font-bold tracking-[-0.02em]">
-            {x.name}
-            <span className="text-[14px] font-normal text-ink-3">{x.age}세</span>
-          </h2>
-          <p className="mt-1 flex gap-1.5">
+          <h2 className="text-[20px] font-bold tracking-[-0.02em]">{KIND_LABEL[it.kind]}</h2>
+          <p className="mt-1 flex items-center gap-1.5">
+            <span className="mr-1 text-[15px] font-semibold">
+              {x.name} <span className="text-[14px] font-normal text-ink-3">{x.age}세</span>
+            </span>
             <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">담당 {x.manager}</span>
             <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">{x.service}</span>
           </p>
@@ -113,8 +113,11 @@ function WhatBox({ elder: x }: { elder: Elder }) {
       <div className="flex items-center gap-3">
         <Icon size={20} strokeWidth={2.2} className={`shrink-0 ${tone}`} aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className={`block text-[15px] font-bold ${tone}`}>{it.kind === "heart" ? (caution ? "주의" : "심박") : KIND_LABEL[it.kind]}</span>
-          <span className="block text-[13px] text-ink-3">{when}</span>
+          <span className={`block text-[15px] font-bold ${tone}`}>{it.kind === "heart" ? (caution ? "주의" : "심박") : it.say}</span>
+          <span className="block text-[13px] text-ink-3">
+            {when}
+            {it.kind === "heart" ? "" : ` · ${it.sub}`}
+          </span>
         </span>
         {it.kind === "heart" ? (
           <span className="flex shrink-0 items-baseline gap-1">
@@ -123,10 +126,6 @@ function WhatBox({ elder: x }: { elder: Elder }) {
           </span>
         ) : null}
       </div>
-      <p className="mt-2 text-[14px] text-ink">
-        {it.say}
-        {it.kind === "heart" ? "" : ` · ${it.sub}`}
-      </p>
     </div>
   );
 }

@@ -120,9 +120,9 @@ export function TodoScreen({ elders, selectedId, onSelect, onStatus, onLog, onMa
 }
 
 /**
- * 확인할 일 한 줄. 지도 어르신 줄과 같은 틀:
- *   이름 나이 (태그: 지금 상황 · 오래 연락 중)        BPM(심박 주의일 때)
- *   무슨 일 · 13:57부터 15분째
+ * 확인할 일 한 줄. 사람이 아니라 일이 제목이다(지도 어르신 줄과 헷갈리지 않게):
+ *   무슨 일 (태그: 지금 상황 · 오래 연락 중)        BPM(심박 주의일 때)
+ *   어르신 이름 나이 · 13:57부터 15분째
  * 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면, 끝난 일은 흐리게.
  */
 function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
@@ -149,8 +149,7 @@ function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boo
         className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-[background-color,opacity] ${look}`}
       >
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold">{x.name}</span>
-          <span className={`text-[12px] ${sub}`}>{x.age}세</span>
+          <span className="truncate text-[15px] font-semibold">{KIND_LABEL[it.kind]}</span>
           <Tag tone={selected ? "picked" : wait ? "caution" : undefined} className="self-center">
             {statusLabel(it.status, it.kind)}
           </Tag>
@@ -169,7 +168,10 @@ function TodoRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boo
           <span className="row-span-2" />
         )}
         <span className={`truncate text-[13px] ${sub}`}>
-          {KIND_LABEL[it.kind]} · {when}
+          <span className={selected ? "text-on-plate" : "text-ink-2"}>
+            {x.name} {x.age}세
+          </span>{" "}
+          · {when}
         </span>
       </button>
     </li>
@@ -188,14 +190,14 @@ function EvalRow() {
         }`}
       >
         <span className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold">센터 전체</span>
+          <span className="text-[15px] font-semibold">상태변화기록 미작성 {evalTodo.missing.length}명</span>
           <Tag tone={wait ? "caution" : undefined} className="self-center">
             {statusLabel(evalTodo.status, "eval")}
           </Tag>
         </span>
         <ChevronRight size={18} className="row-span-2 text-ink-3" aria-hidden />
         <span className="truncate text-[13px] text-ink-3">
-          평가 대비 · 이번 주 상태변화기록 미작성 {evalTodo.missing.length}명
+          <span className="text-ink-2">센터 전체</span> · 평가 대비 · 이번 주
         </span>
       </a>
     </li>
