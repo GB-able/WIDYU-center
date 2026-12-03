@@ -85,27 +85,28 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
   const plate = it.status === "확인 필요";
 
   return (
-    <section className="mx-3 mt-2 rounded-xl bg-sunken p-3" aria-label="확인할 일">
-      <div className="px-1">
-        <p className="text-[14px] font-semibold">{it.say}</p>
-        <p className="text-[13px] text-ink-3">{it.sub}</p>
-      </div>
+    <section className="mx-3 mt-2 rounded-xl bg-sunken px-4 py-3" aria-label="확인할 일">
+      {/* 심박 일은 위 심박 칸이 이미 말하고 있으니 다시 쓰지 않는다 */}
+      {it.kind !== "heart" ? (
+        <div className="pb-2.5">
+          <p className="text-[14px] font-semibold">{it.say}</p>
+          <p className="text-[13px] text-ink-3">{it.sub}</p>
+        </div>
+      ) : null}
 
       {!picking ? (
-        <div className="mt-2.5 flex items-center gap-3 rounded-control bg-surface py-2 pr-2 pl-3">
+        <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[12px] text-ink-3">지금 상황</p>
-            <p className="flex items-center gap-1.5">
-              <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${plate ? "bg-caution-tint text-caution" : "bg-sunken text-ink"}`}>{it.status}</span>
-            </p>
-            <p className="mt-1 truncate text-[12px] text-ink-3">{it.changed ? `${it.changed.at} · ${it.changed.by} 바꿈` : "아직 바꾼 사람 없음"}</p>
+            <p className={`text-[15px] font-bold ${plate ? "text-caution" : "text-ink"}`}>{it.status}</p>
+            <p className="truncate text-[12px] text-ink-3">{it.changed ? `${it.changed.at} · ${it.changed.by} 바꿈` : "아직 바꾼 사람 없음"}</p>
           </div>
           <button type="button" onClick={() => setPicking(true)} className="h-9 shrink-0 rounded-control bg-ink px-3 text-[13px] font-semibold text-on-plate hover:bg-plate-2">
             상황 바꾸기
           </button>
         </div>
       ) : (
-        <div className="mt-2.5 rounded-control bg-surface p-2">
+        <div className="-mx-2 rounded-control bg-surface p-2">
           <p className="px-1 pb-1.5 text-[13px] text-ink-2">
             지금 상황은 <span className="font-semibold text-ink">{it.status}</span>. 어떤 상황으로 바꿀까요?
           </p>
@@ -157,45 +158,32 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
   );
 }
 
+/** 심박 요약. 주의 · 정상 · 미착용 · 연결 끊김 모두 같은 틀이고 색만 다르다. */
+const HEART_LOOK = {
+  caution: { title: "주의 · 평소와 다른 심박", box: "bg-caution-tint hover:bg-[#f9e1dc]", label: "text-caution", num: "text-caution" },
+  normal: { title: "심박", box: "bg-sunken hover:bg-line/60", label: "text-ink-2", num: "text-ink" },
+  off: { title: "미착용", box: "bg-off-tint", label: "text-off", num: "text-ink-3" },
+  lost: { title: "연결 끊김", box: "hatch-lost bg-sunken", label: "text-ink", num: "text-ink-3" },
+} as const;
+
 function HeartSummary({ elder: x }: { elder: Elder }) {
-  if (x.heart === "caution")
-    return (
-      <button type="button" className="mx-3 flex w-[calc(100%-24px)] items-end justify-between rounded-xl bg-caution-tint px-4 py-3.5 text-left hover:bg-[#f9e1dc]">
-        <span>
-          <span className="block text-[14px] font-semibold text-caution">주의 · 평소와 다른 심박</span>
-          <span className="mt-0.5 block text-[13px] text-ink-3">{x.lastRx}</span>
-        </span>
-        <span className="flex items-baseline gap-1">
-          <span className="text-[40px] leading-none font-bold tracking-[-0.03em] text-caution tabular-nums">{x.bpm}</span>
-          <span className="text-[13px] text-ink-3">BPM</span>
-          <ChevronRight size={16} className="ml-1 self-center text-ink-3" />
-        </span>
-      </button>
-    );
-  if (x.heart === "off" || x.heart === "lost")
-    return (
-      <div className={`mx-3 rounded-xl px-4 py-3.5 ${x.heart === "off" ? "bg-off-tint" : "hatch-lost bg-sunken"}`}>
-        <span className="flex items-center justify-between">
-          <span>
-            <span className={`block text-[14px] font-semibold ${x.heart === "off" ? "text-off" : "text-ink"}`}>{x.heart === "off" ? "미착용" : "연결 끊김"}</span>
-            <span className="block text-[13px] text-ink-2">{x.heart === "off" ? `${x.heartSince}부터 심박을 받지 못해요` : `마지막 ${x.lastRx}`}</span>
-          </span>
-          <span className="flex items-baseline gap-1">
-            <span className="text-[28px] leading-none font-bold text-ink-3">—</span>
-            <span className="text-[13px] text-ink-3">BPM</span>
-          </span>
-        </span>
-      </div>
-    );
+  const look = HEART_LOOK[x.heart];
+  const live = x.heart === "caution" || x.heart === "normal";
+  const note =
+    x.heart === "caution" && x.item?.kind === "heart" ? `${x.lastRx} · ${x.item.sub}` : x.heart === "off" ? `${x.heartSince}부터 받지 못해요` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
+  const Box = live ? "button" : "div";
   return (
-    <button type="button" className="mx-3 flex w-[calc(100%-24px)] items-center justify-between rounded-xl bg-sunken px-4 py-3 text-left hover:bg-line/60">
-      <span className="text-[13px] text-ink-3">심박 · {x.lastRx}</span>
-      <span className="flex items-baseline gap-1">
-        <span className="text-[28px] leading-none font-bold tracking-[-0.02em]">{x.bpm}</span>
-        <span className="text-[13px] text-ink-3">BPM</span>
-        <ChevronRight size={16} className="ml-1 self-center text-ink-3" />
+    <Box {...(live ? { type: "button" as const } : {})} className={`mx-3 flex w-[calc(100%-24px)] items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ${look.box}`}>
+      <span className="min-w-0">
+        <span className={`block text-[14px] font-semibold ${look.label}`}>{look.title}</span>
+        <span className="mt-0.5 block truncate text-[13px] text-ink-3">{note}</span>
       </span>
-    </button>
+      <span className="flex shrink-0 items-baseline gap-1">
+        <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${look.num}`}>{x.bpm ?? "—"}</span>
+        <span className="text-[13px] text-ink-3">BPM</span>
+        {live ? <ChevronRight size={16} className="ml-0.5 self-center text-ink-3" /> : null}
+      </span>
+    </Box>
   );
 }
 
