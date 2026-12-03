@@ -127,6 +127,12 @@ export const needsContact = (x: Elder) => x.item?.kind === "heart";
 /** 무사하심이 되고 이만큼 지나면 나머지 어르신으로 내려간다 */
 export const DONE_STAYS_MS = 90_000;
 
+/** HH:MM 두 개의 분 차이 */
+export const minutesBetween = (from: string, to: string) => {
+  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return m(to) - m(from);
+};
+
 export function groupElders(list: Elder[], now: number) {
   const settled = (x: Elder) => x.item?.status === "무사하심" && (!x.item.changed?.ms || now - x.item.changed.ms > DONE_STAYS_MS);
   const urgent = list
