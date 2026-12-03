@@ -4,15 +4,15 @@
   --font-sans: var(--font-pretendard), system-ui, sans-serif;
 
   /* 뉴트럴: 따뜻한 회색 */
-  --color-canvas: #ebe8e2;
+  --color-canvas: #f2f4f6;
   --color-surface: #ffffff;
-  --color-sunken: #f2f0eb;
-  --color-line: #e6e3dd;
-  --color-line-strong: #d4d0c7;
-  --color-ink: #1c1b19;
-  --color-ink-2: #4c4a45;
-  --color-ink-3: #6b6861;
-  --color-ink-4: #9b978e;
+  --color-sunken: #f2f4f6;
+  --color-line: #e5e8eb;
+  --color-line-strong: #d1d6db;
+  --color-ink: #191f28;
+  --color-ink-2: #4e5968;
+  --color-ink-3: #6b7684;
+  --color-ink-4: #8b95a1;
 
   /* 브랜드 포인트: 하나뿐. 상태에는 쓰지 않는다 */
   --color-brand: #ff7618;
@@ -23,19 +23,19 @@
   --color-caution: #c2311e;
   --color-caution-tint: #fcece9;
   --color-caution-on-dark: #ff9a8a;
-  --color-lost: #77736b;
+  --color-lost: #6b7684;
   --color-off: #2557a7;
   --color-off-tint: #eef3fb;
 
   /* 반전 판: 확인할 일 처리 전 */
-  --color-plate: #22211e;
-  --color-plate-2: #3a3833;
-  --color-on-plate: #f6f5f2;
-  --color-on-plate-2: #bdb8ae;
+  --color-plate: #191f28;
+  --color-plate-2: #333d4b;
+  --color-on-plate: #f9fafb;
+  --color-on-plate-2: #b0b8c1;
 
   --radius-control: 8px;
   --radius-panel: 12px;
-  --shadow-float: 0 6px 20px -4px rgb(28 27 25 / 0.16), 0 1px 3px rgb(28 27 25 / 0.08);
+  --shadow-float: 0 6px 20px -4px rgb(25 31 40 / 0.16), 0 1px 3px rgb(25 31 40 / 0.08);
 }
 
 @layer base {
@@ -69,7 +69,7 @@
 .hatch-lost {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgb(119 115 107 / 0.22) 0 2px,
+    rgb(107 118 132 / 0.22) 0 2px,
     transparent 2px 6px
   );
 }
