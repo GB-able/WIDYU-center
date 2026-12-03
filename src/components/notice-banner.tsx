@@ -17,8 +17,8 @@ export function NoticeBanner() {
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2 overflow-hidden border-b border-ink/10 px-4 text-[13px] text-ink-2" role="status" aria-live="polite">
-      <Info size={15} className="shrink-0 text-ink-3" />
+    <div className="flex h-10 shrink-0 items-center gap-2 overflow-hidden bg-brand-tint px-4 text-[13px] font-medium text-brand-ink" role="status" aria-live="polite">
+      <Info size={15} className="shrink-0 text-brand" />
       <span className="relative h-5 flex-1 overflow-hidden">
         {NOTICES.map((text, n) => (
           <span
@@ -31,7 +31,7 @@ export function NoticeBanner() {
           </span>
         ))}
       </span>
-      <span className="shrink-0 text-[12px] text-ink-3 tabular-nums">
+      <span className="shrink-0 text-[12px] text-brand-ink/70 tabular-nums">
         {i + 1}/{NOTICES.length}
       </span>
     </div>
