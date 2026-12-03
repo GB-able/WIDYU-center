@@ -26,79 +26,71 @@ type Props = {
 export function TodoDetail({ elder: x, onStatus, onLog, onMap, onClose }: Props) {
   const it = x.item!;
   return (
-    <div className="flex-1 overflow-y-auto p-4 [scrollbar-gutter:stable]">
-      <header className="px-1 pt-1 pb-4">
-        <div className="flex items-start gap-1.5">
-          <h2 className="mr-auto text-[20px] font-bold tracking-[-0.02em]">{KIND_LABEL[it.kind]}</h2>
+    <div className="flex-1 overflow-y-auto">
+      <header className="sticky top-0 z-[1] border-b border-line bg-surface px-5 pt-4 pb-3.5">
+        <div className="flex items-center gap-1.5">
+          <h2 className="mr-auto text-[18px] font-bold tracking-[-0.02em]">{KIND_LABEL[it.kind]}</h2>
           <button
             type="button"
             onClick={() => onMap(x.id)}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[13px] font-medium text-ink-2 ring-1 ring-line transition-colors hover:bg-sunken hover:text-ink"
           >
             <MapIcon size={15} className="text-ink-3" />
             지도에서 보기
           </button>
-          <button type="button" onClick={onClose} aria-label="처리 정보 닫기" title="닫기 (Esc)" className="-mr-1 grid size-8 shrink-0 place-items-center rounded-control text-ink-3 transition-colors hover:bg-surface hover:text-ink">
+          <button type="button" onClick={onClose} aria-label="처리 정보 닫기" title="닫기 (Esc)" className="-mr-1.5 grid size-8 shrink-0 place-items-center rounded-control text-ink-3 transition-colors hover:bg-sunken hover:text-ink">
             <X size={18} />
           </button>
         </div>
-        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 whitespace-nowrap">
-          <span className="mr-1 text-[15px] font-semibold">
-            {x.name} <span className="text-[14px] font-normal text-ink-3">{x.age}세</span>
-          </span>
-          <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">담당 {x.manager}</span>
-          <span className="rounded-full bg-surface px-2 py-0.5 text-[12px] text-ink-2">{x.service}</span>
+        <p className="mt-1 text-[14px] whitespace-nowrap text-ink-2">
+          <span className="font-semibold text-ink">{x.name}</span> {x.age}세 · {x.service} · 담당 {x.manager}
         </p>
       </header>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-3">
-        <section className="flex flex-col gap-2 rounded-[18px] bg-surface p-3" aria-label="무슨 일">
-          <WhatBox elder={x} />
-          <StatusBox elder={x} onStatus={onStatus} />
-          <dl className="flex flex-col gap-3 px-2 py-2 text-[14px]">
-            <Row icon={<MapPin size={16} />} term="지금 위치">
-              {x.heart === "lost" ? (
-                <>
-                  <span className="block text-ink">위치 없음</span>
-                  <span className="block text-[13px] text-ink-3">
-                    마지막 {x.locRx} · {x.placeNote}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="block text-ink">
-                    {PLACE[x.place]} · {x.placeNote}
-                  </span>
-                  <span className="block text-[13px] text-ink-3">{x.locRx}</span>
-                </>
-              )}
-            </Row>
-            <Row icon={<Users size={16} />} term="가족 확인">
-              <span className="text-ink">{it.family === "—" ? "가족에게 가는 알림이 없는 일" : it.family}</span>
-            </Row>
-            <Row icon={<Phone size={16} />} term="연락처">
-              <Contact who="가족 대표" name={`${x.family.name} (${x.family.relation})`} phone={x.family.phone} onCall={() => onLog(x.id, `가족 대표 ${x.family.name}님께 전화를 걸었어요`)} />
-              <Contact who="본인" phone={x.phone} onCall={() => onLog(x.id, "어르신께 전화를 걸었어요")} />
-            </Row>
-          </dl>
-        </section>
+      <section className="flex flex-col gap-2 px-4 pt-4 pb-2" aria-label="무슨 일">
+        <WhatBox elder={x} />
+        <StatusBox elder={x} onStatus={onStatus} />
+      </section>
+      <dl className="flex flex-col gap-3 px-5 pt-2 pb-5 text-[14px]">
+        <Row icon={<MapPin size={16} />} term="지금 위치">
+          {x.heart === "lost" ? (
+            <>
+              <span className="block text-ink">위치 없음</span>
+              <span className="block text-[13px] text-ink-3">
+                마지막 {x.locRx} · {x.placeNote}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block text-ink">
+                {PLACE[x.place]} · {x.placeNote}
+              </span>
+              <span className="block text-[13px] text-ink-3">{x.locRx}</span>
+            </>
+          )}
+        </Row>
+        <Row icon={<Users size={16} />} term="가족 확인">
+          <span className="text-ink">{it.family === "—" ? "가족에게 가는 알림이 없는 일" : it.family}</span>
+        </Row>
+        <Row icon={<Phone size={16} />} term="연락처">
+          <Contact who="가족 대표" name={`${x.family.name} (${x.family.relation})`} phone={x.family.phone} onCall={() => onLog(x.id, `가족 대표 ${x.family.name}님께 전화를 걸었어요`)} />
+          <Contact who="본인" phone={x.phone} onCall={() => onLog(x.id, "어르신께 전화를 걸었어요")} />
+        </Row>
+      </dl>
 
-        <div className="flex flex-col gap-3">
-          <section className="rounded-[18px] bg-surface px-5 py-4" aria-labelledby="alerts-h">
-            <h3 id="alerts-h" className="text-[16px] font-bold tracking-[-0.01em]">
-              알림이 간 순서
-            </h3>
-            <p className="mt-0.5 text-[13px] text-ink-3">
-              {it.kind === "heart"
-                ? "가족 대표와 담당자가 같은 때에 받고, 3분 동안 둘 다 확인하지 않으면 가족 모두와 센터가 받아요."
-                : "센터에는 알림 없이 확인할 일에만 올라와요."}
-            </p>
-            <Timeline notes={it.alerts} />
-          </section>
+      <section className="border-t border-line px-5 py-4" aria-labelledby="alerts-h">
+        <h3 id="alerts-h" className="text-[13px] font-semibold text-ink-3">
+          알림이 간 순서
+        </h3>
+        <p className="mt-0.5 mb-3 text-[13px] text-ink-3">
+          {it.kind === "heart"
+            ? "가족 대표와 담당자가 같은 때에 받고, 3분 동안 둘 다 확인하지 않으면 가족 모두와 센터가 받아요."
+            : "센터에는 알림 없이 확인할 일에만 올라와요."}
+        </p>
+        <Timeline notes={it.alerts} live={it.status === "확인 필요"} />
+      </section>
 
-          <Log elder={x} onLog={onLog} />
-        </div>
-      </div>
+      <Log elder={x} onLog={onLog} />
     </div>
   );
 }
@@ -167,8 +159,8 @@ function Log({ elder: x, onLog }: { elder: Elder; onLog: Props["onLog"] }) {
   const memo = text.trim();
   const log = [...x.item!.log].reverse();
   return (
-    <section className="rounded-[18px] bg-surface px-5 py-4" aria-labelledby="log-h">
-      <h3 id="log-h" className="text-[16px] font-bold tracking-[-0.01em]">
+    <section className="border-t border-line px-5 pt-4 pb-6" aria-labelledby="log-h">
+      <h3 id="log-h" className="text-[13px] font-semibold text-ink-3">
         처리 기록
       </h3>
       <form
@@ -197,24 +189,34 @@ function Log({ elder: x, onLog }: { elder: Elder; onLog: Props["onLog"] }) {
           </button>
         </div>
       </form>
-      {log.length ? <Timeline notes={log} /> : <p className="mt-3 text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
+      {log.length ? <div className="mt-4"><Timeline notes={log} /></div> : <p className="mt-3 text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
     </section>
   );
 }
 
-/** 시각 | 누가 · 한 줄 */
-function Timeline({ notes }: { notes: Note[] }) {
+/** 점과 선으로 이은 기록. live면 마지막 점이 아직 진행 중(빨강) */
+function Timeline({ notes, live = false }: { notes: Note[]; live?: boolean }) {
   return (
-    <ol className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[14px]">
-      {notes.map((n, i) => (
-        <li key={i} className="contents">
-          <span className="pt-px text-[13px] text-ink-3 tabular-nums">{n.at}</span>
-          <span className="text-ink-2">
-            {n.by ? <span className="font-semibold text-ink">{n.by} </span> : null}
-            {n.text}
-          </span>
-        </li>
-      ))}
+    <ol className="text-[14px]">
+      {notes.map((n, i) => {
+        const last = i === notes.length - 1;
+        const now = live && last;
+        return (
+          <li key={i} className="relative grid grid-cols-[16px_1fr] gap-x-3 pb-3.5 last:pb-0">
+            {!last ? <span className="absolute top-[18px] bottom-0 left-[7px] w-px bg-line" aria-hidden /> : null}
+            <span className={`mt-[5px] size-[15px] rounded-full border-2 ${now ? "border-caution bg-caution-tint" : "border-ink-3 bg-surface"}`} aria-hidden>
+              {now ? <span className="m-auto mt-[3px] block size-[5px] rounded-full bg-caution" /> : null}
+            </span>
+            <span>
+              <span className="text-[12.5px] text-ink-3 tabular-nums">
+                {n.at}
+                {n.by ? ` · ${n.by}` : ""}
+              </span>
+              <span className={`block ${n.by && !n.text.startsWith("상황을") ? "mt-1 rounded-control bg-sunken px-3 py-2 text-ink" : "text-ink-2"}`}>{n.text}</span>
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
