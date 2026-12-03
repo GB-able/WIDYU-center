@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, HeartPulse } from "lucide-react";
-import { NOW, PLACE, TODAY, type Elder, type Place } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, minutesBetween, type Elder, type Place } from "@/lib/dummy";
 
 const PLACE_FILTERS: { key: Place | "all"; label: string }[] = [
   { key: "all", label: "전체" },
@@ -48,6 +48,19 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
               ))}
             </ul>
           </Group>
+        ) : null}
+
+        {groups.offline.length ? (
+          <button
+            type="button"
+            onClick={() => onSelect(groups.offline[0].id)}
+            className="hatch-lost mt-3 flex w-full items-center justify-between rounded-xl bg-sunken px-4 py-2.5 text-left text-[14px] hover:bg-line"
+          >
+            <span className="rounded bg-surface px-1.5 font-semibold text-ink">위치를 못 받는 어르신 {groups.offline.length}명</span>
+            <span className="rounded bg-surface px-1.5 text-[13px] text-ink-2">
+              {groups.offline.map((x) => `${x.name} ${x.lastRx}부터`).join(" · ")}
+            </span>
+          </button>
         ) : null}
 
         <Group
@@ -156,6 +169,7 @@ function UrgentRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
           <span className={`text-[13px] ${plate ? "text-on-plate-2" : "text-ink-3"}`}>{x.age}세</span>
           <span className={`ml-auto rounded-full px-2 py-0.5 text-[12px] font-semibold ${plate ? "bg-plate-2 text-on-plate" : "bg-surface text-ink-2"}`}>
             {it.status}
+            {!plate && !done && it.changed ? ` · ${elapsed(it.changed.at)}` : ""}
           </span>
         </span>
         {plate ? (
@@ -198,8 +212,14 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
   );
 }
 
+/** 상황이 바뀐 뒤 지난 시간 (기준 시각 NOW) */
+const elapsed = (at: string) => {
+  const m = minutesBetween(at, NOW);
+  return m < 1 ? "방금" : `${m}분째`;
+};
+
 function QuietRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
-  const look = x.heart === "off" ? "bg-off-tint" : x.heart === "lost" ? "hatch-lost bg-surface/60" : "";
+  const look = x.heart === "lost" ? "hatch-lost bg-surface/60" : "";
   return (
     <li>
       <button
@@ -213,6 +233,8 @@ function QuietRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         <span className="flex items-baseline gap-1.5">
           <span className={`text-[15px] ${selected ? "font-bold text-ink" : "font-semibold text-ink-2"}`}>{x.name}</span>
           <span className="text-[12px] text-ink-3">{x.age}세</span>
+          {x.heart === "off" ? <span className="self-center rounded-full bg-off-tint px-1.5 text-[12px] font-semibold text-off">미착용</span> : null}
+          {x.heart === "lost" ? <span className="self-center rounded-full bg-surface px-1.5 text-[12px] font-semibold text-ink-2">연결 끊김</span> : null}
         </span>
         <span className="row-span-2 text-[14px] text-ink-2">
           <span className="font-semibold">{x.bpm ?? "—"}</span> <span className="text-[12px] text-ink-3">BPM</span>

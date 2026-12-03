@@ -31,7 +31,7 @@ export type Elder = {
   item?: {
     kind: "heart" | "zone" | "off" | "lost";
     status: Status;
-    changed?: { at: string; by: string }; // 마지막으로 상황을 바꾼 시각·사람
+    changed?: { at: string; by: string; ms?: number }; // 마지막으로 상황을 바꾼 시각·사람 (ms: 화면에서 바꾼 실제 시각)
     since: string;
     say: string; // 무슨 일인지 한 문장
     figure?: { value: string; unit: string }; // 크게 보일 숫자
@@ -123,11 +123,21 @@ export const PLACE: Record<Place, string> = { center: "센터", van: "2호차", 
 /** 센터에 바로 알림이 오는 일(심박 주의)만 목록 위로 올린다. 안심구역 이탈·오래 벗어 둠 등은 확인할 일 화면에서 다룬다. */
 export const needsContact = (x: Elder) => x.item?.kind === "heart";
 
-export function groupElders(list: Elder[]) {
+/** 무사하심이 되고 이만큼 지나면 나머지 어르신으로 내려간다 */
+export const DONE_STAYS_MS = 90_000;
+
+/** HH:MM 두 개의 분 차이 */
+export const minutesBetween = (from: string, to: string) => {
+  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return m(to) - m(from);
+};
+
+export function groupElders(list: Elder[], now: number) {
+  const settled = (x: Elder) => x.item?.status === "무사하심" && (!x.item.changed?.ms || now - x.item.changed.ms > DONE_STAYS_MS);
   const urgent = list
-    .filter(needsContact)
+    .filter((x) => needsContact(x) && !settled(x))
     .sort((a, b) => STATUSES.indexOf(a.item!.status) - STATUSES.indexOf(b.item!.status));
-  const rest = list.filter((x) => !needsContact(x) && x.heart !== "lost");
-  const offline = list.filter((x) => !needsContact(x) && x.heart === "lost");
+  const rest = list.filter((x) => (!needsContact(x) || settled(x)) && x.heart !== "lost");
+  const offline = list.filter((x) => (!needsContact(x) || settled(x)) && x.heart === "lost");
   return { urgent, rest, offline };
 }
