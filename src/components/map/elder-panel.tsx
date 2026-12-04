@@ -2,7 +2,7 @@
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
-import { LogDialog } from "@/components/item-history";
+import { LogSheet } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
 import { Tag } from "@/components/ui";
 import { CENTER, type Elder, type Status } from "@/lib/dummy";
@@ -14,6 +14,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const it = x.item;
   const [logOpen, setLogOpen] = useState(false);
   return (
+    <>
     <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
       <header className="flex items-start justify-between px-5 pt-4 pb-3">
         <div>
@@ -42,12 +43,15 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
             // 심박 기록 보기와 같은 꼴. 누르면 처리 기록 창
             <button
               type="button"
-              onClick={() => setLogOpen(true)}
-              className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-surface hover:text-ink"
+              onClick={() => setLogOpen((v) => !v)}
+              aria-expanded={logOpen}
+              className={`mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control text-[13px] font-semibold transition-colors ${
+                logOpen ? "bg-ink text-on-plate hover:bg-plate-2" : "bg-surface/80 text-ink-2 hover:bg-surface hover:text-ink"
+              }`}
             >
-              처리 기록 보기
-              {it.log.length ? <span className="ml-1 font-normal text-ink-3 tabular-nums">{it.log.length}</span> : null}
-              <ChevronRight size={15} />
+              {logOpen ? "처리 기록 닫기" : "처리 기록 보기"}
+              {it.log.length && !logOpen ? <span className="ml-1 font-normal text-ink-3 tabular-nums">{it.log.length}</span> : null}
+              <ChevronRight size={15} className={`transition-transform ${logOpen ? "rotate-180" : ""}`} />
             </button>
           }
         >
@@ -87,8 +91,6 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </Row>
       </dl>
 
-      {it && logOpen ? <LogDialog elder={x} onLog={onLog} onClose={() => setLogOpen(false)} /> : null}
-
       <footer className="bg-sunken/60 px-3 py-3">
         <button type="button" className="flex h-10 w-full items-center justify-center gap-1 rounded-control bg-surface text-[14px] font-semibold text-ink-2 hover:text-ink">
           상세 보기
@@ -96,6 +98,9 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </button>
       </footer>
     </aside>
+    {/* 처리 기록은 정보 창 오른쪽에 붙어 펼쳐진다 */}
+    {it && logOpen ? <LogSheet elder={x} onLog={onLog} onClose={() => setLogOpen(false)} /> : null}
+    </>
   );
 }
 

@@ -1,23 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { KIND_LABEL, type Elder, type Note } from "@/lib/dummy";
 
-/** 처리 기록 창: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다. 정보 창 「처리 기록 보기」로 연다. */
-export function LogDialog({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+/**
+ * 처리 기록: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다.
+ * 어르신 정보 창 오른쪽에 붙어 옆으로 펼쳐진다. 정보 창 「처리 기록 보기」로 열고 닫는다. Esc로도 닫힌다.
+ */
+export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
   const [text, setText] = useState("");
   const memo = text.trim();
   const log = [...x.item!.log].reverse();
-  useEffect(() => ref.current?.showModal(), []);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onClick={(e) => e.target === ref.current && ref.current.close()}
+    <aside
       aria-labelledby="log-h"
-      className="m-auto flex max-h-[min(640px,calc(100%-64px))] w-[440px] flex-col overflow-hidden rounded-[18px] bg-surface text-ink shadow-float backdrop:bg-ink/30"
+      className="absolute top-4 left-[372px] z-20 flex max-h-[calc(100%-32px)] w-[min(360px,calc(100%-388px))] flex-col overflow-hidden rounded-[18px] bg-surface shadow-float transition-[translate,opacity] duration-200 ease-out starting:-translate-x-6 starting:opacity-0 motion-reduce:transition-none"
     >
       <header className="flex items-start justify-between border-b border-line px-5 pt-4 pb-3.5">
         <div>
@@ -28,7 +31,7 @@ export function LogDialog({ elder: x, onLog, onClose }: { elder: Elder; onLog: (
             {x.name} · {KIND_LABEL[x.item!.kind]}
           </p>
         </div>
-        <button type="button" onClick={() => ref.current?.close()} aria-label="닫기" title="닫기 (Esc)" className="-mr-2 grid size-9 place-items-center rounded-control text-ink-3 hover:bg-sunken hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="처리 기록 닫기" title="닫기 (Esc)" className="-mr-2 grid size-9 place-items-center rounded-control text-ink-3 hover:bg-sunken hover:text-ink">
           <X size={18} />
         </button>
       </header>
@@ -46,7 +49,6 @@ export function LogDialog({ elder: x, onLog, onClose }: { elder: Elder; onLog: (
         </label>
         <textarea
           id="memo"
-          autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
@@ -62,7 +64,7 @@ export function LogDialog({ elder: x, onLog, onClose }: { elder: Elder; onLog: (
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-6">
         {log.length ? <Timeline notes={log} /> : <p className="text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
       </div>
-    </dialog>
+    </aside>
   );
 }
 
