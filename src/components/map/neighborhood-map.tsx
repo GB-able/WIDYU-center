@@ -228,7 +228,7 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
           <Icon size={13} />
         </span>
         {x.name}
-        {wait ? <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-caution ring-2 ring-surface" /> : null}
+        {wait ? <span className="absolute top-0 right-0 size-2.5 rounded-full bg-caution ring-2 ring-surface" /> : null}
       </span>
     </button>
   );
