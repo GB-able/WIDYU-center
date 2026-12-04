@@ -17,7 +17,9 @@
   --color-brand: #ff7618;
   --color-brand-tint: #fff1e6;
   --color-brand-ink: #a9480a;
-  --color-brand-hover: #f26a0e;
+  /* 버튼에만 쓰는 주황: 대표색보다 2° 붉고 조금 짙어 흰 글씨가 더 또렷하다(3.33 : 1, 12/4) */
+  --color-brand-strong: #f25c05;
+  --color-brand-strong-hover: #e05203;
 
   /* 상태 색: 주의 / 미착용 */
   --color-caution: #c2311e;
