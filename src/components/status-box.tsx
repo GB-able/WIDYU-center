@@ -12,7 +12,7 @@ export const ro = (w: string) => {
 type Props = { elder: Elder; onStatus: (id: string, status: Status) => void; className?: string; children?: React.ReactNode };
 
 /**
- * 확인할 일의 지금 상황. 지도 정보 창과 확인할 일 처리 정보에서 같이 쓴다.
+ * 확인할 일의 지금 상황. 지도 정보 창에서 쓴다.
  * 바꾸기는 「상황 바꾸기」 → 고르기 → 「○○로 바꾸기」 두 번을 거친다.
  */
 export function StatusBox({ elder: x, onStatus, className = "", children }: Props) {

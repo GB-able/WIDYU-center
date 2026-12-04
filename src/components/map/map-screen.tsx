@@ -12,10 +12,11 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onStatus: (id: string, status: Status) => void;
+  onLog: (id: string, text: string) => void;
 };
 
-/** 지도: 「누가 어디 계신가」. 확인할 일 처리는 확인할 일 화면이 맡는다. */
-export function MapScreen({ elders, now, selectedId, onSelect, onStatus }: Props) {
+/** 지도: 「누가 어디 계신가」와 「지금 확인할 일」을 한 화면에서. 처리(상황 바꾸기 · 기록)는 정보 창에서. */
+export function MapScreen({ elders, now, selectedId, onSelect, onStatus, onLog }: Props) {
   const groups = groupElders(elders, now);
   const selected = elders.find((x) => x.id === selectedId) ?? null;
   return (
@@ -26,7 +27,7 @@ export function MapScreen({ elders, now, selectedId, onSelect, onStatus }: Props
         <NoticeBanner />
         <div className="relative flex min-h-0 flex-1">
           <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={onSelect} />
-          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => onSelect(null)} onStatus={onStatus} /> : null}
+          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => onSelect(null)} onStatus={onStatus} onLog={onLog} /> : null}
         </div>
       </main>
     </>

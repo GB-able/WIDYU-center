@@ -1,14 +1,15 @@
 "use client";
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
+import { AlertOrder, Log } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
 import { Tag } from "@/components/ui";
 import { CENTER, type Elder, type Status } from "@/lib/dummy";
 
-type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void };
+type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void };
 
-/** 고른 어르신: 심박 요약 + 위치·워치·연락처 + 확인할 일 지금 상황 */
-export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
+/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처 + 알림이 간 순서 · 처리 기록 */
+export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const it = x.item;
   return (
     <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
@@ -32,8 +33,8 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
 
       {it ? (
         <StatusBox elder={x} onStatus={onStatus} className="mx-3 mt-2">
-          {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 안심구역 일만 문장으로 */}
-          {it.kind === "zone" ? (
+          {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 나머지 일만 문장으로 */}
+          {it.kind !== "heart" && it.kind !== "off" && it.kind !== "lost" ? (
             <div className="pb-2.5">
               <p className="text-[14px] font-semibold">{it.say}</p>
               <p className="text-[13px] text-ink-3">{it.sub}</p>
@@ -67,6 +68,13 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
           <span className="block text-ink">{x.family.phone}</span>
         </Row>
       </dl>
+
+      {it ? (
+        <>
+          <AlertOrder elder={x} />
+          <Log elder={x} onLog={onLog} />
+        </>
+      ) : null}
 
       <footer className="bg-sunken/60 px-3 py-3">
         <button type="button" className="flex h-10 w-full items-center justify-center gap-1 rounded-control bg-surface text-[14px] font-semibold text-ink-2 hover:text-ink">

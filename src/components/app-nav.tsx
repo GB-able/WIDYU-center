@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Bus, ClipboardCheck, ListChecks, LogOut, Map, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
+import { Bell, Bus, ClipboardCheck, LogOut, Map, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
 
 const items = [
-  { label: "지도", icon: Map, href: "#map" },
+  { label: "지도", icon: Map, href: "#map", attention: true },
   { label: "출결", icon: ClipboardCheck, href: "#attendance" },
   { label: "송영", icon: Bus, href: "#transport" },
   { label: "센터 기록", icon: NotebookPen, href: "#records", count: 2 },
-  { label: "확인할 일", icon: ListChecks, href: "#todo", attention: true },
   { label: "어르신", icon: Users, href: "#elders" },
   { label: "관리", icon: Settings, href: "#admin" },
 ];
