@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { FilterButton, Scroller, Tag } from "@/components/ui";
 import { KIND_LABEL, LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, statusLabel, type Elder } from "@/lib/dummy";
 
@@ -26,20 +26,96 @@ type SortKey = keyof typeof SORTS;
 type Groups = { urgent: Elder[]; rest: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
 
+/** 화면이 이만큼 넓으면 목록을 늘 펼쳐 두고, 좁으면 접어 둔다 */
+const WIDE = "(min-width: 1600px)";
+const watchWide = (fn: () => void) => {
+  const m = matchMedia(WIDE);
+  m.addEventListener("change", fn);
+  return () => m.removeEventListener("change", fn);
+};
+
+/**
+ * 어르신 목록. 넓은 화면에서는 늘 펼쳐 둔다.
+ * 좁은 화면에서는 64px 띠로 접히고, 띠에는 연락이 필요한 어르신만 이름 두 글자로 남는다(누르면 그분을 고름).
+ * 띠의 펼치기 버튼을 누르면 목록이 지도 위로 펼쳐지고, 어르신을 고르거나 접기 · Esc로 다시 접힌다.
+ */
+export function ElderList(props: Props) {
+  const wide = useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => true);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open]);
+  if (wide) return <ListPanel {...props} />;
+  const { groups, selectedId, onSelect } = props;
+  return (
+    <div className="relative z-40 flex w-16 shrink-0 flex-col items-center gap-2 border-r border-ink/10 pt-4">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="어르신 목록 펼치기"
+        aria-expanded={open}
+        title="어르신 목록 펼치기"
+        className="mb-2 grid size-10 place-items-center rounded-control text-ink-2 hover:bg-surface/60 hover:text-ink"
+      >
+        <PanelLeftOpen size={18} />
+      </button>
+      {groups.urgent.map((x) => {
+        const on = x.id === selectedId;
+        const wait = x.item?.status === "확인 필요";
+        return (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => onSelect(x.id)}
+            aria-pressed={on}
+            aria-label={`${x.name} 어르신${wait ? " · 확인 필요" : ""}`}
+            title={x.name}
+            className={`relative grid size-11 place-items-center rounded-full text-[13px] font-semibold transition-colors ${
+              on ? "bg-plate text-on-plate" : wait ? "bg-caution-tint text-caution hover:bg-caution-tint-hover" : "bg-surface text-ink-2 hover:text-ink"
+            }`}
+          >
+            {x.name.slice(1)}
+            {wait ? <span className="absolute top-0 right-0 size-2.5 rounded-full bg-caution ring-2 ring-canvas" aria-hidden /> : null}
+          </button>
+        );
+      })}
+      {open ? (
+        <ListPanel
+          {...props}
+          onSelect={(id) => {
+            onSelect(id);
+            setOpen(false);
+          }}
+          onFold={() => setOpen(false)}
+          className="absolute inset-y-0 left-0 bg-canvas pl-3 shadow-float"
+        />
+      ) : null}
+    </div>
+  );
+}
+
 /** 어르신 목록: 연락이 필요한 어르신(확인할 일이 있는 분, 종류 상관없이) / 그 밖의 어르신. */
-export function ElderList({ groups, selectedId, onSelect }: Props) {
+function ListPanel({ groups, selectedId, onSelect, onFold, className = "" }: Props & { onFold?: () => void; className?: string }) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length;
   const [place, setPlace] = useState<PlaceFilter>(PLACE_FILTERS[0]);
   const [sort, setSort] = useState<SortKey>("name");
   const rest = groups.rest.filter(place.has).sort(SORTS[sort].fn);
   return (
-    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4" aria-label="어르신 목록">
-      <p className="flex items-baseline justify-between pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
+    <section className={`flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4 ${className}`} aria-label="어르신 목록">
+      <p className="flex items-center gap-3 pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
+        {onFold ? (
+          <button type="button" onClick={onFold} aria-label="어르신 목록 접기" title="접기 (Esc)" className="-my-2 -ml-2 grid size-9 place-items-center rounded-control text-ink-2 hover:bg-surface hover:text-ink">
+            <PanelLeftClose size={18} />
+          </button>
+        ) : null}
         <span>
           담당 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
         </span>
-        <span className="tabular-nums">
+        <span className="ml-auto tabular-nums">
           {TODAY} {NOW} 기준
         </span>
       </p>
