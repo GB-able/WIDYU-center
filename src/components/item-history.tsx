@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { KIND_LABEL, type Elder, type Note } from "@/lib/dummy";
+import { ArrowLeft, Info } from "lucide-react";
+import { HEART_PAST, KIND_LABEL, NOW, TODAY, lasting, type Elder, type Note } from "@/lib/dummy";
 
 /**
- * 처리 기록: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다.
- * 어르신 정보 창 오른쪽에 붙어 옆으로 펼쳐진다. 정보 창 「처리 기록 보기」로 열고 닫는다. Esc로도 닫힌다.
+ * 오른쪽 페이지: 지도 오른쪽 끝에서 밀려 나와 위에서 아래까지 채운다. 정보 창(왼쪽)은 그대로 둔다.
+ * 처리 기록 · 심박 기록이 같은 틀을 쓴다. ← 또는 Esc로 닫는다.
  */
-export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
-  const [text, setText] = useState("");
-  const memo = text.trim();
-  const log = [...x.item!.log].reverse();
+function SidePage({ title, sub, onClose, children }: { title: string; sub: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
@@ -19,22 +16,30 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
   }, [onClose]);
   return (
     <aside
-      aria-labelledby="log-h"
-      className="absolute top-4 left-[372px] z-20 flex max-h-[calc(100%-32px)] w-[min(360px,calc(100%-388px))] flex-col overflow-hidden rounded-[18px] bg-surface shadow-float transition-[translate,opacity] duration-200 ease-out starting:-translate-x-6 starting:opacity-0 motion-reduce:transition-none"
+      aria-label={title}
+      className="absolute inset-y-0 right-0 z-30 flex w-[min(420px,calc(100%-376px))] flex-col bg-surface shadow-float transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none"
     >
-      <header className="flex items-start justify-between border-b border-line px-5 pt-4 pb-3.5">
-        <div>
-          <h2 id="log-h" className="text-[18px] font-bold tracking-[-0.02em]">
-            처리 기록
-          </h2>
-          <p className="mt-0.5 text-[13px] text-ink-3">
-            {x.name} · {KIND_LABEL[x.item!.kind]}
-          </p>
-        </div>
-        <button type="button" onClick={onClose} aria-label="처리 기록 닫기" title="닫기 (Esc)" className="-mr-2 grid size-9 place-items-center rounded-control text-ink-3 hover:bg-sunken hover:text-ink">
-          <X size={18} />
+      <header className="flex items-center gap-2 border-b border-line px-3 py-3">
+        <button type="button" onClick={onClose} aria-label={`${title} 닫기`} title="닫기 (Esc)" className="grid size-9 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink">
+          <ArrowLeft size={18} />
         </button>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-bold tracking-[-0.02em]">{title}</h2>
+          <p className="truncate text-[13px] text-ink-3">{sub}</p>
+        </div>
       </header>
+      {children}
+    </aside>
+  );
+}
+
+/** 처리 기록: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다. */
+export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const memo = text.trim();
+  const log = [...x.item!.log].reverse();
+  return (
+    <SidePage title="처리 기록" sub={`${x.name} · ${KIND_LABEL[x.item!.kind]}`} onClose={onClose}>
       <form
         className="px-5 pt-4"
         onSubmit={(e) => {
@@ -64,7 +69,68 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-6">
         {log.length ? <Timeline notes={log} /> : <p className="text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
       </div>
-    </aside>
+    </SidePage>
+  );
+}
+
+/**
+ * 심박 기록 (structure.md 4-4): 지금 BPM과 주의, 평소와 다른 기록(지금 것 + 지난 두 건), 진단 아님 안내.
+ * 주의일 때만 열 수 있고, 「닫고 처리하기」는 이 페이지를 닫아 정보 창의 지금 상황으로 돌아간다.
+ */
+export function HeartSheet({ elder: x, onClose }: { elder: Elder; onClose: () => void }) {
+  const since = x.heartSince ?? NOW;
+  const rows = [{ day: TODAY, at: since, bpm: x.bpm ?? 0, lasted: lasting(since), now: true }, ...HEART_PAST.map((r) => ({ ...r, now: false }))];
+  return (
+    <SidePage title="심박 기록" sub={`${x.name} · 마지막 수신 ${x.lastRx}`} onClose={onClose}>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6">
+        <div className="flex items-end justify-between rounded-xl bg-caution-tint px-4 py-3">
+          <span>
+            <span className="block text-[15px] font-bold text-caution">주의 · 평소와 달라요</span>
+            <span className="block text-[13px] text-ink-3 tabular-nums">
+              {since}부터 {lasting(since)}
+            </span>
+          </span>
+          <span className="flex items-baseline gap-1">
+            <span className="text-[32px] leading-none font-bold tracking-[-0.03em] text-caution tabular-nums">{x.bpm ?? "—"}</span>
+            <span className="text-[13px] text-ink-3">BPM</span>
+          </span>
+        </div>
+
+        <h3 className="mt-6 mb-2 text-[13px] font-semibold text-ink-3">평소와 다른 심박</h3>
+        <table className="w-full text-[14px] tabular-nums">
+          <thead className="sr-only">
+            <tr>
+              <th>날짜·시각</th>
+              <th>BPM</th>
+              <th>이어진 시간</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.day + r.at} className="border-b border-line last:border-b-0">
+                <td className="py-2.5">
+                  <span className={r.now ? "font-semibold" : "text-ink-2"}>{r.now ? "오늘" : r.day}</span> <span className="text-ink-3">{r.at}</span>
+                </td>
+                <td className={`py-2.5 text-right font-semibold ${r.now ? "text-caution" : "text-ink-2"}`}>
+                  {r.bpm} <span className="text-[12px] font-normal text-ink-3">BPM</span>
+                </td>
+                <td className="w-24 py-2.5 text-right text-ink-3">{r.now ? `${r.lasted} (지금)` : r.lasted}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <p className="mt-5 flex gap-2 rounded-xl bg-sunken px-3.5 py-3 text-[13px] text-ink-2">
+          <Info size={15} className="mt-0.5 shrink-0 text-ink-3" />
+          진단이 아니에요. 그분의 평소 심박과 다른 흐름을 알려 드려요.
+        </p>
+      </div>
+      <footer className="border-t border-line p-3">
+        <button type="button" onClick={onClose} className="h-10 w-full rounded-control bg-ink text-[14px] font-semibold text-on-plate hover:bg-plate-2">
+          닫고 처리하기
+        </button>
+      </footer>
+    </SidePage>
   );
 }
 

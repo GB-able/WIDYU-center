@@ -2,17 +2,20 @@
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
-import { LogSheet } from "@/components/item-history";
+import { HeartSheet, LogSheet } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
 import { Tag } from "@/components/ui";
 import { CENTER, type Elder, type Status } from "@/lib/dummy";
 
 type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void };
 
-/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처. 처리 기록은 창으로 */
+/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처. 심박 기록 · 처리 기록은 오른쪽 페이지로 */
 export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const it = x.item;
-  const [logOpen, setLogOpen] = useState(false);
+  // 오른쪽 페이지는 한 번에 하나. 같은 버튼을 다시 누르면 닫힌다.
+  const [side, setSide] = useState<"heart" | "log" | null>(null);
+  const toggle = (v: "heart" | "log") => setSide((s) => (s === v ? null : v));
+  const logOpen = side === "log";
   return (
     <>
     <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
@@ -32,7 +35,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </button>
       </header>
 
-      <HeartSummary elder={x} />
+      <HeartSummary elder={x} open={side === "heart"} onOpen={() => toggle("heart")} />
 
       {it ? (
         <StatusBox
@@ -43,15 +46,15 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
             // 심박 기록 보기와 같은 꼴. 누르면 처리 기록 창
             <button
               type="button"
-              onClick={() => setLogOpen((v) => !v)}
+              onClick={() => toggle("log")}
               aria-expanded={logOpen}
               className={`mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control text-[13px] font-semibold transition-colors ${
                 logOpen ? "bg-ink text-on-plate hover:bg-plate-2" : "bg-surface/80 text-ink-2 hover:bg-surface hover:text-ink"
               }`}
             >
-              {logOpen ? "처리 기록 닫기" : "처리 기록 보기"}
+              처리 기록 보기
               {it.log.length && !logOpen ? <span className="ml-1 font-normal text-ink-3 tabular-nums">{it.log.length}</span> : null}
-              <ChevronRight size={15} className={`transition-transform ${logOpen ? "rotate-180" : ""}`} />
+              <ChevronRight size={15} />
             </button>
           }
         >
@@ -98,8 +101,9 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </button>
       </footer>
     </aside>
-    {/* 처리 기록은 정보 창 오른쪽에 붙어 펼쳐진다 */}
-    {it && logOpen ? <LogSheet elder={x} onLog={onLog} onClose={() => setLogOpen(false)} /> : null}
+    {/* 심박 기록 · 처리 기록은 지도 오른쪽 끝에서 페이지처럼 나온다 */}
+    {it && side === "log" ? <LogSheet elder={x} onLog={onLog} onClose={() => setSide(null)} /> : null}
+    {side === "heart" && x.heart === "caution" ? <HeartSheet elder={x} onClose={() => setSide(null)} /> : null}
     </>
   );
 }
@@ -115,7 +119,7 @@ const HEART_LOOK = {
   lost: { title: "연결 끊김", box: "bg-sunken", tone: "text-ink-2", num: "text-ink-3" },
 } as const;
 
-function HeartSummary({ elder: x }: { elder: Elder }) {
+function HeartSummary({ elder: x, open, onOpen }: { elder: Elder; open: boolean; onOpen: () => void }) {
   const look = HEART_LOOK[x.heart];
   const when = x.heart === "off" ? `${x.heartSince}부터` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
   return (
@@ -135,7 +139,11 @@ function HeartSummary({ elder: x }: { elder: Elder }) {
       {x.heart === "caution" ? (
         <button
           type="button"
-          className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-caution transition-colors hover:bg-surface"
+          onClick={onOpen}
+          aria-expanded={open}
+          className={`mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control text-[13px] font-semibold transition-colors ${
+            open ? "bg-ink text-on-plate hover:bg-plate-2" : "bg-surface/80 text-caution hover:bg-surface"
+          }`}
         >
           심박 기록 보기
           <ChevronRight size={15} />

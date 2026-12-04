@@ -80,6 +80,13 @@ const DONE: Record<string, Elder["item"]> = {
 /** 평가 대비 (센터 전체). 이번 주 상태변화기록 미작성이 0이 되면 자동으로 「종료」 */
 export const evalTodo = { status: "확인 필요" as Status, missing: ["한말분", "강복례", "조순자"], since: "11월 17일(월)" };
 export const TODAY = "11월 19일 (목)";
+
+// ponytail: 지난 기록은 모두 같은 고정 예시 (기능정의서 8절 30). 어디서 올지 정해지면 어르신별로 받는다.
+/** 심박 기록 페이지의 지난 「평소와 다른 심박」 두 건 */
+export const HEART_PAST = [
+  { day: "11월 12일 (목)", at: "10:24", bpm: 109, lasted: "8분" },
+  { day: "11월 3일 (화)", at: "15:40", bpm: 114, lasted: "12분" },
+];
 export const CENTER = { name: "햇살마루 센터", x: 410, y: 420 };
 
 const e = (x: Omit<Elder, "phone" | "family">): Elder => ({ ...x, phone: "", family: { name: "", relation: "", phone: "" } });
