@@ -15,7 +15,6 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   // 오른쪽 페이지는 한 번에 하나. 같은 버튼을 다시 누르면 닫힌다.
   const [side, setSide] = useState<"heart" | "log" | null>(null);
   const toggle = (v: "heart" | "log") => setSide((s) => (s === v ? null : v));
-  const logOpen = side === "log";
   return (
     <>
     <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
@@ -47,13 +46,11 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
             <button
               type="button"
               onClick={() => toggle("log")}
-              aria-expanded={logOpen}
-              className={`mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control text-[13px] font-semibold transition-colors ${
-                logOpen ? "bg-ink text-on-plate hover:bg-plate-2" : "bg-surface/80 text-ink-2 hover:bg-surface hover:text-ink"
-              }`}
+              aria-expanded={side === "log"}
+              className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-surface hover:text-ink"
             >
               처리 기록 보기
-              {it.log.length && !logOpen ? <span className="ml-1 font-normal text-ink-3 tabular-nums">{it.log.length}</span> : null}
+              {it.log.length ? <span className="ml-1 font-normal text-ink-3 tabular-nums">{it.log.length}</span> : null}
               <ChevronRight size={15} />
             </button>
           }
@@ -141,9 +138,7 @@ function HeartSummary({ elder: x, open, onOpen }: { elder: Elder; open: boolean;
           type="button"
           onClick={onOpen}
           aria-expanded={open}
-          className={`mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control text-[13px] font-semibold transition-colors ${
-            open ? "bg-ink text-on-plate hover:bg-plate-2" : "bg-surface/80 text-caution hover:bg-surface"
-          }`}
+          className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-caution transition-colors hover:bg-surface"
         >
           심박 기록 보기
           <ChevronRight size={15} />
