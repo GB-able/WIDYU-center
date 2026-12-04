@@ -1,22 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, Bus, ClipboardCheck, ListChecks, LogOut, Map, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
+import { Bell, Bus, ClipboardCheck, LogOut, Map, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
+import { useFold } from "@/components/ui";
 
 const items = [
-  { label: "지도", icon: Map, href: "#map" },
+  { label: "지도", icon: Map, href: "#map", attention: true },
   { label: "출결", icon: ClipboardCheck, href: "#attendance" },
   { label: "송영", icon: Bus, href: "#transport" },
   { label: "센터 기록", icon: NotebookPen, href: "#records", count: 2 },
-  { label: "확인할 일", icon: ListChecks, href: "#todo", count: 3, attention: true },
   { label: "어르신", icon: Users, href: "#elders" },
   { label: "관리", icon: Settings, href: "#admin" },
 ];
 
 /** 메뉴. 접으면 아이콘만 남는다(개수는 아이콘 위 작은 숫자로). */
-export function AppNav({ current }: { current: string }) {
-  // ponytail: 접힘 상태는 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
-  const [folded, setFolded] = useState(false);
+export function AppNav({ current, todo }: { current: string; todo: number }) {
+  // 좁은 화면에서는 접힌 채로 시작. ponytail: 손으로 바꾼 접힘은 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
+  const [folded, setFolded] = useFold();
   const Toggle = folded ? PanelLeftOpen : PanelLeftClose;
   // 접어도 펼쳐도 배치는 그대로 두고 너비만 바뀐다. 넘치는 글은 잘려 보이지 않는다(줄바꿈·자리 바뀜 없음).
   const fade = `transition-opacity duration-200 ${folded ? "opacity-0" : ""}`;
@@ -30,7 +29,8 @@ export function AppNav({ current }: { current: string }) {
       </div>
 
       <ul className="flex flex-col gap-0.5">
-        {items.map(({ label, icon: Icon, href, count, attention }) => {
+        {items.map(({ label, icon: Icon, href, count: fixed, attention }) => {
+          const count = attention ? todo : fixed;
           const on = label === current;
           return (
             <li key={label}>
@@ -87,7 +87,7 @@ export function AppNav({ current }: { current: string }) {
       </button>
       <button
         type="button"
-        onClick={() => setFolded((v) => !v)}
+        onClick={() => setFolded(!folded)}
         aria-label={folded ? "메뉴 펼치기" : "메뉴 접기"}
         title={folded ? "메뉴 펼치기" : undefined}
         className={row}

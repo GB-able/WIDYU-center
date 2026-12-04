@@ -1,5 +1,5 @@
-import { MapScreen } from "@/components/map/map-screen";
+import { App } from "@/components/app";
 
 export default function Home() {
-  return <MapScreen />;
+  return <App />;
 }

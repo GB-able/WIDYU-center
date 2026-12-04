@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { FilterButton, Scroller, Tag } from "@/components/ui";
-import { NOW, PLACE, TODAY, minutesBetween, needsContact, type Elder } from "@/lib/dummy";
+import { ChevronDown, PanelLeftClose } from "lucide-react";
+import { FilterButton, REASON, Scroller, Tag } from "@/components/ui";
+import { LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, sinceText, statusLabel, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
 const PLACE_FILTERS = [
@@ -26,20 +26,40 @@ type SortKey = keyof typeof SORTS;
 type Groups = { urgent: Elder[]; rest: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
 
-/** 어르신 목록: 연락이 필요한 어르신 / 그 밖의 어르신. 위치를 못 받는 분은 그 밖의 어르신에 「위치 없음」으로. */
-export function ElderList({ groups, selectedId, onSelect }: Props) {
+/**
+ * 어르신 목록. 메뉴처럼 접고 편다: 접으면 폭이 0이 되어 지도가 메뉴 바로 옆까지 넓어지고,
+ * 펼치기는 지도 왼쪽 아래 동그란 버튼(MapScreen)이 맡는다.
+ */
+export function ElderList({ folded, onFold, ...props }: Props & { folded: boolean; onFold: () => void }) {
+  return (
+    <section
+      aria-label="어르신 목록"
+      // 접으면 메뉴의 오른쪽 여백(mr-4)까지 -ml-4로 거둬 지도가 메뉴 선에 붙는다
+      className={`shrink-0 overflow-hidden transition-[width,margin] duration-200 motion-reduce:transition-none ${folded ? "-ml-4 w-0" : "w-[392px] border-r border-ink/10"}`}
+    >
+      <ListPanel {...props} folded={folded} onFold={onFold} />
+    </section>
+  );
+}
+
+/** 어르신 목록: 연락이 필요한 어르신(확인할 일이 있는 분, 종류 상관없이) / 그 밖의 어르신. */
+function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { folded: boolean; onFold: () => void }) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length;
   const [place, setPlace] = useState<PlaceFilter>(PLACE_FILTERS[0]);
   const [sort, setSort] = useState<SortKey>("name");
   const rest = groups.rest.filter(place.has).sort(SORTS[sort].fn);
   return (
-    <section className="flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4" aria-label="어르신 목록">
-      <p className="flex items-baseline justify-between pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
+    // 접혀도 폭은 그대로 두고 잘려 보이지 않게만 한다(줄바꿈·자리 바뀜 없음)
+    <div inert={folded} className={`flex h-full w-[392px] flex-col pt-4 transition-opacity duration-200 ${folded ? "opacity-0" : ""}`}>
+      <p className="flex items-center gap-3 pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
+        <button type="button" onClick={onFold} aria-label="어르신 목록 접기" title="어르신 목록 접기" className="-my-2 -ml-1 grid size-9 place-items-center rounded-control text-ink-3 hover:bg-surface hover:text-ink">
+          <PanelLeftClose size={18} />
+        </button>
         <span>
           담당 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
         </span>
-        <span className="tabular-nums">
+        <span className="ml-auto tabular-nums">
           {TODAY} {NOW} 기준
         </span>
       </p>
@@ -113,7 +133,7 @@ export function ElderList({ groups, selectedId, onSelect }: Props) {
 
       </div>
 
-    </section>
+    </div>
   );
 }
 
@@ -142,22 +162,21 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
   );
 }
 
-/** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 */
-const lasting = (since: string) => {
-  const m = minutesBetween(since, NOW);
-  return m < 60 ? `${m}분째` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}째`;
-};
-
 /**
- * 어르신 한 줄. 연락이 필요한 분도 나머지 분도 같은 틀:
- *   이름 나이 (태그: 지금 상황 · 미착용 · 연결 끊김)        BPM
+ * 어르신 한 줄. 확인할 일이 있는 분도 나머지 분도 같은 틀:
+ *   이유(굵게) 언제부터 · 연락 N분째       예) 「심박 주의 13:57부터 15분째」 · 「미착용 1일 2시간째」
+ *   이름 나이 (태그: 이유 아이콘 + 지금 상황 · 미착용 · 연결 끊김)        BPM
+ * 이유 색: 심박 주의는 빨강, 미착용은 파랑(미착용 색), 위치 확인 안 됨은 검정. 「24시간 이상」은 「1일 2시간째」가 말해 준다.
  *   있는 곳 · 머문 시간
- * 심박 주의는 맨 위에 「13:57부터 15분째 주의」, BPM은 빨강. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
+ * 빨강은 심박 주의(맨 윗줄 · BPM)와 15분 넘은 연락만. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
  */
 function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const it = needsContact(x) ? x.item : undefined;
   const wait = it?.status === "확인 필요";
-  const caution = !!it && it.status !== "무사하심";
+  const open = !!it && it.status !== "무사하심";
+  const caution = open && it.kind === "heart";
+  const long = !!it && contactMinutes(it) > LONG_CONTACT_MIN;
+  const red = selected ? "text-caution-on-dark" : "text-caution";
   const look = selected
     ? "bg-plate text-on-plate"
     : wait
@@ -172,9 +191,14 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         aria-pressed={selected}
         className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-colors ${look}`}
       >
-        {caution ? (
-          <span className={`col-span-2 mb-0.5 text-[12px] font-semibold ${selected ? "text-caution-on-dark" : "text-caution"}`}>
-            {it.since}부터 {lasting(it.since)} 주의
+        {open ? (
+          <span className="col-span-2 mb-1 flex min-w-0 items-baseline gap-1.5 tabular-nums">
+            <span className={`shrink-0 text-[14px] font-bold ${caution ? red : it.kind === "off" && !selected ? "text-off" : ""}`}>{REASON[it.kind].label}</span>
+            <span className={`truncate text-[12px] ${sub}`}>
+              {it.kind === "heart" ? `${sinceText(it)}부터 ` : ""}
+              {lasting(it.since, it.day)}
+              {long ? <span className={`font-semibold ${red}`}> · 연락 {lasting(it.changed!.at)}</span> : null}
+            </span>
           </span>
         ) : null}
         <span className="flex min-w-0 items-baseline gap-1.5">
@@ -182,14 +206,16 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           <span className={`text-[12px] ${sub}`}>{x.age}세</span>
           {it ? (
             <Tag tone={selected ? "picked" : wait ? "caution" : undefined} className="self-center">
-              {it.status}
+              <Reason kind={it.kind} />
+              {statusLabel(it.status, it.kind)}
             </Tag>
           ) : null}
-          {x.heart === "off" ? <Tag tone="off" className="self-center">미착용</Tag> : null}
-          {x.heart === "lost" ? <Tag className="self-center">연결 끊김</Tag> : null}
+          {/* 이유가 이미 말하는 미착용 · 연결 끊김 태그는 겹쳐 쓰지 않는다 */}
+          {x.heart === "off" && it?.kind !== "off" ? <Tag tone="off" className="self-center">미착용</Tag> : null}
+          {x.heart === "lost" && it?.kind !== "lost" ? <Tag className="self-center">연결 끊김</Tag> : null}
         </span>
         <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
-          <span className={caution ? `text-[20px] font-bold ${selected ? "text-caution-on-dark" : "text-caution"}` : "text-[14px] font-semibold"}>
+          <span className={caution ? `text-[20px] font-bold ${red}` : "text-[14px] font-semibold"}>
             {x.bpm ?? "—"}
           </span>
           <span className={`text-[12px] ${sub}`}>BPM</span>
@@ -200,4 +226,10 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
       </button>
     </li>
   );
+}
+
+/** 태그 안 이유 아이콘 */
+function Reason({ kind }: { kind: keyof typeof REASON }) {
+  const Icon = REASON[kind].icon;
+  return <Icon size={12} strokeWidth={2.4} aria-label={REASON[kind].label} />;
 }

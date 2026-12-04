@@ -1,48 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AppNav } from "@/components/app-nav";
+import { PanelLeftOpen } from "lucide-react";
 import { ElderList } from "@/components/map/elder-list";
 import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
 import { NoticeBanner } from "@/components/notice-banner";
-import { ME, NOW, elders as seed, groupElders, type Status } from "@/lib/dummy";
+import { useFold } from "@/components/ui";
+import { groupElders, type Elder, type Status } from "@/lib/dummy";
 
-/** 지도: 「누가 어디 계신가」. 확인할 일 처리는 확인할 일 화면이 맡는다. */
-export function MapScreen() {
-  const [elders, setElders] = useState(seed);
-  const [selectedId, setSelectedId] = useState<string | null>("e01");
-  // 무사하심이 된 줄이 1~2분 뒤 내려가도록 시계를 10초마다 갱신한다
-  const [now, setNow] = useState(0); // 첫 화면에서는 시계를 읽지 않는다 (Next.js 사전 렌더)
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 10_000);
-    return () => clearInterval(t);
-  }, []);
+type Props = {
+  elders: Elder[];
+  now: number;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  onStatus: (id: string, status: Status) => void;
+  onLog: (id: string, text: string) => void;
+};
+
+/** 지도: 「누가 어디 계신가」와 「지금 확인할 일」을 한 화면에서. 처리(상황 바꾸기 · 기록)는 정보 창에서. */
+export function MapScreen({ elders, now, selectedId, onSelect, onStatus, onLog }: Props) {
+  const [folded, setPref] = useFold(); // 좁은 화면에서는 어르신 목록을 접은 채로 시작
   const groups = groupElders(elders, now);
-  // ponytail: 화면 안에서만 바뀌는 상황. Supabase 연결 때 확인할 일 테이블에 저장한다.
-  const setStatus = (id: string, status: Status) =>
-    setElders((list) =>
-      list.map((x) => {
-        if (x.id !== id || !x.item) return x;
-        // 심박 일은 무사하심이면 주의가 풀리고, 되돌리면 다시 주의 (기능정의서 4-1)
-        const heart = x.item.kind === "heart" ? (status === "무사하심" ? "normal" : "caution") : x.heart;
-        return { ...x, heart, item: { ...x.item, status, changed: { at: NOW, by: ME, ms: Date.now() } } };
-      }),
-    );
   const selected = elders.find((x) => x.id === selectedId) ?? null;
-
   return (
-    <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
-      <AppNav current="지도" />
+    <>
       {/* 메뉴 | 어르신 목록 | 지도를 구분선으로 나누고, 지도는 나머지를 꽉 채운다 */}
-      <ElderList groups={groups} selectedId={selectedId} onSelect={setSelectedId} />
+      <ElderList groups={groups} selectedId={selectedId} onSelect={onSelect} folded={folded} onFold={() => setPref(true)} />
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <NoticeBanner />
-        <div className="relative flex min-h-0 flex-1">
-          <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={setSelectedId} />
-          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => setSelectedId(null)} onStatus={setStatus} /> : null}
+        <div data-folded={folded || undefined} className="group/map relative flex min-h-0 flex-1">
+          <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={onSelect} />
+          {/* 목록을 접으면 왼쪽 아래 동그란 펼치기 버튼. 정보 창은 이 버튼 위까지만 내려온다(data-folded). */}
+          {folded ? (
+            <button
+              type="button"
+              onClick={() => setPref(false)}
+              aria-label="어르신 목록 펼치기"
+              title="어르신 목록 펼치기"
+              className="absolute bottom-4 left-4 z-10 grid size-11 place-items-center rounded-full bg-surface text-ink-2 shadow-float transition-colors hover:text-ink"
+            >
+              <PanelLeftOpen size={19} />
+            </button>
+          ) : null}
+          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => onSelect(null)} onStatus={onStatus} onLog={onLog} /> : null}
         </div>
       </main>
-    </div>
+    </>
   );
 }

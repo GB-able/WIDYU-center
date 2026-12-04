@@ -13,7 +13,8 @@ colors:
   brand: "#ff7618"
   brand-tint: "#fff1e6"
   brand-ink: "#a9480a"
-  brand-hover: "#f26a0e"
+  brand-strong: "#f25c05"
+  brand-strong-hover: "#e05203"
   caution: "#c2311e"
   caution-tint: "#fcece9"
   caution-tint-hover: "#f9e1dc"
@@ -75,16 +76,16 @@ spacing:
   edge: "16px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.on-plate}"
+    backgroundColor: "{colors.brand-strong}"
+    textColor: "#ffffff"
     rounded: "{rounded.control}"
     height: "36px"
     padding: "0 12px"
   button-primary-hover:
-    backgroundColor: "{colors.plate-2}"
+    backgroundColor: "{colors.brand-strong-hover}"
   button-confirm:
-    backgroundColor: "{colors.brand}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.brand-strong}"
+    textColor: "#ffffff"
     rounded: "{rounded.control}"
     height: "36px"
   button-quiet:
@@ -160,7 +161,7 @@ components:
 따뜻한 중립 회색(갈색도, 토스식 푸른 회색도 아닌)을 바탕으로, 상태 색 셋과 브랜드 주황 하나만 얹는다.
 
 ### Primary
-- **햇살 주황** (brand): 브랜드 점(로고 자리), 지금 메뉴 아이콘, 상황 바꾸기 확인 버튼, 라디오 선택 표시. 화면당 몇 군데뿐이다. 상태를 나타내는 데는 쓰지 않는다.
+- **햇살 주황** (brand): 브랜드 점(로고 자리), 지금 메뉴 아이콘, 주된 버튼(정보 창 「상황 바꾸기」·확인 버튼, 처리 기록 「메모 남기기」. 12/4), 라디오 선택 표시. 고른 것(목록 줄 · 지도 표시 · 거르기 칩)은 검정으로 두고 주황을 쓰지 않는다. 주의 빨강과 헷갈리지 않게 상태 표시에도 쓰지 않는다. 주황 버튼은 대표색이 아니라 버튼 주황(brand-strong #f25c05, 올리면 #e05203)에 흰 글씨 700(12/4 사용자 결정). 대표색 #ff7618은 로고 · 지금 메뉴 아이콘 · 라디오 표시에만. 명암 3.33:1로 WCAG AA(4.5:1)에 못 미치는 것을 알고 고른 것이라, 글을 13px보다 작게 하거나 가늘게 하지 않는다. 화면당 몇 군데뿐이다. 상태를 나타내는 데는 쓰지 않는다.
 - **옅은 햇살** (brand-tint) · **짙은 햇살** (brand-ink): 안내 배너 바탕과 글. 글자 선택 영역.
 
 ### Secondary
