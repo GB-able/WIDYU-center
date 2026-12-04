@@ -1,13 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { Elder, Note } from "@/lib/dummy";
+
+/** 처음에 보이는 처리 기록 수. 넘으면 「모두 보기」로 편다. */
+const SHOWN = 2;
 
 /** 처리 기록: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다. */
 export function Log({ elder: x, onLog }: { elder: Elder; onLog: (id: string, text: string) => void }) {
   const [text, setText] = useState("");
   const memo = text.trim();
   const log = [...x.item!.log].reverse();
+  const [all, setAll] = useState(false);
+  const more = log.length - SHOWN;
   return (
     <section className="border-t border-line px-5 pt-4 pb-6" aria-labelledby="log-h">
       <h3 id="log-h" className="text-[13px] font-semibold text-ink-3">
@@ -39,7 +45,25 @@ export function Log({ elder: x, onLog }: { elder: Elder; onLog: (id: string, tex
           </button>
         </div>
       </form>
-      {log.length ? <div className="mt-4"><Timeline notes={log} /></div> : <p className="mt-3 text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
+      {log.length ? (
+        <div className="mt-4">
+          <Timeline notes={all ? log : log.slice(0, SHOWN)} />
+          {/* 심박 기록 보기와 같은 꼴의 더보기 */}
+          {more > 0 ? (
+            <button
+              type="button"
+              onClick={() => setAll((v) => !v)}
+              aria-expanded={all}
+              className="mt-3 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-sunken text-[13px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
+            >
+              {all ? "접기" : `처리 기록 ${more}건 더 보기`}
+              <ChevronDown size={15} className={all ? "rotate-180" : ""} />
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <p className="mt-3 text-[14px] text-ink-3">아직 처리 기록이 없어요</p>
+      )}
     </section>
   );
 }
