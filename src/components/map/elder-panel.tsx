@@ -1,14 +1,14 @@
 "use client";
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
-import { AlertOrder, Log } from "@/components/item-history";
+import { Log } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
 import { Tag } from "@/components/ui";
 import { CENTER, type Elder, type Status } from "@/lib/dummy";
 
 type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void };
 
-/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처 + 알림이 간 순서 · 처리 기록 */
+/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처 + 처리 기록 */
 export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const it = x.item;
   return (
@@ -69,12 +69,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </Row>
       </dl>
 
-      {it ? (
-        <>
-          <AlertOrder elder={x} />
-          <Log elder={x} onLog={onLog} />
-        </>
-      ) : null}
+      {it ? <Log elder={x} onLog={onLog} /> : null}
 
       <footer className="bg-sunken/60 px-3 py-3">
         <button type="button" className="flex h-10 w-full items-center justify-center gap-1 rounded-control bg-surface text-[14px] font-semibold text-ink-2 hover:text-ink">
