@@ -37,7 +37,7 @@ export function StatusBox({ elder: x, onStatus, className = "", children, footer
             <p className={`text-[15px] font-bold ${plate ? "text-caution" : "text-ink"}`}>{label(it.status)}</p>
             <p className="truncate text-[12px] text-ink-3">{it.changed ? `${it.changed.at} · ${it.changed.by} 바꿈` : "아직 바꾼 사람 없음"}</p>
           </div>
-          <button type="button" onClick={() => setPicking(true)} className="h-9 shrink-0 rounded-control bg-ink px-3 text-[13px] font-semibold text-on-plate hover:bg-plate-2">
+          <button type="button" onClick={() => setPicking(true)} className="h-9 shrink-0 rounded-control bg-brand px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-brand-hover">
             상황 바꾸기
           </button>
         </div>

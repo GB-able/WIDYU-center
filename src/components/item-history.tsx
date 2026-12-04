@@ -249,7 +249,7 @@ export function HeartSheet({ elder: x, onClose }: { elder: Elder; onClose: () =>
         </p>
       </div>
       <footer className="border-t border-line p-3">
-        <button type="button" onClick={onClose} className="h-10 w-full rounded-control bg-ink text-[14px] font-semibold text-on-plate hover:bg-plate-2">
+        <button type="button" onClick={onClose} className="h-10 w-full rounded-control bg-brand text-[14px] font-semibold text-ink transition-colors hover:bg-brand-hover">
           닫고 처리하기
         </button>
       </footer>
