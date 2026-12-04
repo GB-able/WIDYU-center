@@ -201,7 +201,7 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
 
 /**
  * 심박 기록 (structure.md 4-4): 지금 BPM과 주의, 평소와 다른 기록(지금 것 + 지난 두 건), 진단 아님 안내.
- * 주의일 때만 열 수 있고, 「닫고 처리하기」는 이 페이지를 닫아 정보 창의 지금 상황으로 돌아간다.
+ * 주의일 때만 열 수 있다. ponytail: 「닫고 처리하기」(structure.md 4-4)는 심박 기록 처리를 만들 때 붙인다.
  */
 export function HeartSheet({ elder: x, onClose }: { elder: Elder; onClose: () => void }) {
   const since = x.heartSince ?? NOW;
@@ -251,11 +251,6 @@ export function HeartSheet({ elder: x, onClose }: { elder: Elder; onClose: () =>
           진단이 아니에요. 그분의 평소 심박과 다른 흐름을 알려 드려요.
         </p>
       </div>
-      <footer className="border-t border-line p-3">
-        <button type="button" onClick={onClose} className="h-10 w-full rounded-control bg-brand text-[14px] font-bold text-white transition-colors hover:bg-brand-hover">
-          닫고 처리하기
-        </button>
-      </footer>
     </SidePage>
   );
 }
