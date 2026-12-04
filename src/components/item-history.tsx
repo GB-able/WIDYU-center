@@ -7,6 +7,7 @@ import { HEART_PAST, KIND_LABEL, NOW, TODAY, lasting, type Elder, type Note } fr
 /**
  * 오른쪽 페이지: 지도 오른쪽 끝에서 밀려 나와 위에서 아래까지 채운다. 정보 창(왼쪽)은 그대로 둔다.
  * 처리 기록 · 심박 기록이 같은 틀을 쓴다. ← 또는 Esc로 닫는다.
+ * 지도 위 안내 배너(h-10)까지 덮도록 -top-10으로 올린다. 배너 높이를 바꾸면 같이 바꾼다.
  */
 function SidePage({ title, sub, onClose, children }: { title: string; sub: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
@@ -17,7 +18,7 @@ function SidePage({ title, sub, onClose, children }: { title: string; sub: strin
   return (
     <aside
       aria-label={title}
-      className="absolute inset-y-0 right-0 z-30 flex w-[min(420px,calc(100%-376px))] flex-col bg-surface shadow-float transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none"
+      className="absolute -top-10 bottom-0 right-0 z-30 flex w-[min(420px,calc(100%-376px))] flex-col bg-surface shadow-float transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none"
     >
       <header className="flex items-center gap-2 border-b border-line px-3 py-3">
         <button type="button" onClick={onClose} aria-label={`${title} 닫기`} title="닫기 (Esc)" className="grid size-9 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink">
