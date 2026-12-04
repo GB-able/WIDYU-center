@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Bell, Bus, ClipboardCheck, LogOut, Map, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
+import { useFold } from "@/components/ui";
 
 const items = [
   { label: "지도", icon: Map, href: "#map", attention: true },
@@ -14,8 +14,8 @@ const items = [
 
 /** 메뉴. 접으면 아이콘만 남는다(개수는 아이콘 위 작은 숫자로). */
 export function AppNav({ current, todo }: { current: string; todo: number }) {
-  // ponytail: 접힘 상태는 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
-  const [folded, setFolded] = useState(false);
+  // 좁은 화면에서는 접힌 채로 시작. ponytail: 손으로 바꾼 접힘은 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
+  const [folded, setFolded] = useFold();
   const Toggle = folded ? PanelLeftOpen : PanelLeftClose;
   // 접어도 펼쳐도 배치는 그대로 두고 너비만 바뀐다. 넘치는 글은 잘려 보이지 않는다(줄바꿈·자리 바뀜 없음).
   const fade = `transition-opacity duration-200 ${folded ? "opacity-0" : ""}`;
@@ -87,7 +87,7 @@ export function AppNav({ current, todo }: { current: string; todo: number }) {
       </button>
       <button
         type="button"
-        onClick={() => setFolded((v) => !v)}
+        onClick={() => setFolded(!folded)}
         aria-label={folded ? "메뉴 펼치기" : "메뉴 접기"}
         title={folded ? "메뉴 펼치기" : undefined}
         className={row}

@@ -1,8 +1,24 @@
 "use client";
 
 // 화면 여러 곳에서 같이 쓰는 작은 조각. 규칙은 DESIGN.md Components.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+
+/** 넓은 화면(1600px 이상)인지. 좁으면 메뉴와 어르신 목록이 접힌 채로 시작한다. 첫 화면(사전 렌더)은 넓다고 본다. */
+const WIDE = "(min-width: 1600px)";
+const watchWide = (fn: () => void) => {
+  const m = matchMedia(WIDE);
+  m.addEventListener("change", fn);
+  return () => m.removeEventListener("change", fn);
+};
+export const useWide = () => useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => true);
+
+/** 화면 너비에 따라 저절로 접히고, 한 번 손으로 접거나 펴면 그대로 두는 접힘 상태 */
+export function useFold() {
+  const wide = useWide();
+  const [pref, setPref] = useState<boolean | null>(null);
+  return [pref ?? !wide, setPref] as const;
+}
 
 const TAG_TONE = {
   plain: "bg-sunken text-ink-2",
