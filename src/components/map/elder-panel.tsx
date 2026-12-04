@@ -55,13 +55,6 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
             </button>
           }
         >
-          {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 나머지 일만 문장으로 */}
-          {it.kind !== "heart" && it.kind !== "off" && it.kind !== "lost" ? (
-            <div className="pb-2.5">
-              <p className="text-[14px] font-semibold">{it.say}</p>
-              <p className="text-[13px] text-ink-3">{it.sub}</p>
-            </div>
-          ) : null}
         </StatusBox>
       ) : null}
 

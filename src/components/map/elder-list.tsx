@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, PanelLeftClose } from "lucide-react";
 import { FilterButton, Scroller, Tag } from "@/components/ui";
-import { KIND_LABEL, LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, statusLabel, type Elder } from "@/lib/dummy";
+import { LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, sinceText, statusLabel, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
 const PLACE_FILTERS = [
@@ -162,9 +162,12 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
   );
 }
 
+/** 목록 줄 맨 위에 쓰는 짧은 이름. 「24시간 이상」은 앞의 「1일 2시간째」가 말해 준다. */
+const SHORT = { off: "미착용", lost: "위치 확인 안 됨" } as const;
+
 /**
  * 어르신 한 줄. 확인할 일이 있는 분도 나머지 분도 같은 틀:
- *   (언제부터 · 무슨 일 · 연락 N분째)
+ *   (심박: 「13:57부터 15분째 주의」 / 나머지: 「1일 2시간째 미착용」) · 연락 N분째
  *   이름 나이 (태그: 지금 상황 · 미착용 · 연결 끊김)        BPM
  *   있는 곳 · 머문 시간
  * 빨강은 심박 주의(맨 윗줄 · BPM)와 15분 넘은 연락만. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
@@ -192,7 +195,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
       >
         {open ? (
           <span className={`col-span-2 mb-0.5 truncate text-[12px] font-semibold tabular-nums ${caution ? red : selected ? "text-on-plate-2" : "text-ink-2"}`}>
-            {it.since}부터 {lasting(it.since)} {caution ? "주의" : `· ${KIND_LABEL[it.kind]}`}
+            {caution ? `${sinceText(it)}부터 ${lasting(it.since, it.day)} 주의` : `${lasting(it.since, it.day)} ${SHORT[it.kind as "off" | "lost"]}`}
             {long ? <span className={red}> · 연락 {lasting(it.changed!.at)}</span> : null}
           </span>
         ) : null}
