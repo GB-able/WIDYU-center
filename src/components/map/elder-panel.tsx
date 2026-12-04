@@ -2,6 +2,7 @@
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
+import { Tag } from "@/components/ui";
 import { CENTER, STATUSES, STATUS_MEANS, type Elder, type Status } from "@/lib/dummy";
 
 /** 받침 있으면 「으로」, 없거나 ㄹ이면 「로」 */
@@ -49,7 +50,7 @@ export function ElderPanel({ elder: x, onClose, onStatus }: Props) {
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="flex items-center gap-1.5">
-            {x.heart === "off" ? <Tag tone="off">미착용</Tag> : x.heart === "lost" ? <Tag tone="lost">연결 끊김</Tag> : <Tag>착용</Tag>}
+            {x.heart === "off" ? <Tag tone="off">미착용</Tag> : x.heart === "lost" ? <Tag>연결 끊김</Tag> : <Tag>착용</Tag>}
             {x.heart === "off" ? <span className="text-[13px] text-ink-3">{x.heartSince}부터</span> : null}
           </span>
         </Row>
@@ -147,7 +148,7 @@ function StatusBox({ elder: x, onStatus }: { elder: Elder; onStatus: Props["onSt
                 onStatus(x.id, pick!);
                 close();
               }}
-              className="h-9 flex-1 rounded-control bg-brand text-[13px] font-semibold text-ink transition-colors hover:bg-[#F26A0E] disabled:bg-sunken disabled:text-ink-3"
+              className="h-9 flex-1 rounded-control bg-brand text-[13px] font-semibold text-ink transition-colors hover:bg-brand-hover disabled:bg-sunken disabled:text-ink-3"
             >
               {pick ? `「${pick}」${ro(pick)} 바꾸기` : "바꿀 상황을 골라 주세요"}
             </button>
@@ -204,12 +205,6 @@ const PLACE_TAG: Record<Elder["place"], string> = { center: "안심구역", home
 const placeName = (x: Elder) =>
   x.place === "center" ? CENTER.name : x.place === "van" ? "2호차" : x.place === "home" ? x.address.split(" ").slice(-2).join(" ") : x.placeNote.split(" · ")[0];
 const stayNote = (x: Elder) => (x.place === "out" || x.place === "last" ? x.placeNote.split(" · ").slice(1).join(" · ") : x.placeNote);
-
-function Tag({ tone, children }: { tone?: "strong" | "off" | "lost"; children: React.ReactNode }) {
-  const look =
-    tone === "strong" ? "bg-ink text-on-plate" : tone === "off" ? "bg-off-tint text-off" : tone === "lost" ? "bg-sunken text-ink" : "bg-sunken text-ink-2";
-  return <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${look}`}>{children}</span>;
-}
 
 function Row({ icon, term, children }: { icon: React.ReactNode; term: string; children: React.ReactNode }) {
   return (
