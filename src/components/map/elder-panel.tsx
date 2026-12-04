@@ -1,16 +1,18 @@
 "use client";
 
 import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
-import { Log } from "@/components/item-history";
+import { useState } from "react";
+import { LogDialog } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
 import { Tag } from "@/components/ui";
 import { CENTER, type Elder, type Status } from "@/lib/dummy";
 
 type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void };
 
-/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처 + 처리 기록 */
+/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처. 처리 기록은 창으로 */
 export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const it = x.item;
+  const [logOpen, setLogOpen] = useState(false);
   return (
     <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
       <header className="flex items-start justify-between px-5 pt-4 pb-3">
@@ -32,7 +34,23 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
       <HeartSummary elder={x} />
 
       {it ? (
-        <StatusBox elder={x} onStatus={onStatus} className="mx-3 mt-2">
+        <StatusBox
+          elder={x}
+          onStatus={onStatus}
+          className="mx-3 mt-2"
+          footer={
+            // 심박 기록 보기와 같은 꼴. 누르면 처리 기록 창
+            <button
+              type="button"
+              onClick={() => setLogOpen(true)}
+              className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-surface hover:text-ink"
+            >
+              처리 기록 보기
+              {it.log.length ? <span className="ml-1 font-normal text-ink-3 tabular-nums">{it.log.length}</span> : null}
+              <ChevronRight size={15} />
+            </button>
+          }
+        >
           {/* 심박 · 미착용 · 연결 끊김은 위 심박 칸이 이미 말하고 있으니 나머지 일만 문장으로 */}
           {it.kind !== "heart" && it.kind !== "off" && it.kind !== "lost" ? (
             <div className="pb-2.5">
@@ -69,7 +87,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </Row>
       </dl>
 
-      {it ? <Log elder={x} onLog={onLog} /> : null}
+      {it && logOpen ? <LogDialog elder={x} onLog={onLog} onClose={() => setLogOpen(false)} /> : null}
 
       <footer className="bg-sunken/60 px-3 py-3">
         <button type="button" className="flex h-10 w-full items-center justify-center gap-1 rounded-control bg-surface text-[14px] font-semibold text-ink-2 hover:text-ink">

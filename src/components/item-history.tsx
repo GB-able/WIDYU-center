@@ -1,26 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import type { Elder, Note } from "@/lib/dummy";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { KIND_LABEL, type Elder, type Note } from "@/lib/dummy";
 
-/** 처음에 보이는 처리 기록 수. 넘으면 「모두 보기」로 편다. */
-const SHOWN = 2;
-
-/** 처리 기록: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다. */
-export function Log({ elder: x, onLog }: { elder: Elder; onLog: (id: string, text: string) => void }) {
+/** 처리 기록 창: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다. 정보 창 「처리 기록 보기」로 연다. */
+export function LogDialog({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState("");
   const memo = text.trim();
   const log = [...x.item!.log].reverse();
-  const [all, setAll] = useState(false);
-  const more = log.length - SHOWN;
+  useEffect(() => ref.current?.showModal(), []);
   return (
-    <section className="border-t border-line px-5 pt-4 pb-6" aria-labelledby="log-h">
-      <h3 id="log-h" className="text-[13px] font-semibold text-ink-3">
-        처리 기록
-      </h3>
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+      aria-labelledby="log-h"
+      className="m-auto flex max-h-[min(640px,calc(100%-64px))] w-[440px] flex-col overflow-hidden rounded-[18px] bg-surface text-ink shadow-float backdrop:bg-ink/30"
+    >
+      <header className="flex items-start justify-between border-b border-line px-5 pt-4 pb-3.5">
+        <div>
+          <h2 id="log-h" className="text-[18px] font-bold tracking-[-0.02em]">
+            처리 기록
+          </h2>
+          <p className="mt-0.5 text-[13px] text-ink-3">
+            {x.name} · {KIND_LABEL[x.item!.kind]}
+          </p>
+        </div>
+        <button type="button" onClick={() => ref.current?.close()} aria-label="닫기" title="닫기 (Esc)" className="-mr-2 grid size-9 place-items-center rounded-control text-ink-3 hover:bg-sunken hover:text-ink">
+          <X size={18} />
+        </button>
+      </header>
       <form
-        className="mt-2"
+        className="px-5 pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!memo) return;
@@ -33,6 +46,7 @@ export function Log({ elder: x, onLog }: { elder: Elder; onLog: (id: string, tex
         </label>
         <textarea
           id="memo"
+          autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
@@ -45,26 +59,10 @@ export function Log({ elder: x, onLog }: { elder: Elder; onLog: (id: string, tex
           </button>
         </div>
       </form>
-      {log.length ? (
-        <div className="mt-4">
-          <Timeline notes={all ? log : log.slice(0, SHOWN)} />
-          {/* 심박 기록 보기와 같은 꼴의 더보기 */}
-          {more > 0 ? (
-            <button
-              type="button"
-              onClick={() => setAll((v) => !v)}
-              aria-expanded={all}
-              className="mt-3 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-sunken text-[13px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
-            >
-              {all ? "접기" : `처리 기록 ${more}건 더 보기`}
-              <ChevronDown size={15} className={all ? "rotate-180" : ""} />
-            </button>
-          ) : null}
-        </div>
-      ) : (
-        <p className="mt-3 text-[14px] text-ink-3">아직 처리 기록이 없어요</p>
-      )}
-    </section>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-6">
+        {log.length ? <Timeline notes={log} /> : <p className="text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
+      </div>
+    </dialog>
   );
 }
 

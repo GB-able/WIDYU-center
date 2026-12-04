@@ -9,13 +9,13 @@ export const ro = (w: string) => {
   return c < 0 || c > 11171 || c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
 };
 
-type Props = { elder: Elder; onStatus: (id: string, status: Status) => void; className?: string; children?: React.ReactNode };
+type Props = { elder: Elder; onStatus: (id: string, status: Status) => void; className?: string; children?: React.ReactNode; footer?: React.ReactNode };
 
 /**
  * 확인할 일의 지금 상황. 지도 정보 창에서 쓴다.
  * 바꾸기는 「상황 바꾸기」 → 고르기 → 「○○로 바꾸기」 두 번을 거친다.
  */
-export function StatusBox({ elder: x, onStatus, className = "", children }: Props) {
+export function StatusBox({ elder: x, onStatus, className = "", children, footer }: Props) {
   const it = x.item!;
   const [picking, setPicking] = useState(false);
   const [pick, setPick] = useState<Status | null>(null);
@@ -90,6 +90,7 @@ export function StatusBox({ elder: x, onStatus, className = "", children }: Prop
           </div>
         </div>
       )}
+      {!picking ? footer : null}
     </section>
   );
 }
