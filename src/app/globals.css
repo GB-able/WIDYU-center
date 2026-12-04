@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+
+  /* 뉴트럴: 따뜻한 회색 */
+  --color-canvas: #f2f2f0;
+  --color-surface: #ffffff;
+  --color-sunken: #f3f3f1;
+  --color-line: #e6e6e3;
+  --color-line-strong: #d3d3cf;
+  --color-ink: #1e1e1d;
+  --color-ink-2: #4b4b49;
+  --color-ink-3: #6b6b68;
+  --color-ink-4: #8f8f8b;
+
+  /* 브랜드 포인트: 하나뿐. 상태에는 쓰지 않는다 */
+  --color-brand: #ff7618;
+  --color-brand-tint: #fff1e6;
+  --color-brand-ink: #a9480a;
+
+  /* 상태 색: 주의 / 연결 끊김 / 벗어 두심 */
+  --color-caution: #c2311e;
+  --color-caution-tint: #fcece9;
+  --color-caution-on-dark: #ff9a8a;
+  --color-lost: #6b6b68;
+  --color-off: #2557a7;
+  --color-off-tint: #eef3fb;
+
+  /* 반전 판: 확인할 일 처리 전 */
+  --color-plate: #1e1e1d;
+  --color-plate-2: #363634;
+  --color-on-plate: #fafaf9;
+  --color-on-plate-2: #b4b4b0;
+
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --shadow-float: 0 6px 20px -4px rgb(30 30 29 / 0.16), 0 1px 3px rgb(30 30 29 / 0.08);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-brand-tint);
+    color: var(--color-brand-ink);
+  }
+  /* 키보드로 옮겨 다닐 때만 진한 테두리. 주황은 쓰지 않는다. */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* 고르기 상자는 마우스로 눌러도 focus-visible이 되어 테두리 대신 흰 바탕으로 */
+  select:focus-visible {
+    outline: none;
+    background-color: var(--color-surface);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
 }
