@@ -188,7 +188,7 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
           // 한 줄일 때는 버튼(h-10)과 같은 높이로 가운데, 길어지면 위로 늘어난다(최대 8줄쯤)
           className="block max-h-40 min-h-10 min-w-0 flex-1 resize-none rounded-control bg-sunken px-3 py-2.5 text-[14px] leading-5 field-sizing-content placeholder:text-ink-3 focus:bg-surface focus:outline-2 focus:outline-ink"
         />
-        <button type="submit" disabled={!memo} className="h-10 shrink-0 rounded-control bg-brand px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-brand-hover disabled:bg-sunken disabled:text-ink-3">
+        <button type="submit" disabled={!memo} className="h-10 shrink-0 rounded-control bg-brand px-3 text-[13px] font-bold text-white transition-colors hover:bg-brand-hover disabled:bg-sunken disabled:text-ink-3">
           메모 남기기
         </button>
       </form>
@@ -249,7 +249,7 @@ export function HeartSheet({ elder: x, onClose }: { elder: Elder; onClose: () =>
         </p>
       </div>
       <footer className="border-t border-line p-3">
-        <button type="button" onClick={onClose} className="h-10 w-full rounded-control bg-brand text-[14px] font-semibold text-ink transition-colors hover:bg-brand-hover">
+        <button type="button" onClick={onClose} className="h-10 w-full rounded-control bg-brand text-[14px] font-bold text-white transition-colors hover:bg-brand-hover">
           닫고 처리하기
         </button>
       </footer>
