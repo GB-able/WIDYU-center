@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { FilterButton, Scroller, Tag } from "@/components/ui";
 import { KIND_LABEL, LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, statusLabel, type Elder } from "@/lib/dummy";
@@ -35,83 +35,47 @@ const watchWide = (fn: () => void) => {
 };
 
 /**
- * 어르신 목록. 넓은 화면에서는 늘 펼쳐 둔다.
- * 좁은 화면에서는 64px 띠로 접히고, 띠에는 연락이 필요한 어르신만 이름 두 글자로 남는다(누르면 그분을 고름).
- * 띠의 펼치기 버튼을 누르면 목록이 지도 위로 펼쳐지고, 어르신을 고르거나 접기 · Esc로 다시 접힌다.
+ * 어르신 목록. 메뉴처럼 접고 편다: 접으면 폭이 줄어 펼치기 버튼만 남고 지도가 넓어진다.
+ * 좁은 화면(1600px 미만)에서는 접힌 채로 시작한다. 한 번 손으로 접거나 펴면 그대로 둔다.
  */
 export function ElderList(props: Props) {
   const wide = useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => true);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
-  if (wide) return <ListPanel {...props} />;
-  const { groups, selectedId, onSelect } = props;
+  const [pref, setPref] = useState<boolean | null>(null);
+  const folded = pref ?? !wide;
   return (
-    <div className="relative z-40 flex w-16 shrink-0 flex-col items-center gap-2 border-r border-ink/10 pt-4">
+    <section
+      aria-label="어르신 목록"
+      className={`relative shrink-0 overflow-hidden border-r border-ink/10 transition-[width] duration-200 motion-reduce:transition-none ${folded ? "w-14" : "w-[392px]"}`}
+    >
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setPref(false)}
         aria-label="어르신 목록 펼치기"
-        aria-expanded={open}
         title="어르신 목록 펼치기"
-        className="mb-2 grid size-10 place-items-center rounded-control text-ink-2 hover:bg-surface/60 hover:text-ink"
+        tabIndex={folded ? 0 : -1}
+        className={`absolute top-4 left-2 grid size-10 place-items-center rounded-control text-ink-2 transition-opacity duration-200 hover:bg-surface/60 hover:text-ink ${folded ? "" : "pointer-events-none opacity-0"}`}
       >
         <PanelLeftOpen size={18} />
       </button>
-      {groups.urgent.map((x) => {
-        const on = x.id === selectedId;
-        const wait = x.item?.status === "확인 필요";
-        return (
-          <button
-            key={x.id}
-            type="button"
-            onClick={() => onSelect(x.id)}
-            aria-pressed={on}
-            aria-label={`${x.name} 어르신${wait ? " · 확인 필요" : ""}`}
-            title={x.name}
-            className={`relative grid size-11 place-items-center rounded-full text-[13px] font-semibold transition-colors ${
-              on ? "bg-plate text-on-plate" : wait ? "bg-caution-tint text-caution hover:bg-caution-tint-hover" : "bg-surface text-ink-2 hover:text-ink"
-            }`}
-          >
-            {x.name.slice(1)}
-            {wait ? <span className="absolute top-0 right-0 size-2.5 rounded-full bg-caution ring-2 ring-canvas" aria-hidden /> : null}
-          </button>
-        );
-      })}
-      {open ? (
-        <ListPanel
-          {...props}
-          onSelect={(id) => {
-            onSelect(id);
-            setOpen(false);
-          }}
-          onFold={() => setOpen(false)}
-          className="absolute inset-y-0 left-0 bg-canvas pl-3 shadow-float"
-        />
-      ) : null}
-    </div>
+      <ListPanel {...props} folded={folded} onFold={() => setPref(true)} />
+    </section>
   );
 }
 
 /** 어르신 목록: 연락이 필요한 어르신(확인할 일이 있는 분, 종류 상관없이) / 그 밖의 어르신. */
-function ListPanel({ groups, selectedId, onSelect, onFold, className = "" }: Props & { onFold?: () => void; className?: string }) {
+function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { folded: boolean; onFold: () => void }) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length;
   const [place, setPlace] = useState<PlaceFilter>(PLACE_FILTERS[0]);
   const [sort, setSort] = useState<SortKey>("name");
   const rest = groups.rest.filter(place.has).sort(SORTS[sort].fn);
   return (
-    <section className={`flex w-[392px] shrink-0 flex-col overflow-hidden border-r border-ink/10 pt-4 ${className}`} aria-label="어르신 목록">
+    // 접혀도 폭은 그대로 두고 잘려 보이지 않게만 한다(줄바꿈·자리 바뀜 없음)
+    <div inert={folded} className={`flex h-full w-[392px] flex-col pt-4 transition-opacity duration-200 ${folded ? "opacity-0" : ""}`}>
       <p className="flex items-center gap-3 pt-1 pr-6 pb-3 pl-2 text-[13px] text-ink-3">
-        {onFold ? (
-          <button type="button" onClick={onFold} aria-label="어르신 목록 접기" title="접기 (Esc)" className="-my-2 -ml-2 grid size-9 place-items-center rounded-control text-ink-2 hover:bg-surface hover:text-ink">
-            <PanelLeftClose size={18} />
-          </button>
-        ) : null}
+        <button type="button" onClick={onFold} aria-label="어르신 목록 접기" title="어르신 목록 접기" className="-my-2 -ml-1 grid size-9 place-items-center rounded-control text-ink-3 hover:bg-surface hover:text-ink">
+          <PanelLeftClose size={18} />
+        </button>
         <span>
           담당 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
         </span>
@@ -189,7 +153,7 @@ function ListPanel({ groups, selectedId, onSelect, onFold, className = "" }: Pro
 
       </div>
 
-    </section>
+    </div>
   );
 }
 
