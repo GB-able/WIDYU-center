@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Building2, Bus, ChevronDown, HeartPulse, House, MapPin, Maximize2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
-import { CENTER, NOW, PLACE, needsContact, van, type Elder } from "@/lib/dummy";
+import { CENTER, NOW, PLACE, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
 // 좌표계 0~840이 동네 중심이고, 어떤 화면 크기에서도 비지 않도록 사방으로 더 그린다.
@@ -202,13 +202,13 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
  * 고른(열린) 표시는 검은 면. 심박 주의는 빨간 점(어르신) · 빨간 「♥N」(센터·차량).
  */
 /** 지금 눈에 띄어야 하는 분: 무사하심이 아닌 심박 주의 */
-const caution = (x: Elder) => needsContact(x) && x.item?.status !== "무사하심";
+const caution = (x: Elder) => x.item?.kind === "heart" && x.item.status !== "무사하심";
 
 /** 있는 곳 아이콘: 집 · 안심구역(센터) · 외출 */
 const PLACE_ICON = { home: House, center: ShieldCheck, out: MapPin, last: MapPin, van: Bus } as const;
 
 function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
-  const wait = needsContact(x) && x.item?.status === "확인 필요";
+  const wait = x.item?.status === "확인 필요";
   const Icon = PLACE_ICON[x.place];
   return (
     <button

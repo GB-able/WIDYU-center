@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { FilterButton, Scroller, Tag } from "@/components/ui";
-import { NOW, PLACE, TODAY, lasting, needsContact, type Elder } from "@/lib/dummy";
+import { KIND_LABEL, LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, statusLabel, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
 const PLACE_FILTERS = [
@@ -26,7 +26,7 @@ type SortKey = keyof typeof SORTS;
 type Groups = { urgent: Elder[]; rest: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
 
-/** 어르신 목록: 연락이 필요한 어르신 / 그 밖의 어르신. 위치를 못 받는 분은 그 밖의 어르신에 「위치 없음」으로. */
+/** 어르신 목록: 연락이 필요한 어르신(확인할 일이 있는 분, 종류 상관없이) / 그 밖의 어르신. */
 export function ElderList({ groups, selectedId, onSelect }: Props) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length;
@@ -143,15 +143,19 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
 }
 
 /**
- * 어르신 한 줄. 연락이 필요한 분도 나머지 분도 같은 틀:
+ * 어르신 한 줄. 확인할 일이 있는 분도 나머지 분도 같은 틀:
+ *   (언제부터 · 무슨 일 · 연락 N분째)
  *   이름 나이 (태그: 지금 상황 · 미착용 · 연결 끊김)        BPM
  *   있는 곳 · 머문 시간
- * 심박 주의는 맨 위에 「13:57부터 15분째 주의」, BPM은 빨강. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
+ * 빨강은 심박 주의(맨 윗줄 · BPM)와 15분 넘은 연락만. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
  */
 function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const it = needsContact(x) ? x.item : undefined;
   const wait = it?.status === "확인 필요";
-  const caution = !!it && it.status !== "무사하심";
+  const open = !!it && it.status !== "무사하심";
+  const caution = open && it.kind === "heart";
+  const long = !!it && contactMinutes(it) > LONG_CONTACT_MIN;
+  const red = selected ? "text-caution-on-dark" : "text-caution";
   const look = selected
     ? "bg-plate text-on-plate"
     : wait
@@ -166,9 +170,10 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         aria-pressed={selected}
         className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-colors ${look}`}
       >
-        {caution ? (
-          <span className={`col-span-2 mb-0.5 text-[12px] font-semibold ${selected ? "text-caution-on-dark" : "text-caution"}`}>
-            {it.since}부터 {lasting(it.since)} 주의
+        {open ? (
+          <span className={`col-span-2 mb-0.5 truncate text-[12px] font-semibold tabular-nums ${caution ? red : selected ? "text-on-plate-2" : "text-ink-2"}`}>
+            {it.since}부터 {lasting(it.since)} {caution ? "주의" : `· ${KIND_LABEL[it.kind]}`}
+            {long ? <span className={red}> · 연락 {lasting(it.changed!.at)}</span> : null}
           </span>
         ) : null}
         <span className="flex min-w-0 items-baseline gap-1.5">
@@ -176,14 +181,14 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           <span className={`text-[12px] ${sub}`}>{x.age}세</span>
           {it ? (
             <Tag tone={selected ? "picked" : wait ? "caution" : undefined} className="self-center">
-              {it.status}
+              {statusLabel(it.status, it.kind)}
             </Tag>
           ) : null}
           {x.heart === "off" ? <Tag tone="off" className="self-center">미착용</Tag> : null}
           {x.heart === "lost" ? <Tag className="self-center">연결 끊김</Tag> : null}
         </span>
         <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
-          <span className={caution ? `text-[20px] font-bold ${selected ? "text-caution-on-dark" : "text-caution"}` : "text-[14px] font-semibold"}>
+          <span className={caution ? `text-[20px] font-bold ${red}` : "text-[14px] font-semibold"}>
             {x.bpm ?? "—"}
           </span>
           <span className={`text-[12px] ${sub}`}>BPM</span>

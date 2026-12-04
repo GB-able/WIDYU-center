@@ -76,7 +76,7 @@ const DONE: Record<string, Elder["item"]> = {
   홍기식: { kind: "late", status: "무사하심", changed: { at: "어제 20:24", by: "최유나" }, since: "20:15", day: "어제", say: "저녁 예정 시각(20:00)에 귀가하지 않으셨어요", sub: "2호차 저녁 노선", family: "—", alerts: [{ at: "어제 20:15", text: "예정 시각에서 15분이 지나 확인할 일에 올라왔어요" }], log: [{ at: "어제 20:24", by: "최유나", text: "상황을 「무사하심」으로 바꿨어요" }, { at: "어제 20:25", by: "최유나", text: "차량 정체로 20:22 댁 도착. 따님 확인" }] },
 };
 
-// ponytail: 미작성 수는 고정. 센터 기록 화면을 만들 때 상태변화기록에서 센다.
+// ponytail: 미작성 수는 고정. 센터 기록 화면을 만들 때 상태변화기록에서 센다. 12/4부터 평가 대비는 센터 기록에서 다룬다.
 /** 평가 대비 (센터 전체). 이번 주 상태변화기록 미작성이 0이 되면 자동으로 「종료」 */
 export const evalTodo = { status: "확인 필요" as Status, missing: ["한말분", "강복례", "조순자"], since: "11월 17일(월)" };
 export const TODAY = "11월 19일 (목)";
@@ -158,8 +158,8 @@ export const van = {
 /** 있는 곳 (기능정의서 4-2) */
 export const PLACE: Record<Place, string> = { center: "센터", van: "2호차", home: "집", out: "외출", last: "마지막 위치" };
 
-/** 센터에 바로 알림이 오는 일(심박 주의)만 목록 위로 올린다. 안심구역 이탈·오래 벗어 둠 등은 확인할 일 화면에서 다룬다. */
-export const needsContact = (x: Elder) => x.item?.kind === "heart";
+/** 확인할 일이 있는 분은 종류와 상관없이 목록 위로 올린다 (12/4: 확인할 일 화면을 지도로 합침) */
+export const needsContact = (x: Elder) => !!x.item;
 
 /** 무사하심이 되고 이만큼 지나면 나머지 어르신으로 내려간다 */
 export const DONE_STAYS_MS = 90_000;
@@ -169,6 +169,12 @@ export const minutesBetween = (from: string, to: string) => {
   const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   return m(to) - m(from);
 };
+
+/** 「연락 중」이 이만큼 넘게 이어지면 지난 시간을 주의로 보인다 (기능정의서 8절 43) */
+export const LONG_CONTACT_MIN = 15;
+/** 연락 중인 지 몇 분째인지. 화면에서 방금 바꾼 일·어제 일은 0 */
+export const contactMinutes = (it: NonNullable<Elder["item"]>) =>
+  it.status.endsWith("연락 중") && it.changed && !it.changed.ms && !it.changed.at.includes(" ") ? minutesBetween(it.changed.at, NOW) : 0;
 
 /** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 */
 export const lasting = (since: string) => {
