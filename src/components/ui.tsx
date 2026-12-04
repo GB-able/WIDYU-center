@@ -2,7 +2,7 @@
 
 // 화면 여러 곳에서 같이 쓰는 작은 조각. 규칙은 DESIGN.md Components.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, HeartPulse, MapPinOff, Watch } from "lucide-react";
 
 /** 넓은 화면(1600px 이상)인지. 좁으면 메뉴와 어르신 목록이 접힌 채로 시작한다. 첫 화면(사전 렌더)은 넓다고 본다. */
 const WIDE = "(min-width: 1600px)";
@@ -20,6 +20,13 @@ export function useFold() {
   return [pref ?? !wide, setPref] as const;
 }
 
+/** 연락이 필요한 이유(확인할 일 종류)의 아이콘과 짧은 이름. 목록 줄 · 태그에서 같이 쓴다. */
+export const REASON = {
+  heart: { icon: HeartPulse, label: "심박 주의" },
+  off: { icon: Watch, label: "미착용" },
+  lost: { icon: MapPinOff, label: "위치 확인 안 됨" },
+} as const;
+
 const TAG_TONE = {
   plain: "bg-sunken text-ink-2",
   caution: "bg-surface text-caution",
@@ -29,7 +36,7 @@ const TAG_TONE = {
 
 /** 태그: 상황 · 착용 · 안심구역 같은 짧은 말. 캡슐 12px 600. */
 export function Tag({ tone = "plain", className = "", children }: { tone?: keyof typeof TAG_TONE; className?: string; children: React.ReactNode }) {
-  return <span className={`rounded-full px-1.5 text-[12px] leading-5 font-semibold whitespace-nowrap ${TAG_TONE[tone]} ${className}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 text-[12px] leading-5 font-semibold whitespace-nowrap ${TAG_TONE[tone]} ${className}`}>{children}</span>;
 }
 
 /** 가로로 넘기는 줄. 넘칠 때만 양쪽에 넘기기 버튼이 보인다. */
