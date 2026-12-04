@@ -194,11 +194,11 @@ export const lasting = (since: string, day?: string) => {
 export const sinceText = (it: { since: string; day?: string }) => (it.day ? `${it.day} ${it.since}` : it.since);
 
 // ponytail: 지난 일은 모두 같은 고정 예시 (기능정의서 8절 30). 어르신별 확인할 일 기록이 쌓이면 거기서 읽는다.
-/** 처리 기록 페이지의 「이 어르신의 지난 일」 */
-export const PAST_ITEMS: { day: string; kind: Kind; note: string; end: string }[] = [
-  { day: "11월 12일 (목)", kind: "heart", note: "109 BPM · 8분", end: "무사하심" },
-  { day: "11월 3일 (화)", kind: "heart", note: "114 BPM · 12분", end: "무사하심" },
-  { day: "10월 27일 (월)", kind: "off", note: "26시간", end: "종료" },
+/** 처리 기록 페이지의 「지난 처리 기록」. 기록의 by가 없으면 그 어르신의 담당자가 한 것으로 본다. */
+export const PAST_ITEMS: { day: string; at: string; kind: Kind; note: string; end: string; log: Note[] }[] = [
+  { day: "11월 12일 (목)", at: "10:24", kind: "heart", note: "109 BPM · 8분", end: "무사하심", log: [{ at: "10:27", text: "상황을 「본인에게 연락 중」으로 바꿨어요" }, { at: "10:31", text: "상황을 「무사하심」으로 바꿨어요" }, { at: "10:32", text: "체조 시간 뒤라 잠깐 높았음. 쉬시고 80대로 돌아옴" }] },
+  { day: "11월 3일 (화)", at: "15:40", kind: "heart", note: "114 BPM · 12분", end: "무사하심", log: [{ at: "15:44", text: "상황을 「가족에게 연락 중」으로 바꿨어요" }, { at: "15:50", text: "따님과 통화. 낮잠에서 깨신 뒤 놀라셔서 높았다고 함" }, { at: "15:52", text: "상황을 「무사하심」으로 바꿨어요" }] },
+  { day: "10월 27일 (월)", at: "09:10", kind: "off", note: "26시간", end: "종료", log: [{ at: "09:30", text: "상황을 「본인에게 연락 중」으로 바꿨어요" }, { at: "09:40", text: "상황을 「종료」로 바꿨어요" }, { at: "09:41", text: "주말에 댁에 두고 오심. 월요일 송영 때 챙겨 오심" }] },
 ];
 
 export function groupElders(list: Elder[], now: number) {

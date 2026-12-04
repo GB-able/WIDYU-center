@@ -10,7 +10,7 @@ import { HEART_PAST, KIND_LABEL, NOW, PAST_ITEMS, TODAY, lasting, sinceText, sta
  * 처리 기록 · 심박 기록이 같은 틀을 쓴다. ← 또는 Esc로 닫는다.
  * 지도 위 안내 배너(h-10)까지 덮도록 -top-10으로 올린다. 배너 높이를 바꾸면 같이 바꾼다.
  */
-function SidePage({ title, sub, onClose, children }: { title: string; sub: string; onClose: () => void; children: React.ReactNode }) {
+function SidePage({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
@@ -27,7 +27,7 @@ function SidePage({ title, sub, onClose, children }: { title: string; sub: strin
         </button>
         <div className="min-w-0">
           <h2 className="text-[17px] font-bold tracking-[-0.02em]">{title}</h2>
-          <p className="truncate text-[13px] text-ink-3">{sub}</p>
+          {sub ? <p className="truncate text-[13px] text-ink-3">{sub}</p> : null}
         </div>
       </header>
       {children}
@@ -35,20 +35,53 @@ function SidePage({ title, sub, onClose, children }: { title: string; sub: strin
   );
 }
 
+type Item = NonNullable<Elder["item"]>;
+
+/** 타임라인 맨 처음 줄: 일이 생긴 때 */
+const startText = (kind: Item["kind"]) => (kind === "heart" ? "심박 주의가 시작됐어요" : `${KIND_LABEL[kind]}으로 확인할 일이 생겼어요`);
+
+/** 무엇을 위한 처리인지: 처리 내용 · 시작 시각 · 상황 · 어르신 · 담당자. 지금 처리 기록과 지난 처리 기록이 같이 쓴다. */
+function Facts({ kind, detail, start, status, statusTerm = "지금 상황", elder: x, caution = false, wait = false }: { kind: Item["kind"]; detail: string; start: React.ReactNode; status: string; statusTerm?: string; elder: Elder; caution?: boolean; wait?: boolean }) {
+  const Icon = REASON[kind].icon;
+  return (
+    <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2.5 text-[14px] tabular-nums">
+      <dt className="pt-px text-ink-3">처리 내용</dt>
+      <dd>
+        <span className={`flex items-center gap-1.5 text-[16px] font-bold ${caution ? "text-caution" : ""}`}>
+          <Icon size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />
+          {KIND_LABEL[kind]}
+        </span>
+        <span className="mt-0.5 block text-ink-2">{detail}</span>
+      </dd>
+      <dt className="text-ink-3">시작 시각</dt>
+      <dd className="text-ink">{start}</dd>
+      <dt className="text-ink-3">{statusTerm}</dt>
+      <dd className={`font-semibold ${wait ? "text-caution" : "text-ink"}`}>{status}</dd>
+      <dt className="text-ink-3">어르신</dt>
+      <dd className="text-ink">
+        {x.name} {x.age}세 <span className="text-ink-3">· {x.service}</span>
+      </dd>
+      <dt className="text-ink-3">담당자</dt>
+      <dd className="text-ink">{x.manager}</dd>
+    </dl>
+  );
+}
+
 /**
  * 처리 기록 (12/4 채팅창처럼):
- *   위: 무엇을 위한 처리인지(처리 내용 · 언제부터 · 지금 상황 · 어르신 · 담당자) + 「지난 처리 기록 보기」(같은 페이지 안에서 넘어감)
+ *   위: 무엇을 위한 처리인지(처리 내용 · 시작 시각 · 상황 · 어르신 · 담당자) + 「지난 처리 기록 보기」(같은 페이지 안에서 넘어감)
  *   가운데: 기록(오래된 것부터, 맨 처음은 일이 생긴 때). 열면 맨 아래 최근 기록이 보인다.
  *   아래: 메모 쓰기. Enter로 남기고 Shift+Enter로 줄을 바꾼다. 빈 메모는 남기지 않는다.
  */
 export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
   const it = x.item!;
   const [text, setText] = useState("");
-  const [past, setPast] = useState(false); // 「지난 처리 기록」으로 넘어갔는지. ←와 Esc는 처리 기록으로 돌아온다.
+  // 지난 처리 기록: null = 지금 처리 기록, "list" = 지난 기록 목록, 숫자 = 그 기록의 타임라인. ←와 Esc는 한 단계씩 돌아온다.
+  const [past, setPast] = useState<null | "list" | number>(null);
   const memo = text.trim();
   const done = it.status === "무사하심";
   const caution = it.kind === "heart" && !done;
-  const start: Note = { at: sinceText(it), text: it.kind === "heart" ? "심박 주의가 시작됐어요" : `${KIND_LABEL[it.kind]}으로 확인할 일이 생겼어요` };
+  const start: Note = { at: sinceText(it), text: startText(it.kind) };
   const notes = [start, ...it.log];
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -59,23 +92,38 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
     onLog(x.id, memo);
     setText("");
   };
-  const Icon = REASON[it.kind].icon;
-  if (past)
+  if (typeof past === "number") {
+    const p = PAST_ITEMS[past];
     return (
-      <SidePage title="지난 처리 기록" sub={`${x.name} 어르신`} onClose={() => setPast(false)}>
-        <ul className="min-h-0 flex-1 overflow-y-auto px-5 py-2 text-[14px] tabular-nums">
-          {PAST_ITEMS.map((p) => {
-            const PastIcon = REASON[p.kind as "heart" | "off" | "lost"].icon;
+      <SidePage title="지난 처리 기록" onClose={() => setPast("list")}>
+        <section aria-label="무엇을 위한 처리였나요" className="border-b border-line px-5 py-4">
+          <Facts kind={p.kind as Item["kind"]} detail={p.note} start={`${p.day} ${p.at}`} status={p.end} statusTerm="결과" elder={x} />
+        </section>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <Timeline notes={[{ at: p.at, text: startText(p.kind as Item["kind"]) }, ...p.log.map((n) => ({ ...n, by: n.by ?? x.manager }))]} />
+        </div>
+      </SidePage>
+    );
+  }
+  if (past === "list")
+    return (
+      <SidePage title="지난 처리 기록" onClose={() => setPast(null)}>
+        <ul className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-[14px] tabular-nums">
+          {PAST_ITEMS.map((p, i) => {
+            const PastIcon = REASON[p.kind as Item["kind"]].icon;
             return (
-              <li key={p.day + p.kind} className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0">
-                <PastIcon size={18} className="shrink-0 text-ink-3" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{KIND_LABEL[p.kind]}</span>
-                  <span className="block text-[13px] text-ink-3">
-                    {p.day} · {p.note}
+              <li key={p.day + p.kind} className="border-b border-line last:border-b-0">
+                <button type="button" onClick={() => setPast(i)} className="flex w-full items-center gap-3 rounded-control px-2 py-3.5 text-left transition-colors hover:bg-sunken">
+                  <PastIcon size={18} className="shrink-0 text-ink-3" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{KIND_LABEL[p.kind]}</span>
+                    <span className="block text-[13px] text-ink-3">
+                      {p.day} · {p.note}
+                    </span>
                   </span>
-                </span>
-                <span className="shrink-0 text-[13px] text-ink-2">{p.end}</span>
+                  <span className="shrink-0 text-[13px] text-ink-2">{p.end}</span>
+                  <ChevronRight size={16} className="shrink-0 text-ink-3" />
+                </button>
               </li>
             );
           })}
@@ -83,33 +131,25 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
       </SidePage>
     );
   return (
-    <SidePage title="처리 기록" sub={`${x.name} 어르신`} onClose={onClose}>
+    <SidePage title="처리 기록" onClose={onClose}>
       <section aria-label="무엇을 위한 처리인가요" className="border-b border-line px-5 py-4">
-        <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2.5 text-[14px] tabular-nums">
-          <dt className="pt-px text-ink-3">처리 내용</dt>
-          <dd>
-            <span className={`flex items-center gap-1.5 text-[16px] font-bold ${caution ? "text-caution" : ""}`}>
-              <Icon size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />
-              {KIND_LABEL[it.kind]}
-            </span>
-            <span className="mt-0.5 block text-ink-2">{it.kind === "heart" ? (done ? it.sub : `${x.bpm ?? "—"} BPM · ${it.sub}`) : `${it.say} · ${it.sub}`}</span>
-          </dd>
-          <dt className="text-ink-3">언제부터</dt>
-          <dd className="text-ink">
-            {sinceText(it)}부터{done ? "" : <span className="text-ink-3"> · {lasting(it.since, it.day)}</span>}
-          </dd>
-          <dt className="text-ink-3">지금 상황</dt>
-          <dd className={`font-semibold ${it.status === "확인 필요" ? "text-caution" : "text-ink"}`}>{statusLabel(it.status, it.kind)}</dd>
-          <dt className="text-ink-3">어르신</dt>
-          <dd className="text-ink">
-            {x.name} {x.age}세 <span className="text-ink-3">· {x.service}</span>
-          </dd>
-          <dt className="text-ink-3">담당자</dt>
-          <dd className="text-ink">{x.manager}</dd>
-        </dl>
+        <Facts
+          kind={it.kind}
+          caution={caution}
+          detail={it.kind === "heart" ? (done ? it.sub : `${x.bpm ?? "—"} BPM · ${it.sub}`) : `${it.say} · ${it.sub}`}
+          start={
+            <>
+              {sinceText(it)}
+              {done ? "" : <span className="text-ink-3"> · {lasting(it.since, it.day)}</span>}
+            </>
+          }
+          status={statusLabel(it.status, it.kind)}
+          wait={it.status === "확인 필요"}
+          elder={x}
+        />
         <button
           type="button"
-          onClick={() => setPast(true)}
+          onClick={() => setPast("list")}
           className="mt-4 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-sunken text-[13px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
         >
           지난 처리 기록 보기
