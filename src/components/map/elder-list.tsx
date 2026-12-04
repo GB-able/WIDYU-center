@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, PanelLeftClose } from "lucide-react";
 import { FilterButton, Scroller, Tag } from "@/components/ui";
 import { KIND_LABEL, LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, statusLabel, type Elder } from "@/lib/dummy";
 
@@ -26,39 +26,18 @@ type SortKey = keyof typeof SORTS;
 type Groups = { urgent: Elder[]; rest: Elder[] };
 type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
 
-/** 화면이 이만큼 넓으면 목록을 늘 펼쳐 두고, 좁으면 접어 둔다 */
-const WIDE = "(min-width: 1600px)";
-const watchWide = (fn: () => void) => {
-  const m = matchMedia(WIDE);
-  m.addEventListener("change", fn);
-  return () => m.removeEventListener("change", fn);
-};
-
 /**
- * 어르신 목록. 메뉴처럼 접고 편다: 접으면 폭이 줄어 펼치기 버튼만 남고 지도가 넓어진다.
- * 좁은 화면(1600px 미만)에서는 접힌 채로 시작한다. 한 번 손으로 접거나 펴면 그대로 둔다.
+ * 어르신 목록. 메뉴처럼 접고 편다: 접으면 폭이 0이 되어 지도가 메뉴 바로 옆까지 넓어지고,
+ * 펼치기는 지도 왼쪽 아래 동그란 버튼(MapScreen)이 맡는다.
  */
-export function ElderList(props: Props) {
-  const wide = useSyncExternalStore(watchWide, () => matchMedia(WIDE).matches, () => true);
-  const [pref, setPref] = useState<boolean | null>(null);
-  const folded = pref ?? !wide;
+export function ElderList({ folded, onFold, ...props }: Props & { folded: boolean; onFold: () => void }) {
   return (
     <section
       aria-label="어르신 목록"
-      className={`relative shrink-0 overflow-hidden border-r border-ink/10 transition-[width] duration-200 motion-reduce:transition-none ${folded ? "w-14" : "w-[392px]"}`}
+      // 접으면 메뉴의 오른쪽 여백(mr-4)까지 -ml-4로 거둬 지도가 메뉴 선에 붙는다
+      className={`shrink-0 overflow-hidden transition-[width,margin] duration-200 motion-reduce:transition-none ${folded ? "-ml-4 w-0" : "w-[392px] border-r border-ink/10"}`}
     >
-      <button
-        type="button"
-        onClick={() => setPref(false)}
-        aria-label="어르신 목록 펼치기"
-        title="어르신 목록 펼치기"
-        // 메뉴의 오른쪽 여백(mr-4)까지 한 띠로 보이므로, 그 여백 + 띠 폭의 가운데에 오도록 left-0
-        tabIndex={folded ? 0 : -1}
-        className={`absolute top-4 left-0 grid size-10 place-items-center rounded-control text-ink-2 transition-opacity duration-200 hover:bg-surface/60 hover:text-ink ${folded ? "" : "pointer-events-none opacity-0"}`}
-      >
-        <PanelLeftOpen size={18} />
-      </button>
-      <ListPanel {...props} folded={folded} onFold={() => setPref(true)} />
+      <ListPanel {...props} folded={folded} onFold={onFold} />
     </section>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Bus, ChevronDown, HeartPulse, House, MapPin, Maximize2, Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
-import { CENTER, NOW, PLACE, van, type Elder } from "@/lib/dummy";
+import { Building2, Bus, ChevronDown, HeartPulse, House, MapPin, Maximize2, Minus, Plus, ShieldCheck } from "lucide-react";
+import { CENTER, PLACE, van, type Elder } from "@/lib/dummy";
 
 // ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
 // 좌표계 0~840이 동네 중심이고, 어떤 화면 크기에서도 비지 않도록 사방으로 더 그린다.
@@ -186,10 +186,6 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
         </button>
       </div>
 
-      <div className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[13px] text-ink-3 shadow-float">
-        <RefreshCw size={13} />
-        {NOW}
-      </div>
     </div>
 
   );

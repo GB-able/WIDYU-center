@@ -17,7 +17,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const toggle = (v: "heart" | "log") => setSide((s) => (s === v ? null : v));
   return (
     <>
-    <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
+    <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] group-data-[folded]/map:max-h-[calc(100%-88px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
       <header className="flex items-start justify-between px-5 pt-4 pb-3">
         <div>
           <h2 className="flex items-baseline gap-1.5 text-[20px] font-bold tracking-[-0.02em]">
