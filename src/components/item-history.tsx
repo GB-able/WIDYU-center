@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowLeft, Info } from "lucide-react";
-import { HEART_PAST, KIND_LABEL, NOW, TODAY, lasting, type Elder, type Note } from "@/lib/dummy";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronDown, Info } from "lucide-react";
+import { HEART_PAST, KIND_LABEL, NOW, PAST_ITEMS, TODAY, lasting, sinceText, statusLabel, type Elder, type Note } from "@/lib/dummy";
 
 /**
  * 오른쪽 페이지: 지도 오른쪽 끝에서 밀려 나와 위에서 아래까지 채운다. 정보 창(왼쪽)은 그대로 둔다.
@@ -34,20 +34,75 @@ function SidePage({ title, sub, onClose, children }: { title: string; sub: strin
   );
 }
 
-/** 처리 기록: 메모 쓰기 + 기록(최근 것이 위). 빈 메모는 남기지 않는다. */
+/**
+ * 처리 기록 (12/4 채팅창처럼):
+ *   위: 무엇을 위한 처리인지(일 · 언제부터 · 지금 상황) + 이 어르신의 지난 일(펼쳐 보기)
+ *   가운데: 기록(오래된 것부터, 맨 처음은 일이 생긴 때). 열면 맨 아래 최근 기록이 보인다.
+ *   아래: 메모 쓰기. Enter로 남기고 Shift+Enter로 줄을 바꾼다. 빈 메모는 남기지 않는다.
+ */
 export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
+  const it = x.item!;
   const [text, setText] = useState("");
   const memo = text.trim();
-  const log = [...x.item!.log].reverse();
+  const done = it.status === "무사하심";
+  const caution = it.kind === "heart" && !done;
+  const start: Note = { at: sinceText(it), text: it.kind === "heart" ? "심박 주의가 시작됐어요" : `${KIND_LABEL[it.kind]}으로 확인할 일이 생겼어요` };
+  const notes = [start, ...it.log];
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [notes.length]);
+  const send = () => {
+    if (!memo) return;
+    onLog(x.id, memo);
+    setText("");
+  };
   return (
-    <SidePage title="처리 기록" sub={`${x.name} · ${KIND_LABEL[x.item!.kind]}`} onClose={onClose}>
+    <SidePage title="처리 기록" sub={`${x.name} ${x.age}세 · 담당 ${x.manager}`} onClose={onClose}>
+      <section aria-label="무엇을 위한 처리인가요" className="border-b border-line px-5 py-4">
+        <div className={`rounded-xl px-4 py-3 ${caution ? "bg-caution-tint" : "bg-sunken"}`}>
+          <p className="text-[12px] text-ink-3">이 일을 처리하고 있어요</p>
+          <p className={`mt-0.5 text-[16px] font-bold ${caution ? "text-caution" : ""}`}>{KIND_LABEL[it.kind]}</p>
+          <p className="mt-1 text-[14px] text-ink-2">
+            {it.kind === "heart" ? (done ? it.sub : `${x.bpm ?? "—"} BPM · ${it.sub}`) : `${it.say} · ${it.sub}`}
+          </p>
+          <p className="mt-2 flex items-center justify-between gap-3 text-[13px] text-ink-3 tabular-nums">
+            <span>
+              {sinceText(it)}부터{done ? "" : ` · ${lasting(it.since, it.day)}`}
+            </span>
+            <span>
+              지금 상황 <span className={`font-semibold ${it.status === "확인 필요" ? "text-caution" : "text-ink"}`}>{statusLabel(it.status, it.kind)}</span>
+            </span>
+          </p>
+        </div>
+        <details className="group mt-3">
+          <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            이 어르신의 지난 일 <span className="font-normal text-ink-3 tabular-nums">{PAST_ITEMS.length}</span>
+            <ChevronDown size={15} className="text-ink-3 transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="mt-2 text-[13px] tabular-nums">
+            {PAST_ITEMS.map((p) => (
+              <li key={p.day + p.kind} className="flex items-baseline gap-3 border-b border-line py-2 last:border-b-0">
+                <span className="w-[92px] shrink-0 text-ink-3">{p.day}</span>
+                <span className="min-w-0 flex-1 truncate text-ink-2">
+                  {KIND_LABEL[p.kind]} <span className="text-ink-3">· {p.note}</span>
+                </span>
+                <span className="shrink-0 text-ink-3">{p.end}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </section>
+
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <Timeline notes={notes} />
+      </div>
+
       <form
-        className="px-5 pt-4"
+        className="flex items-end gap-2 border-t border-line p-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!memo) return;
-          onLog(x.id, memo);
-          setText("");
+          send();
         }}
       >
         <label htmlFor="memo" className="sr-only">
@@ -57,19 +112,21 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
           id="memo"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // 한글 조합 중 Enter는 글자 확정이라 넘긴다
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send();
+            }
+          }}
           rows={2}
           placeholder="통화 내용이나 한 일을 적어 주세요"
-          className="block w-full resize-none rounded-control bg-sunken px-3 py-2 text-[14px] placeholder:text-ink-3 focus:bg-surface focus:outline-2 focus:outline-ink"
+          className="block min-w-0 flex-1 resize-none rounded-control bg-sunken px-3 py-2 text-[14px] placeholder:text-ink-3 focus:bg-surface focus:outline-2 focus:outline-ink"
         />
-        <div className="mt-1.5 flex justify-end">
-          <button type="submit" disabled={!memo} className="h-9 rounded-control bg-ink px-3 text-[13px] font-semibold text-on-plate transition-colors hover:bg-plate-2 disabled:bg-sunken disabled:text-ink-3">
-            메모 남기기
-          </button>
-        </div>
+        <button type="submit" disabled={!memo} className="h-10 shrink-0 rounded-control bg-ink px-3 text-[13px] font-semibold text-on-plate transition-colors hover:bg-plate-2 disabled:bg-sunken disabled:text-ink-3">
+          메모 남기기
+        </button>
       </form>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-6">
-        {log.length ? <Timeline notes={log} /> : <p className="text-[14px] text-ink-3">아직 처리 기록이 없어요</p>}
-      </div>
     </SidePage>
   );
 }
