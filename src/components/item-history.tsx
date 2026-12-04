@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, Info } from "lucide-react";
+import { ArrowLeft, ChevronRight, Info } from "lucide-react";
+import { REASON } from "@/components/ui";
 import { HEART_PAST, KIND_LABEL, NOW, PAST_ITEMS, TODAY, lasting, sinceText, statusLabel, type Elder, type Note } from "@/lib/dummy";
 
 /**
@@ -36,13 +37,14 @@ function SidePage({ title, sub, onClose, children }: { title: string; sub: strin
 
 /**
  * 처리 기록 (12/4 채팅창처럼):
- *   위: 무엇을 위한 처리인지(일 · 언제부터 · 지금 상황) + 이 어르신의 지난 일(펼쳐 보기)
+ *   위: 무엇을 위한 처리인지(처리 내용 · 언제부터 · 지금 상황 · 어르신 · 담당자) + 「지난 처리 기록 보기」(같은 페이지 안에서 넘어감)
  *   가운데: 기록(오래된 것부터, 맨 처음은 일이 생긴 때). 열면 맨 아래 최근 기록이 보인다.
  *   아래: 메모 쓰기. Enter로 남기고 Shift+Enter로 줄을 바꾼다. 빈 메모는 남기지 않는다.
  */
 export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (id: string, text: string) => void; onClose: () => void }) {
   const it = x.item!;
   const [text, setText] = useState("");
+  const [past, setPast] = useState(false); // 「지난 처리 기록」으로 넘어갔는지. ←와 Esc는 처리 기록으로 돌아온다.
   const memo = text.trim();
   const done = it.status === "무사하심";
   const caution = it.kind === "heart" && !done;
@@ -57,41 +59,63 @@ export function LogSheet({ elder: x, onLog, onClose }: { elder: Elder; onLog: (i
     onLog(x.id, memo);
     setText("");
   };
-  return (
-    <SidePage title="처리 기록" sub={`${x.name} ${x.age}세 · 담당 ${x.manager}`} onClose={onClose}>
-      <section aria-label="무엇을 위한 처리인가요" className="border-b border-line px-5 py-4">
-        <div className={`rounded-xl px-4 py-3 ${caution ? "bg-caution-tint" : "bg-sunken"}`}>
-          <p className="text-[12px] text-ink-3">이 일을 처리하고 있어요</p>
-          <p className={`mt-0.5 text-[16px] font-bold ${caution ? "text-caution" : ""}`}>{KIND_LABEL[it.kind]}</p>
-          <p className="mt-1 text-[14px] text-ink-2">
-            {it.kind === "heart" ? (done ? it.sub : `${x.bpm ?? "—"} BPM · ${it.sub}`) : `${it.say} · ${it.sub}`}
-          </p>
-          <p className="mt-2 flex items-center justify-between gap-3 text-[13px] text-ink-3 tabular-nums">
-            <span>
-              {sinceText(it)}부터{done ? "" : ` · ${lasting(it.since, it.day)}`}
-            </span>
-            <span>
-              지금 상황 <span className={`font-semibold ${it.status === "확인 필요" ? "text-caution" : "text-ink"}`}>{statusLabel(it.status, it.kind)}</span>
-            </span>
-          </p>
-        </div>
-        <details className="group mt-3">
-          <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-            이 어르신의 지난 일 <span className="font-normal text-ink-3 tabular-nums">{PAST_ITEMS.length}</span>
-            <ChevronDown size={15} className="text-ink-3 transition-transform group-open:rotate-180" />
-          </summary>
-          <ul className="mt-2 text-[13px] tabular-nums">
-            {PAST_ITEMS.map((p) => (
-              <li key={p.day + p.kind} className="flex items-baseline gap-3 border-b border-line py-2 last:border-b-0">
-                <span className="w-[92px] shrink-0 text-ink-3">{p.day}</span>
-                <span className="min-w-0 flex-1 truncate text-ink-2">
-                  {KIND_LABEL[p.kind]} <span className="text-ink-3">· {p.note}</span>
+  const Icon = REASON[it.kind].icon;
+  if (past)
+    return (
+      <SidePage title="지난 처리 기록" sub={`${x.name} 어르신`} onClose={() => setPast(false)}>
+        <ul className="min-h-0 flex-1 overflow-y-auto px-5 py-2 text-[14px] tabular-nums">
+          {PAST_ITEMS.map((p) => {
+            const PastIcon = REASON[p.kind as "heart" | "off" | "lost"].icon;
+            return (
+              <li key={p.day + p.kind} className="flex items-center gap-3 border-b border-line py-3.5 last:border-b-0">
+                <PastIcon size={18} className="shrink-0 text-ink-3" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{KIND_LABEL[p.kind]}</span>
+                  <span className="block text-[13px] text-ink-3">
+                    {p.day} · {p.note}
+                  </span>
                 </span>
-                <span className="shrink-0 text-ink-3">{p.end}</span>
+                <span className="shrink-0 text-[13px] text-ink-2">{p.end}</span>
               </li>
-            ))}
-          </ul>
-        </details>
+            );
+          })}
+        </ul>
+      </SidePage>
+    );
+  return (
+    <SidePage title="처리 기록" sub={`${x.name} 어르신`} onClose={onClose}>
+      <section aria-label="무엇을 위한 처리인가요" className="border-b border-line px-5 py-4">
+        <dl className="grid grid-cols-[72px_1fr] gap-x-3 gap-y-2.5 text-[14px] tabular-nums">
+          <dt className="pt-px text-ink-3">처리 내용</dt>
+          <dd>
+            <span className={`flex items-center gap-1.5 text-[16px] font-bold ${caution ? "text-caution" : ""}`}>
+              <Icon size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />
+              {KIND_LABEL[it.kind]}
+            </span>
+            <span className="mt-0.5 block text-ink-2">{it.kind === "heart" ? (done ? it.sub : `${x.bpm ?? "—"} BPM · ${it.sub}`) : `${it.say} · ${it.sub}`}</span>
+          </dd>
+          <dt className="text-ink-3">언제부터</dt>
+          <dd className="text-ink">
+            {sinceText(it)}부터{done ? "" : <span className="text-ink-3"> · {lasting(it.since, it.day)}</span>}
+          </dd>
+          <dt className="text-ink-3">지금 상황</dt>
+          <dd className={`font-semibold ${it.status === "확인 필요" ? "text-caution" : "text-ink"}`}>{statusLabel(it.status, it.kind)}</dd>
+          <dt className="text-ink-3">어르신</dt>
+          <dd className="text-ink">
+            {x.name} {x.age}세 <span className="text-ink-3">· {x.service}</span>
+          </dd>
+          <dt className="text-ink-3">담당자</dt>
+          <dd className="text-ink">{x.manager}</dd>
+        </dl>
+        <button
+          type="button"
+          onClick={() => setPast(true)}
+          className="mt-4 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-sunken text-[13px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
+        >
+          지난 처리 기록 보기
+          <span className="ml-1 font-normal text-ink-3 tabular-nums">{PAST_ITEMS.length}</span>
+          <ChevronRight size={15} />
+        </button>
       </section>
 
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
