@@ -5,7 +5,7 @@ import { Pencil, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TabButton, Tag } from "@/components/ui";
-import { TODAY, elders, type Elder } from "@/lib/dummy";
+import { NOW, TODAY, elders, type Elder } from "@/lib/dummy";
 import { ABSENT_WHY, NOW_MIN, ORDER, band, dur, edgeHint, hm, toMin, usedMin, type Att } from "@/lib/attendance";
 
 type Props = { att: Record<string, Att>; onChange: (id: string, a: Att) => void };
@@ -84,6 +84,9 @@ function Today({ att, onChange }: Props) {
         </div>
         <NameSearch value={query} onChange={setQuery} />
         <ManagerSelect value={manager} onChange={setManager} />
+        <p className="ml-auto text-[13px] text-ink-3 tabular-nums">
+          {TODAY} {NOW} 기준
+        </p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
