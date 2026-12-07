@@ -53,7 +53,7 @@ export function SidePage({
   onClose,
   children,
   top = "-top-10",
-  wideMax = "max-w-[760px]",
+  wideMax,
 }: {
   title: string;
   sub?: string;
@@ -61,10 +61,10 @@ export function SidePage({
   children: React.ReactNode;
   /** 위 끝. 기본은 지도(안내 배너까지 덮음) */
   top?: string;
-  /** 크게 볼 때 내용 폭. 기본은 가운데 한 줄 */
+  /** 크게 볼 때 내용 폭(왼쪽 정렬). 크게 보면 짜임이 바뀌는 페이지(심박 기록 · 센터 기록)만 준다. 없으면 크게 보기 버튼도 없다 */
   wideMax?: string;
 }) {
-  const [wide, setWideState] = useState(lastWide);
+  const [wide, setWideState] = useState(!!wideMax && lastWide);
   const setWide = (f: (v: boolean) => boolean) => setWideState((v) => (lastWide = f(v)));
   const close = useRef(onClose);
   useEffect(() => {
@@ -100,18 +100,20 @@ export function SidePage({
           <h2 className="text-[17px] font-bold tracking-[-0.02em]">{title}</h2>
           {sub ? <p className="truncate text-[13px] text-ink-3">{sub}</p> : null}
         </div>
-        <button
-          type="button"
-          onClick={() => setWide((v) => !v)}
-          aria-pressed={wide}
-          className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 hover:bg-line hover:text-ink"
-        >
-          <Icon size={14} />
-          {wide ? "작게 보기" : "크게 보기"}
-        </button>
+        {wideMax ? (
+          <button
+            type="button"
+            onClick={() => setWide((v) => !v)}
+            aria-pressed={wide}
+            className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 hover:bg-line hover:text-ink"
+          >
+            <Icon size={14} />
+            {wide ? "작게 보기" : "크게 보기"}
+          </button>
+        ) : null}
       </header>
       <PanelWide.Provider value={wide}>
-        {wide ? <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${wideMax}`}>{children}</div> : children}
+        {wide ? <div className={`flex min-h-0 w-full flex-1 flex-col ${wideMax}`}>{children}</div> : children}
       </PanelWide.Provider>
     </aside>
   );
@@ -566,8 +568,10 @@ export function HeartSheet({
   );
 }
 
-/** 점과 선으로 이은 기록 */
-function Timeline({ notes }: { notes: Note[] }) {
+/** 점과 선으로 이은 기록. 사람이 쓴 메모(「~했어요」로 끝나지 않는 글)는 흰 상자. 출결 히스토리도 같이 쓴다 */
+const isMemo = (n: Note) => !!n.by && !n.text.startsWith("상황을") && !/(했어요|고쳤어요|넣었어요|뺐어요|바꿨어요)( · .*)?$/.test(n.text);
+
+export function Timeline({ notes }: { notes: Note[] }) {
   return (
     <ol className="text-[14px]">
       {notes.map((n, i) => {
@@ -579,12 +583,12 @@ function Timeline({ notes }: { notes: Note[] }) {
           >
             {!last ? (
               <span
-                className="absolute top-[18px] bottom-0 left-[7px] w-px bg-line"
+                className="absolute top-5 -bottom-[5px] left-[7px] w-px bg-line"
                 aria-hidden
               />
             ) : null}
             <span
-              className="mt-[5px] size-[15px] rounded-full border-2 border-ink-3 bg-surface"
+              className="relative mt-[5px] size-[15px] rounded-full border-2 border-ink-3 bg-surface"
               aria-hidden
             />
             <span>
@@ -593,7 +597,7 @@ function Timeline({ notes }: { notes: Note[] }) {
                 {n.by ? ` · ${n.by}` : ""}
               </span>
               <span
-                className={`block ${n.by && !n.text.startsWith("상황을") ? "mt-1 rounded-control bg-surface px-3 py-2 text-ink" : "text-ink-2"}`}
+                className={`block ${isMemo(n) ? "mt-1 rounded-control bg-surface px-3 py-2 text-ink" : "text-ink-2"}`}
               >
                 {n.text}
               </span>
