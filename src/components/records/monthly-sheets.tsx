@@ -152,7 +152,7 @@ function Sheet({ x, recs, month, etc, onEtc }: { x: Elder; recs: Rec[]; month: {
   return (
     <article className="sheet">
       <h1>
-        ( {month.y} )년 ( {month.m + 1} )월 상태변화 기록지
+        {month.y}년 {month.m + 1}월 상태변화 기록지
       </h1>
       <table className="head">
         <tbody>
