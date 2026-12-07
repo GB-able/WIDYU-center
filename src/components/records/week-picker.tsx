@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { OLDEST, weekSpan, weekStart } from "@/lib/records";
 
 const DAY = 86_400_000;
 const THIS_MONDAY = weekStart(0);
 
 /**
- * 주 고르기: ‹ [달력 이번 주 11/16 ~ 11/20 ⌄] ›. 가운데를 누르면 달력이 열린다.
+ * 주 고르기: ‹ [달력 이번 주 11/16 ~ 11/20] ›. 가운데를 누르면 달력이 열린다.
  * 달력은 한 줄이 한 주(월~일). 줄을 누르면 그 주로 간다. 줄 끝에 그 주 상태(모두 씀 · 안 씀 N · 미작성 N).
  * 앞으로 올 주와 1년보다 앞 주는 고를 수 없다.
  */
@@ -39,12 +39,11 @@ export function WeekPicker({ week, onWeek, missingOf }: { week: number; onWeek: 
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex h-8 min-w-[196px] items-center gap-2 rounded-[6px] bg-sunken px-2.5 text-[14px] tabular-nums hover:bg-line"
+        className="flex h-8 min-w-[196px] items-center justify-center gap-2 rounded-[6px] px-2.5 text-[14px] tabular-nums hover:bg-line"
       >
         <CalendarDays size={16} className="text-ink-2" />
         {week === 0 ? <b className="font-semibold">이번 주</b> : null}
         <span className={week === 0 ? "text-ink-3" : "font-semibold"}>{weekSpan(week)}</span>
-        <ChevronDown size={14} className="text-ink-3" />
       </button>
       <button type="button" onClick={() => onWeek(week - 1)} disabled={week === 0} aria-label="다음 주" className={arrow}>
         <ChevronRight size={18} />

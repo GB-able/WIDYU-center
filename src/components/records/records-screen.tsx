@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { MonthlySheets } from "@/components/records/monthly-sheets";
+import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { HandoverList, type HandoverActions } from "@/components/records/handover-list";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { WeekPicker } from "@/components/records/week-picker";
 import { Tag } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
 import { isUnread, type Handover } from "@/lib/handover";
-import { FIELD_KEYS, FIELDS, isBad, startWeek, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
 
 type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
 type View = "all" | "missing" | "bad";
-const MANAGERS = [...new Set(elders.map((x) => x.manager))];
 
 /** 그 주에 기록이 있어야 하는 분(이용 시작 뒤)과 그중 안 쓴 분 수 */
 const weekCount = (records: Props["records"], week: number) => {
@@ -25,35 +25,44 @@ const weekCount = (records: Props["records"], week: number) => {
  * 상태변화기록: 주 넘기기 + 그 주 작성 요약 한 줄 + 표 한 판. 안 쓴 줄은 옅은 빨강으로 맨 위(평가 대비, 8절 44). 작성은 오른쪽 페이지.
  */
 export function RecordsScreen({ records, onSave, handovers, ...handoverActions }: Props & { handovers: Handover[] } & HandoverActions) {
-  const [tab, setTab] = useState<"state" | "handover">("state");
+  const [tab, setTab] = useState<"state" | "handover" | "month">("state");
   const { missing } = weekCount(records, 0);
   const unread = handovers.filter(isUnread).length;
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div role="tablist" aria-label="센터 기록" className="flex shrink-0 gap-1 pt-5 pb-4">
-        <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing ? `미작성 ${missing}` : null} />
-        <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count={unread ? `안 읽음 ${unread}` : null} />
+      <div role="tablist" aria-label="센터 기록" className="mt-3 mr-4 mb-4 flex shrink-0 gap-7 border-b border-line-strong">
+        <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing} countLabel="미작성" caution />
+        <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count={unread} countLabel="안 읽음" />
+        <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월별 기록지" />
       </div>
       {tab === "state" ? (
         <StateRecords records={records} onSave={onSave} />
-      ) : (
+      ) : tab === "handover" ? (
         <HandoverList list={handovers} {...handoverActions} />
+      ) : (
+        <MonthlySheets records={records} />
       )}
     </main>
   );
 }
 
-function TabButton({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count: string | null }) {
+/** 밑줄 탭 (12/7 시안 A): 화면 폭 전체에 옅은 선, 고른 탭만 굵게 + 아래 검은 2px 줄. 개수는 작은 배지(미작성은 빨강). */
+function TabButton({ on, onClick, label, count = 0, countLabel, caution }: { on: boolean; onClick: () => void; label: string; count?: number; countLabel?: string; caution?: boolean }) {
   return (
     <button
       type="button"
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-surface/60 hover:text-ink"}`}
+      className={`-mb-px flex items-center gap-1.5 px-0.5 py-3 text-[16px] transition-colors ${on ? "font-bold text-ink shadow-[inset_0_-2px_0_var(--color-ink)]" : "text-ink-3 hover:text-ink"}`}
     >
       {label}
-      {count ? <span className={`text-[13px] font-normal ${on ? "text-on-plate-2" : "text-ink-3"}`}>{count}</span> : null}
+      {count ? (
+        <span className={`rounded-full px-[7px] text-[13px] leading-5 font-semibold tabular-nums ${caution ? "bg-caution-tint text-caution" : "bg-line text-ink-2"}`}>
+          <span className="sr-only">{countLabel} </span>
+          {count}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -89,28 +98,8 @@ function StateRecords({ records, onSave }: Props) {
       {/* 도구 줄 (12/7 시안 T1): 주 고르기 · 이름 검색 · 담당자 · 보기 거르기 … 작성 수 */}
       <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
         <WeekPicker week={week} onWeek={setWeek} missingOf={(w) => weekCount(records, w).missing} />
-        <label className="flex h-10 w-[200px] items-center gap-2 rounded-control bg-surface px-3 focus-within:outline-2 focus-within:outline-ink">
-          <Search size={16} className="shrink-0 text-ink-3" />
-          <span className="sr-only">어르신 이름 검색</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="어르신 이름"
-            className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3"
-          />
-        </label>
-        {/* ponytail: 담당자 고르기는 센터장 화면에만. 역할 바꾸기가 생기면 담당자에게는 숨긴다(담당자는 맡은 분만 본다). */}
-        <label className="relative flex h-10 items-center rounded-control bg-surface text-[14px] text-ink-2 focus-within:outline-2 focus-within:outline-ink">
-          <span className="sr-only">담당자</span>
-          <select value={manager} onChange={(e) => setManager(e.target.value)} className="h-full appearance-none bg-transparent pr-8 pl-3 outline-none">
-            <option value="">담당자 전체</option>
-            {MANAGERS.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-          <ChevronDown size={14} className="pointer-events-none absolute right-3 text-ink-3" />
-        </label>
+        <NameSearch value={query} onChange={setQuery} />
+        <ManagerSelect value={manager} onChange={setManager} />
         <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-line p-[3px]">
           {(
             [
@@ -217,7 +206,7 @@ function Row({ elder: x, rec, missWord, picked, onWrite }: { elder: Elder; rec: 
         {rec?.note}
         {rec?.edited ? <span className={`ml-1 text-[12px] ${dim}`}>(수정)</span> : null}
       </td>
-      <td className={`${cell} ${sub}`}>{rec ? rec.date : <Tag tone={picked ? "picked" : "caution"}>{missWord}</Tag>}</td>
+      <td className={`${cell} ${sub}`}>{rec ? recDate(rec) : <Tag tone={picked ? "picked" : "caution"}>{missWord}</Tag>}</td>
       <td className={`${cell} ${sub}`}>{rec?.by}</td>
       <td className={cell}>
         {rec ? (

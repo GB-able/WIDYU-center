@@ -131,7 +131,7 @@ export const heartAt = (bpm: number, since: string, t: number) => {
 /** 주의로 판별된 심박인지: 평소 범위를 넘으면 주의 */
 export const isHit = (bpm: number) => bpm > USUAL_BPM[1];
 
-export const CENTER = { name: "햇살마루 센터", x: 410, y: 420 };
+export const CENTER = { name: "햇살마루 센터", full: "햇살마루 주·야간보호센터", x: 410, y: 420 };
 
 const e = (x: Omit<Elder, "phone" | "family">): Elder => ({ ...x, phone: "", family: { name: "", relation: "", phone: "" } });
 

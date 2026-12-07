@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { ME, NOW, type Elder } from "@/lib/dummy";
-import { FIELD_KEYS, FIELDS, dayLabel, isBad, recentSummary, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, isBad, recDate, recentSummary, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
 
 /** 최근 3개월 = 13주 (이번 주 포함) */
 const SPAN = 13;
@@ -26,8 +26,8 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
 
   const save = () => {
     if (!draft || !ready) return;
-    const today = dayLabel(new Date(2026, 10, 19));
-    onSave(old ? { ...old, ...draft, edited: `${MY_NAME} · ${today} ${NOW}` } : { ...draft, date: today, by: MY_NAME });
+    const today = { ...draft, day: 3 }; // 오늘 = 이번 주 목요일
+    onSave(old ? { ...old, ...draft, edited: `${MY_NAME} · ${recDate({ ...today, week: 0 })} ${NOW}` } : { ...today, by: MY_NAME });
   };
 
   const past = list.filter((r) => r.week !== week);
@@ -38,7 +38,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
         <p className="text-[15px] font-semibold">{week === 0 ? "이번 주" : "지난"} 기록 · {weekRange(week)}</p>
         <p className="text-[13px] text-ink-3">
           작성 {old ? old.by : MY_NAME}
-          {old ? ` · ${old.date} 씀` : ""}
+          {old ? ` · ${recDate(old)} 씀` : ""}
           {old?.edited ? ` · ${old.edited} 수정` : ""}
         </p>
 
@@ -88,7 +88,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
             {past.slice(0, 3).map((r) => (
               <li key={r.week}>
                 <a href={`#record-${x.id}`} className="-mx-2 block rounded-control px-2 py-1.5 text-[13px] hover:bg-surface">
-                  <span className="font-semibold tabular-nums">{r.date}</span> <span className="text-ink-3">{r.by}</span>{" "}
+                  <span className="font-semibold tabular-nums">{recDate(r)}</span> <span className="text-ink-3">{r.by}</span>{" "}
                   {FIELD_KEYS.map((f, i) => (
                     <span key={f} className={r[f] === FIELDS[f].bad ? "font-semibold text-caution" : "text-ink-2"}>
                       {i ? " · " : ""}
