@@ -111,7 +111,6 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
         </div>
         <NameSearch value={query} onChange={setQuery} />
         <ManagerSelect value={manager} onChange={setManager} />
-        <p className="ml-3 text-[13px] text-ink-3">지난날을 눌러 고치고, 앞날을 눌러 결석 예정을 넣어요</p>
         <button
           type="button"
           onClick={() => setToast("엑셀로 내보냈어요 (시연 · 파일은 만들지 않아요)")}
@@ -260,7 +259,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <p className="text-[15px] font-semibold">{dateLabel(month, d)}</p>
-        <p className="text-[13px] text-ink-3">{rec?.fix ? fixSentence(rec.fix) : "저장하면 누가 언제 고쳤는지 남아요"}</p>
+        {rec?.fix ? <p className="text-[13px] text-ink-3">{fixSentence(rec.fix)}</p> : null}
         <div role="radiogroup" aria-label="출결" className="mt-4 flex gap-1.5">
           {(
             [
@@ -319,7 +318,6 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
           </p>
         ) : (
           <>
-            <p className="text-[13px] text-ink-3">넣으면 그날 송영 노선에서 빠져요</p>
             <div role="radiogroup" aria-label="결석 사유" className="mt-4 flex flex-wrap gap-1.5">
               {ABSENT_WHY.map((o) => (
                 <button key={o} type="button" role="radio" aria-checked={why === o} onClick={() => setWhy(o)} className={RADIO(why === o)}>

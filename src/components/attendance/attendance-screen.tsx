@@ -372,7 +372,6 @@ function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () =
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <p className="text-[15px] font-semibold">오늘 결석 처리 · {TODAY}</p>
-        <p className="text-[13px] text-ink-3">저장하면 오늘 아침 · 저녁 송영 노선에서 빠져요</p>
         <div role="radiogroup" aria-label="결석 사유" className="mt-4 flex flex-wrap gap-1.5">
           {ABSENT_WHY.map((o) => {
             const on = why === o;
