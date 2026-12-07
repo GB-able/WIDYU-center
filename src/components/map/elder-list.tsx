@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, PanelLeftClose } from "lucide-react";
 import { FilterButton, REASON, Scroller, Tag } from "@/components/ui";
-import { LONG_CONTACT_MIN, NOW, PLACE, TODAY, contactMinutes, lasting, needsContact, sinceText, statusLabel, type Elder } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, lasting, needsContact, sinceText, statusLabel, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
 const PLACE_FILTERS = [
@@ -164,18 +164,17 @@ function Rows({ elders, selectedId, onSelect }: { elders: Elder[]; selectedId: s
 
 /**
  * 어르신 한 줄. 확인할 일이 있는 분도 나머지 분도 같은 틀:
- *   이유(굵게) 언제부터 · 연락 N분째       예) 「심박 주의 13:57부터 15분째」 · 「미착용 1일 2시간째」
- *   이름 나이 (태그: 이유 아이콘 + 지금 상황 · 미착용 · 연결 끊김)        BPM
+ *   이유(굵게) 언제부터 · 연락 N분째       예) 「심박 주의 13:20부터 52분째」 · 「미착용 1일 2시간째」
+ *   이름 나이 (태그: 이유 아이콘 + 지금 상황 · 미착용 · 위치 모름)        BPM
  * 이유 색: 심박 주의는 빨강, 미착용은 파랑(미착용 색), 위치 확인 안 됨은 검정. 「24시간 이상」은 「1일 2시간째」가 말해 준다.
  *   있는 곳 · 머문 시간
- * 빨강은 심박 주의(맨 윗줄 · BPM)와 15분 넘은 연락만. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
+ * 빨강은 심박 주의(맨 윗줄 · BPM)만. 확인 필요는 옅은 빨강 면, 고른 줄은 검은 면.
  */
 function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: boolean; onSelect: (id: string) => void }) {
   const it = needsContact(x) ? x.item : undefined;
   const wait = it?.status === "확인 필요";
   const open = !!it && it.status !== "무사하심";
   const caution = open && it.kind === "heart";
-  const long = !!it && contactMinutes(it) > LONG_CONTACT_MIN;
   const red = selected ? "text-caution-on-dark" : "text-caution";
   const look = selected
     ? "bg-plate text-on-plate"
@@ -183,8 +182,13 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
       ? "bg-caution-tint hover:bg-caution-tint-hover"
       : "bg-surface hover:bg-surface/70";
   const sub = selected ? "text-on-plate-2" : "text-ink-3";
+  // 지도 · 센터 묶음에서 골라도 목록에서 그 줄이 보이게 스크롤(이미 보이면 그대로)
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [selected]);
   return (
-    <li>
+    <li ref={ref}>
       <button
         type="button"
         onClick={() => onSelect(x.id)}
@@ -197,7 +201,6 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
             <span className={`truncate text-[12px] ${sub}`}>
               {it.kind === "heart" ? `${sinceText(it)}부터 ` : ""}
               {lasting(it.since, it.day)}
-              {long ? <span className={`font-semibold ${red}`}> · 연락 {lasting(it.changed!.at)}</span> : null}
             </span>
           </span>
         ) : null}
@@ -210,9 +213,9 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
               {statusLabel(it.status, it.kind)}
             </Tag>
           ) : null}
-          {/* 이유가 이미 말하는 미착용 · 연결 끊김 태그는 겹쳐 쓰지 않는다 */}
+          {/* 이유가 이미 말하는 미착용 · 위치 모름 태그는 겹쳐 쓰지 않는다 */}
           {x.heart === "off" && it?.kind !== "off" ? <Tag tone="off" className="self-center">미착용</Tag> : null}
-          {x.heart === "lost" && it?.kind !== "lost" ? <Tag className="self-center">연결 끊김</Tag> : null}
+          {x.place === "last" && it?.kind !== "lost" ? <Tag className="self-center">위치 모름</Tag> : null}
         </span>
         <span className={`row-span-2 flex items-baseline gap-1 tabular-nums ${selected ? "" : "text-ink-2"}`}>
           <span className={caution ? `text-[20px] font-bold ${red}` : "text-[14px] font-semibold"}>
@@ -221,7 +224,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           <span className={`text-[12px] ${sub}`}>BPM</span>
         </span>
         <span className={`truncate text-[13px] ${sub}`}>
-          {x.heart === "lost" ? `위치 없음 · 마지막 ${x.locRx}` : `${PLACE[x.place]} · ${x.placeNote}`}
+          {x.place === "last" ? `위치 없음 · 마지막 ${x.locRx}` : `${PLACE[x.place]} · ${x.placeNote}`}
         </span>
       </button>
     </li>

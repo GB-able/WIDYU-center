@@ -1,6 +1,11 @@
 // 디자인 단계 더미 데이터. 기준 시각 11월 19일(목) 14:12 (docs/structure.md 15절)
 
-export type HeartState = "caution" | "lost" | "off" | "normal";
+/**
+ * 심박 상태. 심박은 워치에서 오고 위치는 휴대폰에서 온다(12/7 사용자 설명).
+ * 워치를 벗으면 심박이 끊기므로 심박을 못 받는 것은 미착용(off) 하나로 본다. 「연결 끊김」 같은 심박 상태는 따로 없다.
+ * 위치를 못 받는 것(휴대폰 꺼짐)은 place "last"로 따로 두고, 그때도 워치를 차고 있으면 심박은 들어온다(8절 18).
+ */
+export type HeartState = "caution" | "off" | "normal";
 /** 확인할 일의 지금 상황. 센터 직원이 직접 바꾼다. */
 export const STATUSES = ["확인 필요", "본인에게 연락 중", "가족에게 연락 중", "무사하심"] as const;
 export const STATUS_MEANS: Record<string, string> = {
@@ -51,7 +56,7 @@ export type Elder = {
     kind: Exclude<Kind, "eval">;
     status: Status;
     changed?: { at: string; by: string; ms?: number }; // 마지막으로 상황을 바꾼 시각·사람 (ms: 화면에서 바꾼 실제 시각)
-    since: string; // 그 일이 시작된 시각 (벗어 두심 · 연결 끊김은 벗은 · 끊긴 시각)
+    since: string; // 그 일이 시작된 시각 (벗어 두심은 벗은 시각, 위치 확인 안 됨은 마지막 위치 시각)
     day?: string; // since가 오늘이 아니면 「어제」 · 「그저께」
     say: string; // 무슨 일인지 한 문장
     sub: string; // 얼마나 됐는지 · 어디서
@@ -61,7 +66,7 @@ export type Elder = {
   };
   phone: string; // 본인 (워치 번호)
   family: { name: string; relation: string; phone: string }; // 가족 대표
-  pos?: { x: number; y: number }; // 지도에 따로 그리는 분만 (센터·차량·연결 끊김 제외)
+  pos?: { x: number; y: number }; // 지도에 따로 그리는 분만 (센터·차량·위치 모름 제외)
 };
 
 export const NOW = "14:12";
@@ -78,23 +83,68 @@ const DONE: Record<string, Elder["item"]> = {
 export const evalTodo = { status: "확인 필요" as Status, missing: ["한말분", "강복례", "조순자"], since: "11월 17일(월)" };
 export const TODAY = "11월 19일 (목)";
 
-// ponytail: 지난 기록은 모두 같은 고정 예시 (기능정의서 8절 30). 어디서 올지 정해지면 어르신별로 받는다.
-/** 심박 기록 페이지의 지난 「평소와 다른 심박」 두 건 */
-export const HEART_PAST = [
-  { day: "11월 12일 (목)", at: "10:24", bpm: 109, lasted: "8분" },
-  { day: "11월 3일 (화)", at: "15:40", bpm: 114, lasted: "12분" },
-];
+/** 평소 심박 범위 (가짜). 그래프의 띠 */
+export const USUAL_BPM = [60, 90] as const;
+
+/** 기준 시각에서 몇 분 앞의 HH:MM */
+export const minutesAgo = (m: number) => {
+  const t = minutesBetween("00:00", NOW) - m;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
+
+// ponytail: 실시간 심박은 지어낸 흔들림. 실제로는 워치에서 초마다 받는다.
+/** 기준 시각에서 s초 뒤의 실시간 심박. 같은 초면 어느 화면에서나 같은 값이다. */
+export const liveBpm = (base: number, s: number) => (s ? base + Math.round(2.5 * Math.sin(s / 1.9) + 1.5 * Math.sin(s / 0.7)) : base);
+
+/** since부터 sec초 지난 때의 시계 「HH:MM:SS」 */
+export const clockAt = (since: string, sec: number) => {
+  const t = minutesBetween("00:00", since) * 60 + sec;
+  return [t / 3600, (t / 60) % 60, t % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":");
+};
+/** 이어진 시간 「00:52:18」 */
+export const elapsed = (sec: number) => [sec / 3600, (sec / 60) % 60, sec % 60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":");
+
+// ponytail: 사건 심박은 지어낸 값(기능정의서 8절 30). 실제로는 워치에서 받고(5초 간격), 판별은 위듀 서버가 한다.
+/** 심박을 받는 간격(초). 이 간격마다 새 심박이 오고 하나하나 정상 · 주의로 판별된다(12/4 사용자 결정: 5초). */
+export const EVERY = 5;
+/** t로 정해지는 0~99 (같은 t면 늘 같은 값, 규칙 없이 흩어진다) */
+const roll = (t: number, salt: number) => {
+  let h = Math.imul((t + salt) ^ ((t + salt) >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return ((h ^ (h >>> 16)) >>> 0) % 100;
+};
+
+/**
+ * 사건(심박 주의 하나)의 t초째 심박(t는 EVERY의 배수). t는 주의가 시작된 뒤 초이고, 기준 시각을 지나면 실시간이다.
+ * 심박 하나하나가 따로 판별되고, 정상 20번에 주의 1번꼴로 드문드문 섞인다(주의 약 5%, 12/4 사용자 결정).
+ * 정상 심박은 66~89 사이에서 천천히 물결친다(그래프가 부드럽게 보이도록).
+ * 첫 심박(사건 시작)은 늘 주의 106, 기준 시각에는 bpm(목록에 보이는 값).
+ * 같은 t면 어느 화면에서나 같은 값이다(정보 창 · 심박 기록 페이지).
+ */
+export const heartAt = (bpm: number, since: string, t: number) => {
+  if (t === 0) return 106;
+  if (t === minutesBetween(since, NOW) * 60) return bpm;
+  const hit = (u: number) => u > 0 && roll(u, 3) < 5;
+  if (hit(t)) return 105 + (roll(t, 11) % 16);
+  // 정상은 천천히 오르내리는 물결, 주의 바로 앞뒤는 조금 높아져 봉우리가 둥글게 솟는다
+  const wave = 78 + 7 * Math.sin(t / 14) + 4 * Math.sin(t / 6 + 1) + (roll(t, 29) % 3) - 1;
+  return Math.min(89, Math.round(wave + (hit(t - EVERY) || hit(t + EVERY) ? 6 : 0)));
+};
+
+/** 주의로 판별된 심박인지: 평소 범위를 넘으면 주의 */
+export const isHit = (bpm: number) => bpm > USUAL_BPM[1];
+
 export const CENTER = { name: "햇살마루 센터", x: 410, y: 420 };
 
 const e = (x: Omit<Elder, "phone" | "family">): Elder => ({ ...x, phone: "", family: { name: "", relation: "", phone: "" } });
 
 export const elders: Elder[] = [
-  e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "13:57", item: { kind: "heart", status: "확인 필요", since: "13:57", say: "심박이 평소와 달라요", sub: "센터 안", family: "아무도 확인 안 함", alerts: [{ at: "13:57", text: "주의가 되어 가족 대표와 담당 박지훈이 받았어요" }, { at: "14:00", text: "3분 동안 둘 다 확인하지 않아 가족 모두 3명과 센터가 받았어요" }], log: [] } }),
+  e({ id: "e01", name: "한말분", age: 83, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 20분째", address: "가람시 햇살구 햇살로 112", bpm: 118, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "13:20", item: { kind: "heart", status: "확인 필요", since: "13:20", say: "심박이 평소와 달라요", sub: "센터 안", family: "아무도 확인 안 함", alerts: [{ at: "13:20", text: "주의가 되어 가족 대표와 담당 박지훈이 받았어요" }, { at: "13:23", text: "3분 동안 둘 다 확인하지 않아 가족 모두 3명과 센터가 받았어요" }], log: [] } }),
   e({ id: "e02", name: "김영순", age: 79, manager: "최유나", service: "주·야간보호", place: "center", placeNote: "4시간 50분째", address: "가람시 햇살구 햇살로 112", bpm: 112, lastRx: "14:11", locRx: "14:11", heart: "caution", heartSince: "14:03", item: { kind: "heart", status: "가족에게 연락 중", changed: { at: "14:06", by: "최유나" }, since: "14:03", say: "심박이 평소와 달라요", sub: "센터 안", family: "가족 대표 확인", alerts: [{ at: "14:03", text: "주의가 되어 가족 대표와 담당 최유나가 받았어요" }, { at: "14:04", text: "가족 대표가 확인해 다음 알림은 보내지 않았어요" }], log: [{ at: "14:06", by: "최유나", text: "상황을 「가족에게 연락 중」으로 바꿨어요" }, { at: "14:08", by: "최유나", text: "아드님과 통화. 20분 안에 센터로 오신다고 함" }] } }),
   e({ id: "e03", name: "박정자", age: 81, manager: "한도현", service: "주간보호", place: "out", placeNote: "새봄경로당 근처 · 24분째", address: "가람시 햇살구 새봄길 41 부근", bpm: 84, lastRx: "14:11", locRx: "14:11", heart: "normal", pos: { x: 584, y: 256 } }),
   e({ id: "e04", name: "조순자", age: 80, manager: "박지훈", service: "주간보호", place: "center", placeNote: "5시간 2분째", address: "가람시 햇살구 햇살로 112", bpm: 76, lastRx: "14:11", locRx: "14:11", heart: "normal" }),
   e({ id: "e05", name: "권태수", age: 85, manager: "한도현", service: "주·야간보호", place: "center", placeNote: "4시간째", address: "가람시 햇살구 햇살로 112", bpm: null, lastRx: "어제 11:58", locRx: "14:11", heart: "off", heartSince: "어제 11:58", item: { kind: "off", status: "본인에게 연락 중", changed: { at: "14:02", by: "한도현" }, since: "11:58", day: "어제", say: "워치를 하루 넘게 벗어 두셨어요", sub: "센터 안", family: "확인 안 함", alerts: [{ at: "11:58", text: "24시간째 미착용이라 가족 대표가 받았어요" }], log: [{ at: "14:02", by: "한도현", text: "상황을 「본인에게 연락 중」으로 바꿨어요" }, { at: "14:05", by: "한도현", text: "어제 목욕하시면서 벗어 두셨다고 하심. 댁에 두고 오셔서 따님께 챙겨 달라고 부탁함" }] } }),
-  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: null, lastRx: "어제 11:40", locRx: "어제 11:40", heart: "lost", item: { kind: "lost", status: "가족에게 연락 중", changed: { at: "12:45", by: "최유나" }, since: "11:40", day: "어제", say: "하루 넘게 위치를 확인하지 못했어요", sub: "마지막 위치 가람북로 근처", family: "가족 대표 확인", alerts: [{ at: "11:40", text: "24시간째 위치를 받지 못해 가족 대표가 받았어요" }], log: [{ at: "12:45", by: "최유나", text: "상황을 「가족에게 연락 중」으로 바꿨어요" }, { at: "12:52", by: "최유나", text: "손자분이 댁에 가 보신다고 함. 확인되면 연락 주기로" }] } }),
+  e({ id: "e06", name: "윤재길", age: 80, manager: "최유나", service: "주간보호", place: "last", placeNote: "가람북로 근처", address: "가람시 햇살구 가람북로 90 부근", bpm: 74, lastRx: "14:11", locRx: "어제 11:40", heart: "normal", item: { kind: "lost", status: "가족에게 연락 중", changed: { at: "12:45", by: "최유나" }, since: "11:40", day: "어제", say: "하루 넘게 위치를 확인하지 못했어요", sub: "마지막 위치 가람북로 근처", family: "가족 대표 확인", alerts: [{ at: "11:40", text: "24시간째 위치를 받지 못해 가족 대표가 받았어요" }], log: [{ at: "12:45", by: "최유나", text: "상황을 「가족에게 연락 중」으로 바꿨어요" }, { at: "12:52", by: "최유나", text: "손자분이 댁에 가 보신다고 함. 확인되면 연락 주기로" }] } }),
 
   e({ id: "e07", name: "강복례", age: 82, manager: "박지훈", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 68, lastRx: "14:08", locRx: "14:08", heart: "normal" }),
   e({ id: "e08", name: "문옥자", age: 77, manager: "최유나", service: "주간보호", place: "van", placeNote: "센터로 오시는 중", address: "", bpm: 73, lastRx: "14:09", locRx: "14:09", heart: "normal" }),
@@ -121,8 +171,8 @@ export const elders: Elder[] = [
       ["안병철", 78, "박지훈", "3시간 55분째", 79, "14:11"],
       ["조덕희", 85, "최유나", "5시간 6분째", 70, "14:11"],
     ] as const
-  ).map(([name, age, manager, stay, bpm, lastRx], i): Elder =>
-    e({
+  ).map(([name, age, manager, stay, bpm, lastRx], i): Elder => {
+    return e({
     id: `c${i}`,
     name,
     age,
@@ -136,8 +186,8 @@ export const elders: Elder[] = [
     locRx: lastRx,
     heart: "normal",
     item: DONE[name],
+  });
   }),
-  ),
 ];
 
 // ponytail: 연락처는 더미. 실제로는 위듀 어르신 정보(본인)와 가족 방장(가족 대표)에서 받는다.
@@ -165,7 +215,7 @@ export const PLACE: Record<Place, string> = { center: "센터", van: "2호차", 
 /** 확인할 일이 있는 분은 종류와 상관없이 목록 위로 올린다 (12/4: 확인할 일 화면을 지도로 합침) */
 export const needsContact = (x: Elder) => !!x.item;
 
-/** 무사하심이 되고 이만큼 지나면 나머지 어르신으로 내려간다 */
+/** 무사하심(종료)이 되고 이만큼 지나면 확인할 일이 사라지고 나머지 어르신으로 내려간다 */
 export const DONE_STAYS_MS = 90_000;
 
 /** HH:MM 두 개의 분 차이 */
@@ -174,13 +224,14 @@ export const minutesBetween = (from: string, to: string) => {
   return m(to) - m(from);
 };
 
-/** 「연락 중」이 이만큼 넘게 이어지면 지난 시간을 주의로 보인다 (기능정의서 8절 43) */
-export const LONG_CONTACT_MIN = 15;
-/** 연락 중인 지 몇 분째인지. 화면에서 방금 바꾼 일·어제 일은 0 */
-export const contactMinutes = (it: NonNullable<Elder["item"]>) =>
-  it.status.endsWith("연락 중") && it.changed && !it.changed.ms && !it.changed.at.includes(" ") ? minutesBetween(it.changed.at, NOW) : 0;
-
 const DAYS_AGO: Record<string, number> = { 어제: 1, 그저께: 2 };
+
+/** 「어제 11:58」 → 「2026-11-18 11:58」, 오늘이면 시각만 (TODAY = 2026년 11월 19일 기준) */
+export const withDate = (v: string) =>
+  v.replace(/^(\S+) (?=\d)/, (_, d: string) => {
+    const [m, day] = TODAY.match(/\d+/g)!.map(Number);
+    return `2026-${String(m).padStart(2, "0")}-${String(day - (DAYS_AGO[d] ?? 0)).padStart(2, "0")} `;
+  });
 
 /** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 · 「1일 2시간째」. day는 since가 며칠 전인지(「어제」) */
 export const lasting = (since: string, day?: string) => {
@@ -201,11 +252,11 @@ export const PAST_ITEMS: { day: string; at: string; kind: Kind; note: string; en
   { day: "10월 27일 (월)", at: "09:10", kind: "off", note: "26시간", end: "종료", log: [{ at: "09:30", text: "상황을 「본인에게 연락 중」으로 바꿨어요" }, { at: "09:40", text: "상황을 「종료」로 바꿨어요" }, { at: "09:41", text: "주말에 댁에 두고 오심. 월요일 송영 때 챙겨 오심" }] },
 ];
 
-export function groupElders(list: Elder[], now: number) {
-  const settled = (x: Elder) => x.item?.status === "무사하심" && (!x.item.changed?.ms || now - x.item.changed.ms > DONE_STAYS_MS);
-  const urgent = list
-    .filter((x) => needsContact(x) && !settled(x))
-    .sort((a, b) => STATUSES.indexOf(a.item!.status) - STATUSES.indexOf(b.item!.status));
-  const rest = list.filter((x) => !needsContact(x) || settled(x));
-  return { urgent, rest };
+/** 무사하심(종료)이 되고 DONE_STAYS_MS가 지난 일은 지도 화면에서 지운다(목록 · 정보 창 모두). 처리 기록은 지난 기록으로 남는다 */
+export const dropSettled = (list: Elder[], now: number) =>
+  list.map((x) => (x.item?.status === "무사하심" && (!x.item.changed?.ms || now - x.item.changed.ms > DONE_STAYS_MS) ? { ...x, item: undefined } : x));
+
+export function groupElders(list: Elder[]) {
+  const urgent = list.filter(needsContact).sort((a, b) => STATUSES.indexOf(a.item!.status) - STATUSES.indexOf(b.item!.status));
+  return { urgent, rest: list.filter((x) => !needsContact(x)) };
 }

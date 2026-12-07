@@ -1,15 +1,16 @@
 "use client";
 
-import { ChevronRight, HeartPulse, MapPin, Phone, WatchIcon, X } from "lucide-react";
+import { ChevronRight, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
+import { HeartBadge } from "@/components/heart-badge";
 import { HeartSheet, LogSheet } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
-import { Tag } from "@/components/ui";
-import { CENTER, type Elder, type Status } from "@/lib/dummy";
+import { REASON, Tag, useSeconds } from "@/components/ui";
+import { CENTER, EVERY, NOW, clockAt, isHit, heartAt, lasting, withDate, liveBpm, minutesBetween, sinceText, type Elder, type Status } from "@/lib/dummy";
 
 type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void };
 
-/** 고른 어르신: 심박 요약 + 확인할 일 지금 상황 + 위치·워치·연락처. 심박 기록 · 처리 기록은 오른쪽 페이지로 */
+/** 고른 어르신: 확인할 일(이유 + 지금 상황) + 심박 요약 + 위치·워치·연락처. 심박 기록 · 처리 기록은 오른쪽 페이지로 */
 export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const it = x.item;
   // 오른쪽 페이지는 한 번에 하나. 같은 버튼을 다시 누르면 닫힌다.
@@ -34,13 +35,11 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         </button>
       </header>
 
-      <HeartSummary elder={x} open={side === "heart"} onOpen={() => toggle("heart")} />
-
       {it ? (
         <StatusBox
           elder={x}
           onStatus={onStatus}
-          className="mx-3 mt-2"
+          className="mx-3"
           footer={
             // 심박 기록 보기와 같은 꼴. 누르면 처리 기록 창
             <button
@@ -55,8 +54,11 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
             </button>
           }
         >
+          <Why item={it} />
         </StatusBox>
       ) : null}
+
+      <HeartSummary elder={x} open={side === "heart"} onOpen={() => toggle("heart")} className={it ? "mt-2" : ""} />
 
       <dl className="flex flex-col gap-3 px-5 py-4 text-[14px]">
         <Row icon={<MapPin size={16} />} term="현위치">
@@ -65,12 +67,13 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
             <Tag>{PLACE_TAG[x.place]}</Tag>
           </span>
           {stayNote(x) ? <span className="block text-ink-2">{stayNote(x)}</span> : null}
+          {/* 받은 시각은 위치를 모를 때만(목록과 같은 말). 평소엔 늘 방금이라 뺀다(12/7) */}
+          {x.place === "last" ? <span className="block text-ink-2 tabular-nums">마지막 {x.locRx}</span> : null}
           {x.address && x.place !== "home" ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
-          <span className="block text-[13px] text-ink-3">{x.locRx}</span>
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="flex items-center gap-1.5">
-            {x.heart === "off" ? <Tag tone="off">미착용</Tag> : x.heart === "lost" ? <Tag>연결 끊김</Tag> : <Tag>착용</Tag>}
+            {x.heart === "off" ? <Tag tone="off">미착용</Tag> : <Tag>착용</Tag>}
             {x.heart === "off" ? <span className="text-[13px] text-ink-3">{x.heartSince}부터</span> : null}
           </span>
         </Row>
@@ -98,45 +101,70 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   );
 }
 
-/**
- * 심박 요약. 심박 아이콘으로 「심박 칸」임을 알리고, 제목은 상태 하나(주의 · 정상 · 미착용 · 연결 끊김).
- * 더 볼 것(심박 기록)은 주의일 때만 있어, 그때만 칸 아래에 「심박 기록 보기」 버튼이 붙는다.
- */
-const HEART_LOOK = {
-  caution: { title: "주의", box: "bg-caution-tint", tone: "text-caution", num: "text-caution" },
-  normal: { title: "정상", box: "bg-sunken", tone: "text-ink-2", num: "text-ink" },
-  off: { title: "미착용", box: "bg-off-tint", tone: "text-off", num: "text-ink-3" },
-  lost: { title: "연결 끊김", box: "bg-sunken", tone: "text-ink-2", num: "text-ink-3" },
-} as const;
+/** 「14:11」 「어제 11:58」 → 시:분:초 */
+const hms = (v: string) => v.replace(/(\d\d:\d\d)$/, "$1:00");
 
-function HeartSummary({ elder: x, open, onOpen }: { elder: Elder; open: boolean; onOpen: () => void }) {
-  const look = HEART_LOOK[x.heart];
-  const when = x.heart === "off" ? `${x.heartSince}부터` : x.heart === "lost" ? `마지막 ${x.lastRx}` : x.lastRx;
+/**
+ * 심박 칸 (12/6 확정 시안 S2). 모든 상태가 같은 틀: 상태 아이콘 · 큰 숫자 · 오른쪽 시:분:초.
+ * 심박 주의 사건 중일 때만 느낌표 둘레 물결, 아래 「심박 기록 보기」 버튼이 붙는다. 「심박 주의」라는 이유는 위 Why 칸이 말한다(12/7).
+ * 숫자 색은 지금 심박을 따른다(높으면 빨강, 아니면 검정). 아이콘은 HeartBadge 규칙(12/7 시안 X2).
+ * 벗어 두심은 숫자 자리에 「—」, 오른쪽에 벗은 날짜(2026-11-18, 작고 옅게)와 시각을 두 줄로(오늘이면 시각만, 12/7). 위치를 몰라도(휴대폰 꺼짐) 심박은 평소처럼 보인다.
+ */
+function HeartSummary({ elder: x, open, onOpen, className }: { elder: Elder; open: boolean; onOpen: () => void; className: string }) {
+  const caution = x.heart === "caution";
+  // 심박은 5초마다 새로 온다(심박 기록 페이지와 같은 시계 · 같은 값)
+  const s = useSeconds();
+  const t = s - (s % EVERY);
+  const t0 = caution && x.heartSince ? minutesBetween(x.heartSince, NOW) * 60 : 0;
+  const bpm = x.bpm === null ? null : caution && x.heartSince ? heartAt(x.bpm, x.heartSince, t0 + t) : liveBpm(x.bpm, t);
+  // 지금 심박을 잰 시각: 주의 중은 심박 기록 페이지와 같은 시각, 정상은 마지막 수신부터 흐른다
+  const at = x.heart === "off" ? hms(withDate(x.heartSince ?? x.lastRx)) : caution && x.heartSince ? clockAt(x.heartSince, t0 + t) : clockAt(x.lastRx, t);
   return (
-    <div className={`mx-3 rounded-xl px-4 py-3 ${look.box}`}>
-      <div className="flex items-center gap-3">
-        <HeartPulse size={20} strokeWidth={2.2} className={`shrink-0 ${look.tone}`} aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className={`block text-[15px] font-bold ${look.tone}`}>{look.title}</span>
-          <span className="block text-[13px] text-ink-3">{when}</span>
-        </span>
-        <span className="flex shrink-0 items-baseline gap-1">
-          <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${look.num}`}>{x.bpm ?? "—"}</span>
+    <div className={`mx-3 rounded-xl bg-sunken px-4 py-3.5 ${className}`}>
+      <div className="flex items-center gap-4">
+        <HeartBadge state={x.heart} bpm={bpm} />
+        <span className="flex items-baseline gap-1">
+          <span className={`text-[30px] leading-none font-bold tracking-[-0.03em] tabular-nums ${bpm === null ? "text-ink-3" : isHit(bpm) ? "text-caution" : "text-ink"}`}>{bpm ?? "—"}</span>
           <span className="text-[13px] text-ink-3">BPM</span>
         </span>
+        <span className="ml-auto text-right tabular-nums">
+          {/* 벗어 두심이 오늘이 아니면 위에 날짜(2026-11-18, 작고 옅게), 아래 시각 (12/7) */}
+          {at.includes(" ") ? <span className="block text-[12px] text-ink-3">{at.slice(0, at.lastIndexOf(" "))}</span> : null}
+          <span className="block text-[13px] text-ink-2">{at.slice(at.lastIndexOf(" ") + 1)}</span>
+        </span>
       </div>
-      {/* 더 볼 것(심박 기록)은 주의일 때만 */}
-      {x.heart === "caution" ? (
+      {caution ? (
         <button
           type="button"
           onClick={onOpen}
           aria-expanded={open}
-          className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-caution transition-colors hover:bg-surface"
+          className="mt-3 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface text-[13px] font-semibold text-ink transition-colors hover:bg-surface/70"
         >
           심박 기록 보기
           <ChevronRight size={15} />
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * 연락이 필요한 이유 (12/7: 자리는 시안 R1, 꼴은 R3 — 「지금 상황」과 같은 작은 제목 + 굵은 이름). 목록 맨 윗줄과 같은 이름 · 같은 이어진 시간.
+ * 이유가 둘이면(드묾) 확인할 일마다 이 상자를 하나씩 쌓고 심박 주의를 위에 둔다.
+ */
+function Why({ item: it }: { item: NonNullable<Elder["item"]> }) {
+  const { icon: Icon, label } = REASON[it.kind];
+  const tone = it.kind === "heart" ? "text-caution" : it.kind === "off" ? "text-off" : "text-ink";
+  return (
+    <div className="mb-3">
+      <p className="text-[12px] text-ink-3">연락이 필요한 이유</p>
+      <p className={`flex items-center gap-1.5 text-[15px] font-bold ${tone}`}>
+        <Icon size={16} strokeWidth={2.2} className={it.kind === "lost" ? "text-ink-3" : ""} />
+        {label}
+      </p>
+      <p className="text-[12px] text-ink-3 tabular-nums">
+        {sinceText(it)}부터 {lasting(it.since, it.day)}
+      </p>
     </div>
   );
 }
