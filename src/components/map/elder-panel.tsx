@@ -74,7 +74,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="flex items-center gap-1.5">
             {x.heart === "off" ? <Tag tone="off">미착용</Tag> : <Tag>착용</Tag>}
-            {x.heart === "off" ? <span className="text-[13px] text-ink-3">{x.heartSince}부터</span> : null}
+            {x.heart === "off" ? <span className="text-[13px] text-ink-3">{withDate(x.heartSince ?? "")}부터</span> : null}
           </span>
         </Row>
         <Row icon={<Phone size={16} />} term="연락처">
