@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { MonthlySheets } from "@/components/records/monthly-sheets";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { HandoverList, type HandoverActions } from "@/components/records/handover-list";
+import { RecordDetail } from "@/components/records/record-detail";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { WeekPicker } from "@/components/records/week-picker";
 import { Tag } from "@/components/ui";
@@ -73,6 +74,7 @@ function StateRecords({ records, onSave }: Props) {
   const [query, setQuery] = useState("");
   const [manager, setManager] = useState("");
   const [editing, setEditing] = useState<{ id: string; week: number } | null>(null);
+  const [detail, setDetail] = useState<{ id: string; pick: number | null } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -149,7 +151,7 @@ function StateRecords({ records, onSave }: Props) {
             </thead>
             <tbody>
               {rows.map(({ x, rec }) => (
-                <Row key={x.id} elder={x} rec={rec} missWord={missWord} picked={editing?.id === x.id} onWrite={() => setEditing({ id: x.id, week })} />
+                <Row key={x.id} elder={x} rec={rec} missWord={missWord} picked={(editing ?? detail)?.id === x.id} onWrite={() => setEditing({ id: x.id, week })} onOpen={() => (setEditing(null), setDetail({ id: x.id, pick: null }))} />
               ))}
             </tbody>
           </table>
@@ -157,6 +159,16 @@ function StateRecords({ records, onSave }: Props) {
         </div>
       </div>
 
+      {detail ? (
+        <RecordDetail
+          key={`${detail.id}-${detail.pick}`}
+          elder={elders.find((x) => x.id === detail.id)!}
+          list={records[detail.id]}
+          pick={detail.pick}
+          onClose={() => setDetail(null)}
+          onEdit={(w) => setEditing({ id: detail.id, week: w })}
+        />
+      ) : null}
       {editing && editingElder ? (
         <RecordSheet
           key={`${editing.id}-${editing.week}`}
@@ -164,6 +176,7 @@ function StateRecords({ records, onSave }: Props) {
           list={records[editing.id]}
           week={editing.week}
           onClose={() => setEditing(null)}
+          onDetail={detail?.id === editing.id ? undefined : (w) => (setEditing(null), setDetail({ id: editing.id, pick: w ?? null }))}
           onSave={(rec) => {
             onSave(editing.id, rec);
             setEditing(null);
@@ -186,7 +199,7 @@ function ValueTag({ field, value, picked }: { field: Field; value: string; picke
 }
 
 /** 표 한 줄. 안 쓴 줄은 옅은 빨강, 쓰고 있는 줄은 검은 판, 나머지는 흰 줄. 안 쓴 줄은 작성일 자리에 「미작성」(M1, 12/7). */
-function Row({ elder: x, rec, missWord, picked, onWrite }: { elder: Elder; rec: Rec | null; missWord: string; picked: boolean; onWrite: () => void }) {
+function Row({ elder: x, rec, missWord, picked, onWrite, onOpen }: { elder: Elder; rec: Rec | null; missWord: string; picked: boolean; onWrite: () => void; onOpen: () => void }) {
   const tone = picked ? "bg-plate text-on-plate" : rec ? "" : "bg-caution-tint";
   const dim = picked ? "text-on-plate-2" : "text-ink-3";
   const sub = picked ? "text-on-plate" : "text-ink-2";
@@ -194,7 +207,9 @@ function Row({ elder: x, rec, missWord, picked, onWrite }: { elder: Elder; rec: 
   return (
     <tr className="[&:last-child>td]:border-b-0">
       <td className={cell}>
-        <span className="text-[15px] font-semibold">{x.name}</span> <span className={`text-[13px] ${dim}`}>{x.age}세</span>
+        <button type="button" onClick={onOpen} title="지난 기록 보기" className="-mx-1.5 rounded-control px-1.5 py-1 text-left hover:underline">
+          <span className="text-[15px] font-semibold">{x.name}</span> <span className={`text-[13px] ${dim}`}>{x.age}세</span>
+        </button>
       </td>
       <td className={`${cell} ${sub}`}>{x.manager}</td>
       {FIELD_KEYS.map((f) => (
