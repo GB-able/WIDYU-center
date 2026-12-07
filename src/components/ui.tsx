@@ -48,6 +48,11 @@ const TAG_TONE = {
   caution: "bg-surface text-caution",
   off: "bg-off-tint text-off",
   picked: "bg-plate-2 text-on-plate",
+  /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
+  bad: "bg-brand-tint text-brand-ink",
+  pickedBad: "bg-plate-2 text-[#ffa45c]",
+  /** 인수인계 글의 어르신 태그 (누르면 지도로) */
+  brand: "bg-brand-tint text-brand-ink",
 } as const;
 
 /** 태그: 상황 · 착용 · 안심구역 같은 짧은 말. 캡슐 12px 600. */

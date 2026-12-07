@@ -3,15 +3,18 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppNav } from "@/components/app-nav";
 import { MapScreen } from "@/components/map/map-screen";
+import { RecordsScreen } from "@/components/records/records-screen";
 import { ro } from "@/components/status-box";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
+import { MY_NAME, isUnread, seedHandovers } from "@/lib/handover";
+import { seedRecordsByElder, type Rec } from "@/lib/records";
 
 // 주소의 #map 등으로 화면을 고른다 (structure.md 1절의 화면 주소)
 const subscribe = (fn: () => void) => {
   window.addEventListener("hashchange", fn);
   return () => window.removeEventListener("hashchange", fn);
 };
-const SCREENS: Record<string, string> = { "#map": "지도" };
+const SCREENS: Record<string, string> = { "#map": "지도", "#records": "센터 기록" };
 
 /** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
 export function App() {
@@ -41,13 +44,33 @@ export function App() {
         return { ...x, heart, item: { ...x.item, status, log, changed: { at: NOW, by: ME, ms: Date.now() } } };
       }),
     );
+  // ponytail: 상태변화기록도 화면 안에서만 바뀐다. Supabase 연결 때 상태변화기록 테이블에 저장한다.
+  const [records, setRecords] = useState(seedRecordsByElder);
+  const saveRecord = (id: string, rec: Rec) =>
+    setRecords((all) => ({ ...all, [id]: [...all[id].filter((r) => r.week !== rec.week), rec].sort((a, b) => a.week - b.week) }));
+  // ponytail: 인수인계도 화면 안에서만. Supabase 연결 때 인수인계 · 확인한 사람 테이블에 저장한다.
+  const [handovers, setHandovers] = useState(seedHandovers);
+  const handoverActions = {
+    onAdd: (text: string, elderId?: string) =>
+      setHandovers((l) => [{ id: `h${Date.now()}`, by: MY_NAME, day: "오늘" as const, at: NOW, elderId, text, okBy: [] }, ...l]),
+    onCheck: (id: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, okBy: [...h.okBy, MY_NAME] } : h))),
+    // 고치면 확인한 사람을 비운다: 다른 사람에게 다시 안 읽음 (structure.md 7-2)
+    onEdit: (id: string, text: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, text, okBy: [], editedAt: `오늘 ${NOW}` } : h))),
+    onDelete: (id: string) => setHandovers((l) => l.filter((h) => h.id !== id)),
+    onOpenElder: (elderId: string) => {
+      setMapSel(elderId);
+      location.hash = "#map";
+    },
+  };
   const waiting = elders.filter((x) => x.item?.status === "확인 필요").length;
 
   return (
     <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
-      <AppNav current={screen ?? ""} todo={waiting} />
+      <AppNav current={screen ?? ""} todo={waiting} unread={handovers.filter(isUnread).length} />
       {screen === "지도" ? (
         <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} />
+      ) : screen === "센터 기록" ? (
+        <RecordsScreen records={records} onSave={saveRecord} handovers={handovers} {...handoverActions} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}

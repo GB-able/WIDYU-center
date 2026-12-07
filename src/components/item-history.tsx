@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronRight,
   Clock,
   HeartPulse,
   Info,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import {
   HeartChart,
@@ -38,26 +40,51 @@ import {
  * 처리 기록 · 심박 기록이 같은 틀을 쓴다. ← 또는 Esc로 닫는다.
  * 지도 위 안내 배너(h-10)까지 덮도록 -top-10으로 올린다. 배너 높이를 바꾸면 같이 바꾼다.
  */
-function SidePage({
+export const PanelWide = createContext(false);
+
+/** 열린 오른쪽 페이지들 (겹쳐 열리면 Esc는 맨 위 것만 닫는다) */
+const openPages: object[] = [];
+// 크게 보기는 다른 어르신 · 다른 페이지를 눌러 새로 열려도 그대로 둔다. 작게 보기를 눌러야 작아진다.
+let lastWide = false;
+
+export function SidePage({
   title,
   sub,
   onClose,
   children,
+  top = "-top-10",
+  wideMax = "max-w-[760px]",
 }: {
   title: string;
   sub?: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** 위 끝. 기본은 지도(안내 배너까지 덮음) */
+  top?: string;
+  /** 크게 볼 때 내용 폭. 기본은 가운데 한 줄 */
+  wideMax?: string;
 }) {
+  const [wide, setWideState] = useState(lastWide);
+  const setWide = (f: (v: boolean) => boolean) => setWideState((v) => (lastWide = f(v)));
+  const close = useRef(onClose);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const me = {};
+    openPages.push(me);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && openPages.at(-1) === me && close.current();
     window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", esc);
+      openPages.splice(openPages.indexOf(me), 1);
+    };
+  }, []);
+  const Icon = wide ? Minimize2 : Maximize2;
   return (
     <aside
       aria-label={title}
-      className="absolute -top-10 bottom-0 right-0 z-30 flex w-[min(420px,calc(100%-376px))] flex-col bg-surface shadow-float transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none"
+      className={`absolute bottom-0 right-0 z-30 flex ${top} ${wide ? "left-0 border-l border-line" : "w-[min(440px,calc(100%-376px))] shadow-float"} flex-col bg-canvas transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none`}
     >
       <header className="flex items-center gap-2 border-b border-line px-3 py-3">
         <button
@@ -65,18 +92,27 @@ function SidePage({
           onClick={onClose}
           aria-label={`${title} 닫기`}
           title="닫기 (Esc)"
-          className="grid size-9 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink"
+          className="grid size-9 shrink-0 place-items-center rounded-control text-ink-2 hover:bg-surface hover:text-ink"
         >
           <ArrowLeft size={18} />
         </button>
         <div className="min-w-0">
           <h2 className="text-[17px] font-bold tracking-[-0.02em]">{title}</h2>
-          {sub ? (
-            <p className="truncate text-[13px] text-ink-3">{sub}</p>
-          ) : null}
+          {sub ? <p className="truncate text-[13px] text-ink-3">{sub}</p> : null}
         </div>
+        <button
+          type="button"
+          onClick={() => setWide((v) => !v)}
+          aria-pressed={wide}
+          className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 hover:bg-line hover:text-ink"
+        >
+          <Icon size={14} />
+          {wide ? "작게 보기" : "크게 보기"}
+        </button>
       </header>
-      {children}
+      <PanelWide.Provider value={wide}>
+        {wide ? <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${wideMax}`}>{children}</div> : children}
+      </PanelWide.Provider>
     </aside>
   );
 }
@@ -179,7 +215,7 @@ export function LogSheet({
       <SidePage title="지난 처리 기록" onClose={() => setPast("list")}>
         <section
           aria-label="무엇을 위한 처리였나요"
-          className="border-b border-line px-5 py-4"
+          className="mx-3 mt-3 rounded-xl bg-surface px-4 py-4"
         >
           <Facts
             kind={p.kind as Item["kind"]}
@@ -204,7 +240,8 @@ export function LogSheet({
   if (past === "list")
     return (
       <SidePage title="지난 처리 기록" onClose={() => setPast(null)}>
-        <ul className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-[14px] tabular-nums">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <ul className="rounded-xl bg-surface px-2 py-1 text-[14px] tabular-nums">
           {PAST_ITEMS.map((p, i) => {
             const PastIcon = REASON[p.kind as Item["kind"]].icon;
             return (
@@ -239,13 +276,14 @@ export function LogSheet({
             );
           })}
         </ul>
+        </div>
       </SidePage>
     );
   return (
     <SidePage title="처리 기록" onClose={onClose}>
       <section
         aria-label="무엇을 위한 처리인가요"
-        className="border-b border-line px-5 py-4"
+        className="mx-3 mt-3 rounded-xl bg-surface px-4 py-4"
       >
         <Facts
           kind={it.kind}
@@ -320,7 +358,7 @@ export function LogSheet({
           rows={1}
           placeholder="통화 내용이나 한 일을 적어 주세요"
           // 한 줄일 때는 버튼(h-10)과 같은 높이로 가운데, 길어지면 위로 늘어난다(최대 8줄쯤)
-          className="block max-h-40 min-h-10 min-w-0 flex-1 resize-none rounded-control bg-sunken px-3 py-2.5 text-[14px] leading-5 field-sizing-content placeholder:text-ink-3 focus:bg-surface focus:outline-2 focus:outline-ink"
+          className="block max-h-40 min-h-10 min-w-0 flex-1 resize-none rounded-control bg-surface px-3 py-2.5 text-[14px] leading-5 field-sizing-content placeholder:text-ink-3 focus:outline-2 focus:outline-ink"
         />
         <button
           type="submit"
@@ -377,8 +415,11 @@ export function HeartSheet({
     chart.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
   return (
-    <SidePage title="심박 기록" sub={`${x.name} · 실시간`} onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
+    <SidePage title="심박 기록" sub={`${x.name} · 실시간`} onClose={onClose} wideMax="max-w-[1240px]">
+      <div className="@container min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
+        {/* 크게 볼 때: 왼쪽 지금 심박 · 그래프(그래프 글자가 커지지 않게 폭 고정), 오른쪽 주의 심박 이력 두 줄 */}
+        <div className="@4xl:grid @4xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)] @4xl:items-start @4xl:gap-10">
+        <div className="rounded-xl bg-surface p-4">
         {/* 지금 심박 | 최초 심박 주의 정보, 아래에 이번 사건의 범위 막대 (12/4 시안 확정) */}
         <section
           aria-label="지금 심박"
@@ -456,14 +497,16 @@ export function HeartSheet({
           label={`심박 그래프. 이번 사건 ${since}부터, 평소 범위 60~90, 지금 ${now} BPM. 좌우 버튼이나 끌기, 가로 스크롤로 앞쪽을 볼 수 있어요`}
         />
 
-        <div className="mt-6 mb-2 flex items-baseline justify-between">
+        </div>
+        <div>
+        <div className="mt-6 mb-2 flex items-baseline justify-between @4xl:mt-0">
           <h3 className="text-[16px] font-bold">주의 심박 이력</h3>
           <span className="text-[12px] text-ink-3 tabular-nums">
             총 주의 <b className="font-semibold text-ink-2">{hits.length}회</b>
           </span>
         </div>
         {/* 주의로 잡힌 심박 하나가 타일 하나: 배지 · BPM · 시각 / 그때 위치 · 주소 */}
-        <ol className="flex flex-col gap-1.5 text-[14px] tabular-nums">
+        <ol className="flex flex-col gap-1.5 text-[14px] tabular-nums @4xl:grid @4xl:grid-cols-2">
           {hits.slice(0, more).map((h) => {
             const sub = mark === h.t ? "text-on-plate-2" : "text-ink-3";
             return (
@@ -473,7 +516,7 @@ export function HeartSheet({
                   onClick={() => focus(h.t)}
                   aria-pressed={mark === h.t}
                   title="그래프에서 보기"
-                  className={`block w-full rounded-xl px-3.5 py-3 text-left transition-colors ${mark === h.t ? "bg-plate text-on-plate" : "bg-sunken hover:bg-line"}`}
+                  className={`block w-full rounded-xl px-3.5 py-3 text-left transition-colors ${mark === h.t ? "bg-plate text-on-plate" : "bg-surface hover:bg-line"}`}
                 >
                   {/* 12/7 시안 E5: 빨강은 느낌표 배지만(움직임 없음), 숫자 · 글자는 먹색. 숫자 · 시각 한 줄 / 위치 한 줄(길면 두 줄까지) */}
                   <span className="flex items-center gap-3">
@@ -503,7 +546,7 @@ export function HeartSheet({
           <button
             type="button"
             onClick={() => setMore((m) => m + 20)}
-            className="mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-semibold text-ink-2 hover:bg-sunken hover:text-ink"
+            className="mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-semibold text-ink-2 hover:bg-surface hover:text-ink"
           >
             이전 이력 더 보기{" "}
             <span className="ml-1 font-normal text-ink-3 tabular-nums">
@@ -516,6 +559,8 @@ export function HeartSheet({
           <Info size={14} className="mt-0.5 shrink-0" />
           진단이 아니에요. 그분의 평소 심박과 다른 흐름을 알려 드려요.
         </p>
+        </div>
+        </div>
       </div>
     </SidePage>
   );
@@ -548,7 +593,7 @@ function Timeline({ notes }: { notes: Note[] }) {
                 {n.by ? ` · ${n.by}` : ""}
               </span>
               <span
-                className={`block ${n.by && !n.text.startsWith("상황을") ? "mt-1 rounded-control bg-sunken px-3 py-2 text-ink" : "text-ink-2"}`}
+                className={`block ${n.by && !n.text.startsWith("상황을") ? "mt-1 rounded-control bg-surface px-3 py-2 text-ink" : "text-ink-2"}`}
               >
                 {n.text}
               </span>
