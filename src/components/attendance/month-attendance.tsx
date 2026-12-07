@@ -251,7 +251,7 @@ function changeText(rec: DayRec | undefined, kind: "in" | "absent" | "none", inn
 
 const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(mo, d)]})`;
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
-const SAVE = "h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
+const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 출결 고치기 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
 function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
@@ -322,7 +322,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
           </>
         ) : null}
       </div>
-      <footer className="px-5 py-4">
+      <footer className="flex justify-end px-5 py-4">
         <button type="button" disabled={!!bad} onClick={save} className={SAVE}>
           {bad ?? "저장"}
         </button>
@@ -355,7 +355,7 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
           </>
         )}
       </div>
-      <footer className="px-5 py-4">
+      <footer className="flex justify-end px-5 py-4">
         {has ? (
           <button type="button" onClick={() => onSet(undefined, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 뺐어요. 송영 노선에 다시 넣었어요`)} className={SAVE}>
             결석 예정 빼기

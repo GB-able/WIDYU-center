@@ -400,12 +400,12 @@ function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () =
           />
         </label>
       </div>
-      <footer className="px-5 py-4">
+      <footer className="flex justify-end px-5 py-4">
         <button
           type="button"
           disabled={!why}
           onClick={() => onSave(why, memo.trim() || undefined)}
-          className="h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3"
+          className="h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3"
         >
           {why ? "결석으로 저장" : "사유를 골라 주세요"}
         </button>
