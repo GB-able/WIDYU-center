@@ -38,16 +38,19 @@ import {
  * 처리 기록 · 심박 기록이 같은 틀을 쓴다. ← 또는 Esc로 닫는다.
  * 지도 위 안내 배너(h-10)까지 덮도록 -top-10으로 올린다. 배너 높이를 바꾸면 같이 바꾼다.
  */
-function SidePage({
+export function SidePage({
   title,
   sub,
   onClose,
   children,
+  place = "-top-10 w-[min(420px,calc(100%-376px))]",
 }: {
   title: string;
   sub?: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** 위치 · 너비. 기본은 지도(안내 배너까지 덮음) */
+  place?: string;
 }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -57,7 +60,7 @@ function SidePage({
   return (
     <aside
       aria-label={title}
-      className="absolute -top-10 bottom-0 right-0 z-30 flex w-[min(420px,calc(100%-376px))] flex-col bg-surface shadow-float transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none"
+      className={`absolute bottom-0 right-0 z-30 flex ${place} flex-col bg-surface shadow-float transition-transform duration-250 ease-out starting:translate-x-full motion-reduce:transition-none`}
     >
       <header className="flex items-center gap-2 border-b border-line px-3 py-3">
         <button
