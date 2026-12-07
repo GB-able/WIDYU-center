@@ -37,6 +37,8 @@ const pathPoints = (d: string) => {
   return out;
 };
 
+const PANEL_SHIFT = 180;
+
 let sdk: Promise<void> | null = null;
 const loadSdk = () =>
   (sdk ??= new Promise<void>((resolve, reject) => {
@@ -72,6 +74,7 @@ export function KakaoMap({ center, radius, routes, pins, onFail, tools }: Props)
         if (dead || !box.current) return;
         const k = window.kakao.maps;
         const m = new k.Map(box.current, { center: toLatLng(center), level: 4 });
+        m.panBy(-PANEL_SHIFT, 0); // 왼쪽 정보 창을 뺀 면의 가운데에 센터가 오게
         new k.Circle({
           map: m,
           center: toLatLng(center),
@@ -99,7 +102,7 @@ export function KakaoMap({ center, radius, routes, pins, onFail, tools }: Props)
     const k = window.kakao.maps;
     const b = new k.LatLngBounds();
     [center, ...pins.map((x) => x.p)].forEach((p) => b.extend(toLatLng(p)));
-    map.setBounds(b, 80, 80, 80, 80);
+    map.setBounds(b, 80, 80, 80, 80 + PANEL_SHIFT * 2); // 왼쪽은 정보 창만큼 더 띄운다
   };
 
   return (
