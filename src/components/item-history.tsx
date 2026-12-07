@@ -53,7 +53,7 @@ export function SidePage({
   onClose,
   children,
   top = "-top-10",
-  wideMax = "max-w-[760px]",
+  wideMax,
 }: {
   title: string;
   sub?: string;
@@ -61,10 +61,10 @@ export function SidePage({
   children: React.ReactNode;
   /** 위 끝. 기본은 지도(안내 배너까지 덮음) */
   top?: string;
-  /** 크게 볼 때 내용 폭. 왼쪽에 붙인다(12/7 인수인계처럼 화면 전체 왼쪽 정렬로 통일) */
+  /** 크게 볼 때 내용 폭(왼쪽 정렬). 크게 보면 짜임이 바뀌는 페이지(심박 기록 · 센터 기록)만 준다. 없으면 크게 보기 버튼도 없다 */
   wideMax?: string;
 }) {
-  const [wide, setWideState] = useState(lastWide);
+  const [wide, setWideState] = useState(!!wideMax && lastWide);
   const setWide = (f: (v: boolean) => boolean) => setWideState((v) => (lastWide = f(v)));
   const close = useRef(onClose);
   useEffect(() => {
@@ -100,15 +100,17 @@ export function SidePage({
           <h2 className="text-[17px] font-bold tracking-[-0.02em]">{title}</h2>
           {sub ? <p className="truncate text-[13px] text-ink-3">{sub}</p> : null}
         </div>
-        <button
-          type="button"
-          onClick={() => setWide((v) => !v)}
-          aria-pressed={wide}
-          className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 hover:bg-line hover:text-ink"
-        >
-          <Icon size={14} />
-          {wide ? "작게 보기" : "크게 보기"}
-        </button>
+        {wideMax ? (
+          <button
+            type="button"
+            onClick={() => setWide((v) => !v)}
+            aria-pressed={wide}
+            className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-surface px-2.5 text-[13px] font-medium text-ink-2 hover:bg-line hover:text-ink"
+          >
+            <Icon size={14} />
+            {wide ? "작게 보기" : "크게 보기"}
+          </button>
+        ) : null}
       </header>
       <PanelWide.Provider value={wide}>
         {wide ? <div className={`flex min-h-0 w-full flex-1 flex-col ${wideMax}`}>{children}</div> : children}
@@ -581,12 +583,12 @@ export function Timeline({ notes }: { notes: Note[] }) {
           >
             {!last ? (
               <span
-                className="absolute top-[18px] bottom-0 left-[7px] w-px bg-line"
+                className="absolute top-5 -bottom-[5px] left-[7px] w-px bg-line"
                 aria-hidden
               />
             ) : null}
             <span
-              className="mt-[5px] size-[15px] rounded-full border-2 border-ink-3 bg-surface"
+              className="relative mt-[5px] size-[15px] rounded-full border-2 border-ink-3 bg-surface"
               aria-hidden
             />
             <span>

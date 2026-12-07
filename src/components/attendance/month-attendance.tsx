@@ -253,13 +253,49 @@ const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(m
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
+/** 결석 사유: 목록에서 고르고, 기타면 직접 적는다. 적은 글이 그대로 사유로 남는다 */
+function useWhy(init = "") {
+  const preset = (ABSENT_WHY as readonly string[]).includes(init);
+  const [pick, setPick] = useState(init && !preset ? "기타" : init);
+  const [etc, setEtc] = useState(preset ? "" : init);
+  const why = pick === "기타" ? etc.trim() : pick;
+  const bad = !pick ? "사유를 골라 주세요" : !why ? "사유를 적어 주세요" : null;
+  return { pick, setPick, etc, setEtc, why, bad };
+}
+
+function WhyPick({ w }: { w: ReturnType<typeof useWhy> }) {
+  return (
+    <>
+      <div role="radiogroup" aria-label="결석 사유" className="mt-4 flex flex-wrap gap-1.5">
+        {ABSENT_WHY.map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={w.pick === o} onClick={() => w.setPick(o)} className={RADIO(w.pick === o)}>
+            {o}
+          </button>
+        ))}
+      </div>
+      {w.pick === "기타" ? (
+        <input
+          autoFocus
+          value={w.etc}
+          onChange={(e) => w.setEtc(e.target.value)}
+          maxLength={40}
+          aria-label="기타 사유"
+          placeholder="예) 자녀 집 방문"
+          className="mt-3 block h-10 w-full rounded-control bg-surface px-3 text-[14px] outline-none placeholder:text-ink-3 focus:outline-2 focus:outline-ink"
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** 출결 고치기 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
 function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
   const [kind, setKind] = useState<"in" | "absent" | "none">(rec?.inn != null ? "in" : rec?.why ? "absent" : "none");
   const [inn, setInn] = useState(rec?.inn != null ? hm(rec.inn) : "09:00");
   const [out, setOut] = useState(rec?.out != null ? hm(rec.out) : "17:30");
-  const [why, setWhy] = useState(rec?.why ?? "");
-  const bad = kind === "in" && (!inn || !out || toMin(out) <= toMin(inn)) ? "퇴실이 입실보다 늦어야 해요" : kind === "absent" && !why ? "사유를 골라 주세요" : null;
+  const w = useWhy(rec?.why);
+  const why = w.why;
+  const bad = kind === "in" && (!inn || !out || toMin(out) <= toMin(inn)) ? "퇴실이 입실보다 늦어야 해요" : kind === "absent" ? w.bad : null;
   const save = () => {
     if (bad) return;
     const msg = `${x.name} 님 ${month.m + 1}/${d} 출결을 고쳤어요`;
@@ -295,13 +331,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
             </label>
           </div>
         ) : kind === "absent" ? (
-          <div role="radiogroup" aria-label="결석 사유" className="mt-4 flex flex-wrap gap-1.5">
-            {ABSENT_WHY.map((o) => (
-              <button key={o} type="button" role="radio" aria-checked={why === o} onClick={() => setWhy(o)} className={RADIO(why === o)}>
-                {o}
-              </button>
-            ))}
-          </div>
+          <WhyPick w={w} />
         ) : (
           <p className="mt-4 text-[14px] text-ink-2">그날 출결을 비워요</p>
         )}
@@ -333,7 +363,8 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
 
 /** 결석 예정 (앞날): 없으면 사유 골라 넣기, 있으면 사유 · 등록한 사람과 빼기. 그날 송영 노선에서 빠진다 */
 function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
-  const [why, setWhy] = useState("");
+  const w = useWhy();
+  const why = w.why;
   const has = rec?.why ? rec : null;
   return (
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
@@ -344,15 +375,7 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
             <b className="font-semibold text-ink">{has.why}</b> · {has.plan} 등록
           </p>
         ) : (
-          <>
-            <div role="radiogroup" aria-label="결석 사유" className="mt-4 flex flex-wrap gap-1.5">
-              {ABSENT_WHY.map((o) => (
-                <button key={o} type="button" role="radio" aria-checked={why === o} onClick={() => setWhy(o)} className={RADIO(why === o)}>
-                  {o}
-                </button>
-              ))}
-            </div>
-          </>
+          <WhyPick w={w} />
         )}
       </div>
       <footer className="flex justify-end px-5 py-4">
@@ -361,8 +384,8 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
             결석 예정 빼기
           </button>
         ) : (
-          <button type="button" disabled={!why} onClick={() => onSet({ why, plan: MY_NAME, log: [{ at: STAMP, by: MY_NAME, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
-            {why ? "결석 예정으로 넣기" : "사유를 골라 주세요"}
+          <button type="button" disabled={!!w.bad} onClick={() => onSet({ why, plan: MY_NAME, log: [{ at: STAMP, by: MY_NAME, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
+            {w.bad ?? "결석 예정으로 넣기"}
           </button>
         )}
       </footer>

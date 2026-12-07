@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { MonthAttendance } from "@/components/attendance/month-attendance";
+import { ProgramWeek } from "@/components/attendance/program-week";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TabButton, Tag } from "@/components/ui";
@@ -39,7 +40,7 @@ export function AttendanceScreen(props: Props) {
       ) : tab === "month" ? (
         <MonthAttendance att={props.att} onToday={() => setTab("today")} />
       ) : (
-        <p className="grid flex-1 place-items-center text-[15px] text-ink-3">프로그램 탭은 월간 출결 다음에 만들어요</p>
+        <ProgramWeek />
       )}
     </main>
   );
