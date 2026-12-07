@@ -240,7 +240,7 @@ function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
 const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(mo, d)]})`;
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
 const SAVE = "h-10 rounded-control bg-brand-strong px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
-const CLOSE = "h-10 rounded-control bg-surface px-4 text-[14px] font-medium text-ink-2 hover:text-ink";
+const CLOSE = "h-10 rounded-control px-3 text-[14px] font-medium text-ink-2 hover:bg-surface";
 
 /** 출결 고치기 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
 function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
@@ -295,7 +295,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
         )}
         {kind === "in" && !bad ? <p className="mt-3 text-[13px] text-ink-3">이용 시간 {dur(toMin(out) - toMin(inn))} · {band(toMin(out) - toMin(inn))}</p> : null}
       </div>
-      <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">
+      <footer className="flex items-center justify-end gap-2 border-t border-line p-3">
         <button type="button" onClick={onClose} className={CLOSE}>
           닫기
         </button>
@@ -332,7 +332,7 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
           </>
         )}
       </div>
-      <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">
+      <footer className="flex items-center justify-end gap-2 border-t border-line p-3">
         <button type="button" onClick={onClose} className={CLOSE}>
           닫기
         </button>

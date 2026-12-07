@@ -401,8 +401,8 @@ function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () =
           />
         </label>
       </div>
-      <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">
-        <button type="button" onClick={onClose} className="h-10 rounded-control bg-surface px-4 text-[14px] font-medium text-ink-2 hover:text-ink">
+      <footer className="flex items-center justify-end gap-2 border-t border-line p-3">
+        <button type="button" onClick={onClose} className="h-10 rounded-control px-3 text-[14px] font-medium text-ink-2 hover:bg-surface">
           닫기
         </button>
         <button
