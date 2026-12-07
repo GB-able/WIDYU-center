@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Building2, Bus, ChevronDown, HeartPulse, House, MapPin, Maximize2, Minus, Plus, ShieldCheck } from "lucide-react";
 import { CENTER, PLACE, van, type Elder } from "@/lib/dummy";
+import { KAKAO_KEY, KakaoMap, type Pin } from "@/components/map/kakao-map";
 
-// ponytail: 실제 지도(카카오/네이버)와 API 키가 정해지기 전까지 쓰는 정적 동네 그림. 정해지면 이 SVG만 지도 SDK로 바꾼다.
+// 카카오 지도 키(NEXT_PUBLIC_KAKAO_MAP_KEY)가 없거나 불러오지 못하면 쓰는 정적 동네 그림.
 // 좌표계 0~840이 동네 중심이고, 어떤 화면 크기에서도 비지 않도록 사방으로 더 그린다.
 const OX = -720;
 const OY = -300;
@@ -63,6 +64,75 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
   const sel = elders.find((x) => x.id === selectedId);
   const active = place ?? (sel?.place === "center" ? "center" : sel?.place === "van" ? "van" : sel?.pos ? sel.id : "none");
   const toggle = (k: "center" | "van") => setPlace(active === k ? "none" : k);
+  const [kakao, setKakao] = useState(!!KAKAO_KEY);
+
+  const pins = [
+    {
+      key: "center",
+      p: CENTER,
+      z: active === "center" ? 20 : 5,
+      node: (
+        <PlaceMarker
+          kind="center"
+          title={CENTER.name}
+          sub={`${inCenter.length}명`}
+          count={inCenter.length}
+          members={inCenter}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          open={active === "center"}
+          onToggle={() => toggle("center")}
+        />
+      ),
+    },
+    {
+      key: "van",
+      p: van,
+      z: active === "van" ? 20 : 5,
+      node: (
+        <PlaceMarker
+          kind="van"
+          title={van.name}
+          sub={`${inVan.length}/${van.seats}명 · ${van.eta}`}
+          count={inVan.length}
+          members={inVan}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          open={active === "van"}
+          onToggle={() => toggle("van")}
+          align="end"
+        />
+      ),
+    },
+    ...outside.map((x) => ({
+      key: x.id,
+      p: x.pos!,
+      z: active === x.id ? 10 : 1,
+      node: <PersonMarker elder={x} selected={active === x.id} onSelect={(id) => (onSelect(id), setPlace(null))} />,
+    })),
+  ] satisfies Pin[];
+
+  const tools = (act?: { zoomIn: () => void; zoomOut: () => void; fit: () => void }) => (
+    <div className="absolute right-4 bottom-4 z-10 flex items-center gap-2">
+      <div className="flex overflow-hidden rounded-control bg-surface shadow-float">
+        <ToolButton label="확대" onClick={act?.zoomIn}><Plus size={18} /></ToolButton>
+        <ToolButton label="축소" onClick={act?.zoomOut}><Minus size={18} /></ToolButton>
+        <ToolButton label="전체 보기" onClick={act?.fit}><Maximize2 size={16} /></ToolButton>
+      </div>
+      <button type="button" className="flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 shadow-float hover:text-ink">
+        <ShieldCheck size={16} />
+        안심구역
+      </button>
+    </div>
+  );
+
+  if (kakao)
+    return (
+      <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F5F5F3]">
+        <KakaoMap center={CENTER} radius={250} routes={van.road} pins={pins.map((x) => (x.key === "van" ? { ...x, p: van.ll } : x))} onFail={() => setKakao(false)} tools={tools} />
+      </div>
+    );
+
   return (
     <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F5F5F3]">
       <div
@@ -143,49 +213,14 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
 
       {/* 표시는 축소하지 않는다: 좌표만 줄여서 놓는다 */}
       <div className="absolute inset-0">
-        <PlaceMarker
-          kind="center"
-          title={CENTER.name}
-          sub={`${inCenter.length}명`}
-          count={inCenter.length}
-          members={inCenter}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          style={at(CENTER)}
-          open={active === "center"}
-          onToggle={() => toggle("center")}
-        />
-        <PlaceMarker
-          kind="van"
-          title={van.name}
-          sub={`${inVan.length}/${van.seats}명 · ${van.eta}`}
-          count={inVan.length}
-          members={inVan}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          style={at(van)}
-          open={active === "van"}
-          onToggle={() => toggle("van")}
-          align="end"
-        />
-        {outside.map((x) => (
-          <PersonMarker key={x.id} elder={x} selected={active === x.id} onSelect={(id) => (onSelect(id), setPlace(null))} />
+        {pins.map((x) => (
+          <div key={x.key} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ ...at(x.p), zIndex: x.z }}>
+            {x.node}
+          </div>
         ))}
       </div>
-      {/* 지도 도구 */}
       <p className="absolute right-5 bottom-[68px] text-[12px] text-ink-3">지도 자리 표시 · 실제 지도 연결 전</p>
-      <div className="absolute right-4 bottom-4 flex items-center gap-2">
-        <div className="flex overflow-hidden rounded-control bg-surface shadow-float">
-          <ToolButton label="확대"><Plus size={18} /></ToolButton>
-          <ToolButton label="축소"><Minus size={18} /></ToolButton>
-          <ToolButton label="전체 보기"><Maximize2 size={16} /></ToolButton>
-        </div>
-        <button type="button" className="flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 shadow-float hover:text-ink">
-          <ShieldCheck size={16} />
-          안심구역
-        </button>
-      </div>
-
+      {tools()}
     </div>
 
   );
@@ -212,8 +247,7 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
       onClick={() => onSelect(x.id)}
       aria-pressed={selected}
       aria-label={`${x.name} 어르신 · ${PLACE[x.place]}`}
-      className={`group absolute -translate-x-1/2 -translate-y-1/2 ${selected ? "z-10" : ""}`}
-      style={at(x.pos!)}
+      className="group block"
     >
       <span
         className={`relative flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
@@ -242,7 +276,6 @@ function PlaceMarker({
   members,
   selectedId,
   onSelect,
-  style,
   open: show,
   onToggle,
   align = "center",
@@ -254,7 +287,6 @@ function PlaceMarker({
   members: Elder[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  style: React.CSSProperties;
   open: boolean;
   onToggle: () => void;
   align?: "center" | "end";
@@ -265,7 +297,7 @@ function PlaceMarker({
   const pinned = members.filter((x) => caution(x) || x.id === selectedId);
   const rows = all ? [...pinned, ...members.filter((x) => !pinned.includes(x))] : pinned;
   return (
-    <div className={`absolute -translate-x-1/2 -translate-y-1/2 ${show ? "z-20" : "z-[5]"}`} style={style}>
+    <div className="relative">
       {show ? (
         <div
           className={`absolute bottom-[calc(100%+10px)] w-[212px] overflow-hidden rounded-[12px] bg-surface shadow-float ${
@@ -340,10 +372,11 @@ function MemberRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
   );
 }
 
-function ToolButton({ label, children }: { label: string; children: React.ReactNode }) {
+function ToolButton({ label, onClick, children }: { label: string; onClick?: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       aria-label={label}
       title={label}
       className="grid size-10 place-items-center text-ink-2 transition-colors hover:bg-sunken hover:text-ink"

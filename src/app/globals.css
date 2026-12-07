@@ -139,3 +139,8 @@
   .print-area .sheet { break-after: page; }
   body { background: #fff; }
 }
+
+/* 카카오 지도 바탕은 채도를 낮춰 상태 색이 묻히지 않게 한다(표시는 그대로) */
+.kakao-map img[src*="/tile/"] {
+  filter: saturate(0.6);
+}
