@@ -62,7 +62,7 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
   const now = weeks[0];
 
   const nowBox = now.rec ? (
-    <div className={`rounded-xl bg-sunken px-3.5 py-3 text-[14px] ${wide ? "w-[200px] shrink-0" : ""}`}>
+    <div className={`rounded-xl bg-surface px-3.5 py-3 text-[14px] ${wide ? "w-[200px] shrink-0" : ""}`}>
       <b className="block font-semibold">이번 주 작성함</b>
       <span className="text-[13px] text-ink-3 tabular-nums">
         {recDate(now.rec)} · {now.rec.by}
@@ -109,7 +109,7 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
 
   const yearPick =
     years.length > 1 ? (
-      <label className="relative flex h-[36px] items-center rounded-control bg-sunken text-[13px] text-ink-2">
+      <label className="relative flex h-[36px] items-center rounded-control bg-surface text-[13px] text-ink-2">
         <span className="sr-only">해 거르기</span>
         <select value={year ?? ""} onChange={(e) => setYear(e.target.value ? Number(e.target.value) : null)} className="h-full appearance-none bg-transparent pr-7 pl-3 outline-none">
           <option value="">모든 해</option>
@@ -127,7 +127,7 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
     sel !== null ? (
       <p className="flex items-center gap-2 text-[13px] text-ink-2 tabular-nums">
         {weekSpan(sel)} 주를 골랐어요
-        <button type="button" onClick={() => setSel(null)} className="flex h-7 items-center gap-1 rounded-[6px] bg-sunken px-2 text-ink-2 hover:text-ink">
+        <button type="button" onClick={() => setSel(null)} className="flex h-7 items-center gap-1 rounded-[6px] bg-surface px-2 text-ink-2 hover:text-ink">
           풀기 <X size={13} />
         </button>
       </p>
@@ -161,9 +161,13 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
             {picked}
           </div>
         )}
-        {shown.length ? (wide ? <Table rows={shown} sel={sel} onEdit={onEdit} yearOf={yearOf} /> : <List rows={shown} sel={sel} onEdit={onEdit} yearOf={yearOf} />) : <p className="grid h-28 place-items-center text-[14px] text-ink-3">{view === "bad" ? "나쁨 있는 주가 없어요" : "안 쓴 주가 없어요"}</p>}
+        {shown.length ? (
+          <div className={`overflow-hidden rounded-xl bg-surface ${wide ? "" : "px-2 py-1"}`}>
+            {wide ? <Table rows={shown} sel={sel} onEdit={onEdit} yearOf={yearOf} /> : <List rows={shown} sel={sel} onEdit={onEdit} yearOf={yearOf} />}
+          </div>
+        ) : <p className="grid h-28 place-items-center rounded-xl bg-surface text-[14px] text-ink-3">{view === "bad" ? "나쁨 있는 주가 없어요" : "안 쓴 주가 없어요"}</p>}
         {rows.length > more ? (
-          <button type="button" onClick={() => setMore((m) => m + 20)} className="mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-semibold text-ink-2 hover:bg-sunken hover:text-ink">
+          <button type="button" onClick={() => setMore((m) => m + 20)} className="mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-semibold text-ink-2 hover:bg-surface hover:text-ink">
             더 보기 <span className="ml-1 font-normal text-ink-3 tabular-nums">{rows.length - more}</span>
           </button>
         ) : null}
@@ -188,7 +192,7 @@ function Flow({ weeks, span, setSpan, sel, onPick, wide }: { weeks: Week[]; span
     return !p || p.getMonth() !== d.getMonth() ? `${d.getMonth() + 1}월` : "";
   };
   return (
-    <section aria-label="기록 흐름" className="min-w-0 flex-1 rounded-xl bg-sunken px-3.5 py-3">
+    <section aria-label="기록 흐름" className="min-w-0 flex-1 rounded-xl bg-surface px-3.5 py-3">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 className="text-[15px] font-bold">기록 흐름</h3>
         <div role="radiogroup" aria-label="기간" className={`flex gap-0.5 rounded-control bg-line p-[3px] ${wide ? "" : "ml-auto"}`}>
@@ -366,7 +370,7 @@ function Table({ rows, sel, onEdit, yearOf }: RowsProps) {
   return (
     <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
       <thead>
-        <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-y [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium">
+        <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium">
           <th className="w-[120px]">날짜</th>
           <th className="w-[84px]">작성자</th>
           {FIELD_KEYS.map((f) => (
