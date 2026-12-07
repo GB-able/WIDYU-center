@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { ME, NOW, type Elder } from "@/lib/dummy";
-import { FIELD_KEYS, FIELDS, recDate, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, isBad, recDate, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
 
 /** 최근 3개월 = 13주 (이번 주 포함) */
 const SPAN = 13;
@@ -36,7 +36,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0" wideMax="max-w-none">
       <div className="@container min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {/* 크게 보면 왼쪽 쓰기 · 오른쪽 지난 기록 두 칸 */}
-        <div className="grid gap-6 @3xl:grid-cols-2 @3xl:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-2 @3xl:items-start">
         <div>
         <p className="text-[15px] font-semibold">{week === 0 ? "이번 주" : "지난"} 기록 · {weekRange(week)}</p>
         <p className="text-[13px] text-ink-3">
@@ -91,7 +91,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
                 <>
                   <span className="font-semibold tabular-nums">{recDate(r)}</span> <span className="text-ink-3">{r.by}</span>{" "}
                   {FIELD_KEYS.map((f, i) => (
-                    <span key={f} className={r[f] === FIELDS[f].bad ? "font-semibold text-caution" : "text-ink-2"}>
+                    <span key={f} className={r[f] === FIELDS[f].bad ? "font-semibold text-brand-ink" : "text-ink-2"}>
                       {i ? " · " : ""}
                       {r[f]}
                     </span>
@@ -141,11 +141,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
   );
 }
 
-/** 나쁨 개수(0~4)별 칸 색: 같은 주황 계열, 밝기만 고르게 내려간다(투명도로 하면 회색 바탕에 섞여 탁해진다) */
-const BAD_FILL = ["bg-[#fde7d6]", "bg-[#fcc89e]", "bg-[#f9a466]", "bg-[#f2802f]", "bg-[#d9600f]"];
-const badCount = (r: Rec) => FIELD_KEYS.filter((f) => r[f] === FIELDS[f].bad).length;
-
-/** 13주 흐름: 한 주 한 칸, 오른쪽이 최근. 나쁨이 많을수록 진한 주황, 기록 없는 주는 검정. 고르고 있는 주 칸은 지금 고른 값으로 바뀐다. */
+/** 13주 흐름: 한 주 한 칸, 오른쪽이 최근. 좋음 회색 · 관찰 필요(나쁨 쪽 값이 하나라도) 주황 · 기록 없음 검정. 고르고 있는 주 칸은 지금 고른 값으로 바뀐다. */
 function Flow({ list, draft, week }: { list: Rec[]; draft: Rec | null; week: number }) {
   const byWeek = new Map(list.map((r) => [r.week, r]));
   const cells = Array.from({ length: SPAN }, (_, i) => SPAN - 1 - i);
@@ -155,12 +151,11 @@ function Flow({ list, draft, week }: { list: Rec[]; draft: Rec | null; week: num
         {cells.map((w) => {
           const r = w === week ? draft : byWeek.get(w);
           const cur = w === week;
-          const n = r ? badCount(r) : 0;
-          const fill = r ? BAD_FILL[n] : cur ? "bg-surface ring-1 ring-line-strong ring-inset" : "bg-ink";
+          const fill = r ? (isBad(r) ? "bg-brand" : "bg-line-strong") : cur ? "bg-surface ring-1 ring-line-strong ring-inset" : "bg-ink";
           return (
             <span
               key={w}
-              title={`${weekLabel(w)} 주 · ${!r ? (cur ? "쓰는 중" : "기록 없음") : n ? `나쁨 ${n}개` : "나쁨 없음"}`}
+              title={`${weekLabel(w)} 주 · ${!r ? (cur ? "쓰는 중" : "기록 없음") : isBad(r) ? "관찰 필요" : "좋음"}`}
               className={`h-5 flex-1 rounded-[4px] ${fill} ${cur ? "outline-2 outline-offset-1 outline-ink" : ""}`}
             />
           );
@@ -171,15 +166,8 @@ function Flow({ list, draft, week }: { list: Rec[]; draft: Rec | null; week: num
         <span>이번 주</span>
       </div>
       <div className="mt-2 flex items-center gap-3 text-[12px] text-ink-3">
-        <span className="flex items-center gap-1">
-          좋음
-          <span className="flex gap-0.5" aria-hidden>
-            {BAD_FILL.map((c) => (
-              <span key={c} className={`size-2.5 rounded-[3px] ${c}`} />
-            ))}
-          </span>
-          나쁨
-        </span>
+        <Legend className="bg-line-strong">좋음</Legend>
+        <Legend className="bg-brand">관찰 필요</Legend>
         <Legend className="bg-ink">기록 없음</Legend>
       </div>
     </div>

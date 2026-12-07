@@ -30,7 +30,7 @@ export function RecordsScreen({ records, onSave, handovers, ...handoverActions }
   const { missing } = weekCount(records, 0);
   const unread = handovers.filter(isUnread).length;
   return (
-    <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+    <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <div role="tablist" aria-label="센터 기록" className="mt-3 mr-4 mb-4 flex shrink-0 gap-7 border-b border-line-strong">
         <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing} countLabel="미작성" caution />
         <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count={unread} countLabel="안 읽음" />
@@ -93,7 +93,7 @@ function StateRecords({ records, onSave }: Props) {
   const q = query.trim();
   const rows = scope.filter((r) => (view === "all" || (view === "missing" ? !r.rec : r.rec && isBad(r.rec))) && (!q || r.x.name.includes(q)));
   const editingElder = editing ? elders.find((x) => x.id === editing.id)! : null;
-  const empty = q ? `「${q}」 어르신을 찾지 못했어요` : view === "bad" ? "나쁨 있는 기록이 없어요" : now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요";
+  const empty = q ? `「${q}」 어르신을 찾지 못했어요` : view === "bad" ? "관찰 필요한 기록이 없어요" : now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요";
 
   return (
     <>
@@ -102,12 +102,12 @@ function StateRecords({ records, onSave }: Props) {
         <WeekPicker week={week} onWeek={setWeek} missingOf={(w) => weekCount(records, w).missing} />
         <NameSearch value={query} onChange={setQuery} />
         <ManagerSelect value={manager} onChange={setManager} />
-        <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-line p-[3px]">
+        <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
           {(
             [
               ["all", "전체", count.all],
               ["missing", missWord, count.missing],
-              ["bad", "나쁨 있음", count.bad],
+              ["bad", "관찰 필요", count.bad],
             ] as const
           ).map(([v, label, n]) => {
             const on = view === v;
@@ -118,7 +118,7 @@ function StateRecords({ records, onSave }: Props) {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setView(v)}
-                className={`flex h-[34px] items-center gap-1.5 rounded-[6px] px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-surface/60 hover:text-ink"}`}
+                className={`flex h-[34px] items-center gap-1.5 rounded-[6px] px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
               >
                 {label}
                 <span className={`text-[13px] tabular-nums ${v === "missing" && n ? `font-semibold ${on ? "text-caution-on-dark" : "text-caution"}` : on ? "text-on-plate-2" : "text-ink-3"}`}>{n}</span>

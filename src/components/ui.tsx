@@ -49,8 +49,8 @@ const TAG_TONE = {
   off: "bg-off-tint text-off",
   picked: "bg-plate-2 text-on-plate",
   /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
-  bad: "bg-caution-tint text-caution",
-  pickedBad: "bg-plate-2 text-caution-on-dark",
+  bad: "bg-brand-tint text-brand-ink",
+  pickedBad: "bg-plate-2 text-[#ffa45c]",
   /** 인수인계 글의 어르신 태그 (누르면 지도로) */
   brand: "bg-brand-tint text-brand-ink",
 } as const;
