@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { RecordSheet } from "@/components/records/record-sheet";
+import { WeekPicker } from "@/components/records/week-picker";
 import { Tag } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
-import { FIELD_KEYS, FIELDS, OLDEST, startWeek, weekSpan, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, isBad, startWeek, type Field, type Rec } from "@/lib/records";
 
 type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
+type View = "all" | "missing" | "bad";
+const MANAGERS = [...new Set(elders.map((x) => x.manager))];
 
 /** 그 주에 기록이 있어야 하는 분(이용 시작 뒤)과 그중 안 쓴 분 수 */
 const weekCount = (records: Props["records"], week: number) => {
@@ -54,7 +57,9 @@ function TabButton({ on, onClick, label, count }: { on: boolean; onClick: () => 
 
 function StateRecords({ records, onSave }: Props) {
   const [week, setWeek] = useState(0);
-  const [onlyMissing, setOnlyMissing] = useState(false);
+  const [view, setView] = useState<View>("all");
+  const [query, setQuery] = useState("");
+  const [manager, setManager] = useState("");
   const [editing, setEditing] = useState<{ id: string; week: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -64,56 +69,72 @@ function StateRecords({ records, onSave }: Props) {
   }, [toast]);
 
   const now = week === 0;
-  const { due, missing } = weekCount(records, week);
   const missWord = now ? "미작성" : "안 씀";
-  // 그 주에 기록이 있어야 하는 분만. 안 쓴 분이 먼저, 그 안에서는 명단 순서
-  const rows = elders
-    .filter((x) => startWeek[x.id] >= week)
+  // 그 주에 기록이 있어야 하는 분(이용 시작 뒤) 중 고른 담당자의 분. 안 쓴 분이 먼저, 그 안에서는 명단 순서
+  const scope = elders
+    .filter((x) => startWeek[x.id] >= week && (!manager || x.manager === manager))
     .map((x) => ({ x, rec: records[x.id].find((r) => r.week === week) ?? null }))
-    .filter((r) => !onlyMissing || !r.rec)
     .sort((a, b) => Number(!!a.rec) - Number(!!b.rec));
+  const count = { all: scope.length, missing: scope.filter((r) => !r.rec).length, bad: scope.filter((r) => r.rec && isBad(r.rec)).length };
+  const q = query.trim();
+  const rows = scope.filter((r) => (view === "all" || (view === "missing" ? !r.rec : r.rec && isBad(r.rec))) && (!q || r.x.name.includes(q)));
   const editingElder = editing ? elders.find((x) => x.id === editing.id)! : null;
-  const step = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
+  const empty = q ? `「${q}」 어르신을 찾지 못했어요` : view === "bad" ? "나쁨 있는 기록이 없어요" : now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요";
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-3 pr-4 pb-3">
-        <div className="flex h-10 items-center rounded-control bg-surface px-1">
-          <button type="button" onClick={() => setWeek((w) => w + 1)} disabled={week >= OLDEST} aria-label="앞 주" className={step}>
-            <ChevronLeft size={18} />
-          </button>
-          <span className="min-w-[184px] px-1.5 text-center text-[15px] font-semibold tabular-nums">
-            {now ? "이번 주 " : ""}
-            {weekSpan(week)}
-          </span>
-          <button type="button" onClick={() => setWeek((w) => w - 1)} disabled={now} aria-label="다음 주" className={step}>
-            <ChevronRight size={18} />
-          </button>
+      {/* 도구 줄 (12/7 시안 T1): 주 고르기 · 이름 검색 · 담당자 · 보기 거르기 … 작성 수 */}
+      <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
+        <WeekPicker week={week} onWeek={setWeek} missingOf={(w) => weekCount(records, w).missing} />
+        <label className="flex h-10 w-[200px] items-center gap-2 rounded-control bg-surface px-3 focus-within:outline-2 focus-within:outline-ink">
+          <Search size={16} className="shrink-0 text-ink-3" />
+          <span className="sr-only">어르신 이름 검색</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="어르신 이름"
+            className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3"
+          />
+        </label>
+        {/* ponytail: 담당자 고르기는 센터장 화면에만. 역할 바꾸기가 생기면 담당자에게는 숨긴다(담당자는 맡은 분만 본다). */}
+        <label className="relative flex h-10 items-center rounded-control bg-surface text-[14px] text-ink-2 focus-within:outline-2 focus-within:outline-ink">
+          <span className="sr-only">담당자</span>
+          <select value={manager} onChange={(e) => setManager(e.target.value)} className="h-full appearance-none bg-transparent pr-8 pl-3 outline-none">
+            <option value="">담당자 전체</option>
+            {MANAGERS.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+          <ChevronDown size={14} className="pointer-events-none absolute right-3 text-ink-3" />
+        </label>
+        <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-line p-[3px]">
+          {(
+            [
+              ["all", "전체", count.all],
+              ["missing", missWord, count.missing],
+              ["bad", "나쁨 있음", count.bad],
+            ] as const
+          ).map(([v, label, n]) => {
+            const on = view === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setView(v)}
+                className={`flex h-[34px] items-center gap-1.5 rounded-[6px] px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-surface/60 hover:text-ink"}`}
+              >
+                {label}
+                <span className={`text-[13px] tabular-nums ${v === "missing" && n ? `font-semibold ${on ? "text-caution-on-dark" : "text-caution"}` : on ? "text-on-plate-2" : "text-ink-3"}`}>{n}</span>
+              </button>
+            );
+          })}
         </div>
-        {!now ? (
-          <button type="button" onClick={() => setWeek(0)} className="h-10 rounded-control bg-surface px-3 text-[14px] text-ink-2 hover:text-ink">
-            이번 주로
-          </button>
-        ) : null}
-        <p className="ml-1 text-[15px] text-ink-2 tabular-nums">
-          <b className="text-ink">{due - missing}</b>/{due}명 작성
-          {missing ? (
-            <>
-              {" · "}
-              <b className="text-caution">
-                {now ? "미작성" : "안 쓴 분"} {missing}명
-              </b>
-            </>
-          ) : null}
+        <p className="ml-auto text-[15px] text-ink-2 tabular-nums">
+          <b className="text-ink">{count.all - count.missing}</b>/{count.all}명 작성
         </p>
-        <button
-          type="button"
-          aria-pressed={onlyMissing}
-          onClick={() => setOnlyMissing((v) => !v)}
-          className={`ml-auto h-8 rounded-full px-3 text-[13px] transition-colors ${onlyMissing ? "bg-plate text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`}
-        >
-          {now ? "미작성자만 보기" : "안 쓴 분만 보기"} <span className={onlyMissing ? "text-on-plate-2" : "text-ink-3"}>{missing}</span>
-        </button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
@@ -140,7 +161,7 @@ function StateRecords({ records, onSave }: Props) {
               ))}
             </tbody>
           </table>
-          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요"}</p>}
+          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{empty}</p>}
         </div>
       </div>
 
