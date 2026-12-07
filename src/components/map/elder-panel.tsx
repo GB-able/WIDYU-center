@@ -108,7 +108,7 @@ const hms = (v: string) => v.replace(/(\d\d:\d\d)$/, "$1:00");
  * 심박 칸 (12/6 확정 시안 S2). 모든 상태가 같은 틀: 상태 아이콘 · 큰 숫자 · 오른쪽 시:분:초.
  * 심박 주의 사건 중일 때만 느낌표 둘레 물결, 아래 「심박 기록 보기」 버튼이 붙는다. 「심박 주의」라는 이유는 위 Why 칸이 말한다(12/7).
  * 숫자 색은 지금 심박을 따른다(높으면 빨강, 아니면 검정). 아이콘은 HeartBadge 규칙(12/7 시안 X2).
- * 벗어 두심은 숫자 자리에 「—」, 오른쪽에 벗은 날짜·시각(오늘이면 시각만, 12/7). 위치를 몰라도(휴대폰 꺼짐) 심박은 평소처럼 보인다.
+ * 벗어 두심은 숫자 자리에 「—」, 오른쪽에 벗은 날짜(2026-11-18)와 시각을 두 줄로(오늘이면 시각만, 12/7). 위치를 몰라도(휴대폰 꺼짐) 심박은 평소처럼 보인다.
  */
 function HeartSummary({ elder: x, open, onOpen, className }: { elder: Elder; open: boolean; onOpen: () => void; className: string }) {
   const caution = x.heart === "caution";
@@ -128,7 +128,10 @@ function HeartSummary({ elder: x, open, onOpen, className }: { elder: Elder; ope
           <span className="text-[13px] text-ink-3">BPM</span>
         </span>
         <span className="ml-auto text-right tabular-nums">
-          <span className="block text-[13px] text-ink-2">{at}</span>
+          {/* 벗어 두심이 오늘이 아니면 날짜와 시각을 두 줄로 */}
+          {at.split(" ").map((v) => (
+            <span key={v} className="block text-[13px] text-ink-2">{v}</span>
+          ))}
         </span>
       </div>
       {caution ? (

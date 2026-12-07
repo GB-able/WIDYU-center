@@ -226,9 +226,12 @@ export const minutesBetween = (from: string, to: string) => {
 
 const DAYS_AGO: Record<string, number> = { 어제: 1, 그저께: 2 };
 
-/** 「어제 11:58」 → 「11월 18일 11:58」, 오늘이면 시각만 (TODAY 기준) */
+/** 「어제 11:58」 → 「2026-11-18 11:58」, 오늘이면 시각만 (TODAY = 2026년 11월 19일 기준) */
 export const withDate = (v: string) =>
-  v.replace(/^(\S+) (?=\d)/, (_, d: string) => `${TODAY.split(" ")[0]} ${Number(TODAY.split(" ")[1].replace("일", "")) - (DAYS_AGO[d] ?? 0)}일 `);
+  v.replace(/^(\S+) (?=\d)/, (_, d: string) => {
+    const [m, day] = TODAY.match(/\d+/g)!.map(Number);
+    return `2026-${String(m).padStart(2, "0")}-${String(day - (DAYS_AGO[d] ?? 0)).padStart(2, "0")} `;
+  });
 
 /** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 · 「1일 2시간째」. day는 since가 며칠 전인지(「어제」) */
 export const lasting = (since: string, day?: string) => {
