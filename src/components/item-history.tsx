@@ -61,7 +61,7 @@ export function SidePage({
   children: React.ReactNode;
   /** 위 끝. 기본은 지도(안내 배너까지 덮음) */
   top?: string;
-  /** 크게 볼 때 내용 폭. 기본은 가운데 한 줄 */
+  /** 크게 볼 때 내용 폭. 왼쪽에 붙인다(12/7 인수인계처럼 화면 전체 왼쪽 정렬로 통일) */
   wideMax?: string;
 }) {
   const [wide, setWideState] = useState(lastWide);
@@ -111,7 +111,7 @@ export function SidePage({
         </button>
       </header>
       <PanelWide.Provider value={wide}>
-        {wide ? <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${wideMax}`}>{children}</div> : children}
+        {wide ? <div className={`flex min-h-0 w-full flex-1 flex-col ${wideMax}`}>{children}</div> : children}
       </PanelWide.Provider>
     </aside>
   );

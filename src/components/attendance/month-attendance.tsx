@@ -237,10 +237,11 @@ function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
   );
 }
 
+/** 「이서윤 11/13 10:05」 → 「이서윤 님이 11월 13일 10:05에 고쳤어요」 */
+const fixSentence = (fix: string) => fix.replace(/^(\S+) (\d+)\/(\d+) (\S+)$/, "$1 님이 $2월 $3일 $4에 고쳤어요");
 const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(mo, d)]})`;
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
-const SAVE = "h-10 rounded-control bg-brand-strong px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
-const CLOSE = "h-10 rounded-control px-3 text-[14px] font-medium text-ink-2 hover:bg-surface";
+const SAVE = "h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 출결 고치기 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
 function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
@@ -258,8 +259,8 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
   return (
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        <p className="text-[15px] font-semibold">{dateLabel(month, d)} 출결 고치기</p>
-        <p className="text-[13px] text-ink-3">{rec?.fix ? `마지막으로 고침 · ${rec.fix}` : "저장하면 고친 기록(누가 · 언제)으로 남아요"}</p>
+        <p className="text-[15px] font-semibold">{dateLabel(month, d)}</p>
+        <p className="text-[13px] text-ink-3">{rec?.fix ? fixSentence(rec.fix) : "저장하면 누가 언제 고쳤는지 남아요"}</p>
         <div role="radiogroup" aria-label="출결" className="mt-4 flex gap-1.5">
           {(
             [
@@ -295,10 +296,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
         )}
         {kind === "in" && !bad ? <p className="mt-3 text-[13px] text-ink-3">이용 시간 {dur(toMin(out) - toMin(inn))} · {band(toMin(out) - toMin(inn))}</p> : null}
       </div>
-      <footer className="flex items-center justify-end gap-2 border-t border-line p-3">
-        <button type="button" onClick={onClose} className={CLOSE}>
-          닫기
-        </button>
+      <footer className="px-5 py-4">
         <button type="button" disabled={!!bad} onClick={save} className={SAVE}>
           {bad ?? "저장"}
         </button>
@@ -332,10 +330,7 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
           </>
         )}
       </div>
-      <footer className="flex items-center justify-end gap-2 border-t border-line p-3">
-        <button type="button" onClick={onClose} className={CLOSE}>
-          닫기
-        </button>
+      <footer className="px-5 py-4">
         {has ? (
           <button type="button" onClick={() => onSet(undefined, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 뺐어요. 송영 노선에 다시 넣었어요`)} className={SAVE}>
             결석 예정 빼기
