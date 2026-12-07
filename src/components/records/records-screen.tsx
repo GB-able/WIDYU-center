@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
+import { HandoverList, type HandoverActions } from "@/components/records/handover-list";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { WeekPicker } from "@/components/records/week-picker";
 import { Tag } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
+import { isUnread, type Handover } from "@/lib/handover";
 import { FIELD_KEYS, FIELDS, isBad, startWeek, type Field, type Rec } from "@/lib/records";
 
 type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
@@ -22,19 +24,20 @@ const weekCount = (records: Props["records"], week: number) => {
  * 센터 기록 (structure.md 7절). 탭: 상태변화기록(미작성 수) · 인수인계(안 읽음 수).
  * 상태변화기록: 주 넘기기 + 그 주 작성 요약 한 줄 + 표 한 판. 안 쓴 줄은 옅은 빨강으로 맨 위(평가 대비, 8절 44). 작성은 오른쪽 페이지.
  */
-export function RecordsScreen({ records, onSave }: Props) {
+export function RecordsScreen({ records, onSave, handovers, ...handoverActions }: Props & { handovers: Handover[] } & HandoverActions) {
   const [tab, setTab] = useState<"state" | "handover">("state");
   const { missing } = weekCount(records, 0);
+  const unread = handovers.filter(isUnread).length;
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
       <div role="tablist" aria-label="센터 기록" className="flex shrink-0 gap-1 pt-5 pb-4">
         <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing ? `미작성 ${missing}` : null} />
-        <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count="안 읽음 2" />
+        <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count={unread ? `안 읽음 ${unread}` : null} />
       </div>
       {tab === "state" ? (
         <StateRecords records={records} onSave={onSave} />
       ) : (
-        <p className="grid flex-1 place-items-center text-[15px] text-ink-3">인수인계는 다음 단계에서 만들어요</p>
+        <HandoverList list={handovers} {...handoverActions} />
       )}
     </main>
   );
