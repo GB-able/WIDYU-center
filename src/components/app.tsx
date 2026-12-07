@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppNav } from "@/components/app-nav";
+import { AttendanceScreen } from "@/components/attendance/attendance-screen";
 import { MapScreen } from "@/components/map/map-screen";
 import { RecordsScreen } from "@/components/records/records-screen";
 import { ro } from "@/components/status-box";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
+import { seedAttendance, type Att } from "@/lib/attendance";
 import { MY_NAME, isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
 
@@ -14,7 +16,7 @@ const subscribe = (fn: () => void) => {
   window.addEventListener("hashchange", fn);
   return () => window.removeEventListener("hashchange", fn);
 };
-const SCREENS: Record<string, string> = { "#map": "지도", "#records": "센터 기록" };
+const SCREENS: Record<string, string> = { "#map": "지도", "#attendance": "출결", "#records": "센터 기록" };
 
 /** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
 export function App() {
@@ -62,6 +64,9 @@ export function App() {
       location.hash = "#map";
     },
   };
+  // ponytail: 오늘 출결도 화면 안에서만. Supabase 연결 때 출결 테이블에 저장하고 송영 체크와 잇는다(기능정의서 7절).
+  const [att, setAtt] = useState(seedAttendance);
+  const setAttOf = (id: string, a: Att) => setAtt((all) => ({ ...all, [id]: a }));
   const waiting = elders.filter((x) => x.item?.status === "확인 필요").length;
 
   return (
@@ -69,6 +74,8 @@ export function App() {
       <AppNav current={screen ?? ""} todo={waiting} unread={handovers.filter(isUnread).length} />
       {screen === "지도" ? (
         <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} />
+      ) : screen === "출결" ? (
+        <AttendanceScreen att={att} onChange={setAttOf} />
       ) : screen === "센터 기록" ? (
         <RecordsScreen records={records} onSave={saveRecord} handovers={handovers} {...handoverActions} />
       ) : (

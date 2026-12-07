@@ -108,3 +108,24 @@ export function FilterButton({ label }: { label: string }) {
   );
 }
 
+
+/** 밑줄 탭 (12/7 시안 A): 화면 폭 전체에 옅은 선, 고른 탭만 굵게 + 아래 검은 2px 줄. 개수는 작은 배지(미작성은 빨강). */
+export function TabButton({ on, onClick, label, count = 0, countLabel, caution }: { on: boolean; onClick: () => void; label: string; count?: number; countLabel?: string; caution?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      onClick={onClick}
+      className={`-mb-px flex items-center gap-1.5 px-0.5 py-3 text-[16px] transition-colors ${on ? "font-bold text-ink shadow-[inset_0_-2px_0_var(--color-ink)]" : "text-ink-3 hover:text-ink"}`}
+    >
+      {label}
+      {count ? (
+        <span className={`rounded-full px-[7px] text-[13px] leading-5 font-semibold tabular-nums ${caution ? "bg-caution-tint text-caution" : "bg-line text-ink-2"}`}>
+          <span className="sr-only">{countLabel} </span>
+          {count}
+        </span>
+      ) : null}
+    </button>
+  );
+}
