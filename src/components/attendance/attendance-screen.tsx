@@ -5,7 +5,7 @@ import { Pencil, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TabButton, Tag } from "@/components/ui";
-import { NOW, TODAY, elders, type Elder } from "@/lib/dummy";
+import { TODAY, elders, type Elder } from "@/lib/dummy";
 import { ABSENT_WHY, NOW_MIN, ORDER, band, dur, edgeHint, hm, toMin, usedMin, type Att } from "@/lib/attendance";
 
 type Props = { att: Record<string, Att>; onChange: (id: string, a: Att) => void };
@@ -55,7 +55,6 @@ function Today({ att, onChange }: Props) {
   const q = query.trim();
   const has = VIEWS.find((f) => f.v === view)!.has;
   const rows = scope.filter((x) => has(att[x.id]) && (!q || x.name.includes(q)));
-  const notYet = scope.filter((x) => att[x.id].st === "예정").length;
 
   const act = (x: Elder, a: Att, msg: string) => (onChange(x.id, a), setToast(`${x.name} 님 ${msg}`));
   const absentElder = absentFor ? elders.find((x) => x.id === absentFor)! : null;
@@ -85,11 +84,6 @@ function Today({ att, onChange }: Props) {
         </div>
         <NameSearch value={query} onChange={setQuery} />
         <ManagerSelect value={manager} onChange={setManager} />
-        <p className="ml-auto text-right text-[13px] text-ink-3 tabular-nums">
-          {TODAY} {NOW} 기준{notYet ? <b className="ml-1.5 font-semibold text-ink-2">아직 안 오신 분 {notYet}명</b> : null}
-          <br />
-          이용 시간은 입실부터 퇴실까지 · 주야간보호 급여는 하루 이용 시간 구간으로 정해져요
-        </p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
