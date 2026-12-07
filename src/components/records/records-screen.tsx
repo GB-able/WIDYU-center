@@ -152,7 +152,7 @@ function StateRecords({ records, onSave }: Props) {
                 <th>특이사항</th>
                 <th className="w-[104px]">작성일</th>
                 <th className="w-[80px]">작성자</th>
-                <th className="w-[80px] text-right">관리</th>
+                <th className="w-[80px]">관리</th>
               </tr>
             </thead>
             <tbody>
@@ -216,7 +216,7 @@ function Row({ elder: x, rec, missWord, picked, onWrite }: { elder: Elder; rec: 
       </td>
       <td className={`${cell} ${sub}`}>{rec ? rec.date : <Tag tone={picked ? "picked" : "caution"}>{missWord}</Tag>}</td>
       <td className={`${cell} ${sub}`}>{rec?.by}</td>
-      <td className={`${cell} text-right`}>
+      <td className={cell}>
         {rec ? (
           <button type="button" onClick={onWrite} className={`h-8 rounded-control px-3 text-[13px] font-medium transition-colors ${picked ? "bg-plate-2 text-on-plate" : "bg-sunken text-ink-2 hover:text-ink"}`}>
             수정
