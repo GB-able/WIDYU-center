@@ -56,3 +56,56 @@ export const seedAttendance = (): Record<string, Att> => Object.fromEntries(elde
 
 /** 손이 필요한 줄이 먼저: 송영 중 → 예정 → 결석 → 입실 → 퇴실 */
 export const ORDER: AttState[] = ["송영 중", "예정", "결석", "입실", "퇴실"];
+
+/* ---------- 월간 출결 (structure.md 5-3) ---------- */
+
+/** 칸 표기용 짧은 구간: 3-6 · 6-8 · 8-10 · 10-13 · 13+ (3시간 미만은 3-) */
+export const bandShort = (min: number) => band(min).replace("시간", "").replace("~", "-").replace(" 미만", "-").replace(" 초과", "+");
+
+/** 지난날 하루 기록. fix = 마지막으로 고친 사람 · 시각. absent에 plan이 있으면 앞날 결석 예정(등록한 사람) */
+export type DayRec = { inn: number; out: number; fix?: string } | { why: string; fix?: string; plan?: string };
+export type Month = { y: number; m: number }; // m: 0~11
+export const THIS_MONTH: Month = { y: 2026, m: 10 };
+export const TODAY_DAY = 19;
+export const dayKey = (mo: Month, d: number) => `${mo.y}-${mo.m + 1}-${d}`;
+export const daysIn = (mo: Month) => new Date(mo.y, mo.m + 1, 0).getDate();
+export const dow = (mo: Month, d: number) => new Date(mo.y, mo.m, d).getDay();
+
+/** 이용 요일 (0=일). 넷 중 한 분은 월 · 수 · 목만 오신다 */
+export const visitDays = (i: number) => (i % 4 === 0 ? [1, 3, 4] : [1, 2, 3, 4, 5]);
+export const visitDaysLabel = (i: number) => visitDays(i).map((d) => "일월화수목금토"[d]).join("·");
+
+// ponytail: 날마다 같은 값이 나오게 이름 · 날짜로 섞는다. Supabase 연결 때 출결 테이블로 바꾼다.
+const mix = (s: string) => {
+  let h = [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0, 2166136261);
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822507) >>> 0;
+  return ((h ^ (h >>> 13)) >>> 0) % 1000;
+};
+
+function seedMonth(x: Elder, i: number, mo: Month): Record<string, DayRec> {
+  const out: Record<string, DayRec> = {};
+  const last = mo.y === THIS_MONTH.y && mo.m === THIS_MONTH.m ? TODAY_DAY - 1 : daysIn(mo);
+  for (let d = 1; d <= last; d++) {
+    if (!visitDays(i).includes(dow(mo, d))) continue;
+    const r = mix(`${x.id}${mo.m}${d}`);
+    if (r < 40) out[dayKey(mo, d)] = { why: ABSENT_WHY[r % 4] };
+    else {
+      // 대개 같은 때 오고 가시되 하루하루 조금씩 다르게. 열에 한 번쯤은 일찍 가신다
+      const inn = toMin("08:40") + ((r * 7) % 55);
+      const early = r % 10 === 0 ? 150 : 0;
+      const day = (x.service === "주간보호" ? toMin("16:50") + ((r * 13) % 50) : toMin("19:00") + ((r * 13) % 130)) - early;
+      out[dayKey(mo, d)] = { inn, out: day };
+    }
+  }
+  return out;
+}
+export function seedMonths(): Record<string, Record<string, DayRec>> {
+  const all = Object.fromEntries(elders.map((x, i) => [x.id, { ...seedMonth(x, i, { y: 2026, m: 9 }), ...seedMonth(x, i, THIS_MONTH) }]));
+  // 고친 기록 두 건과 앞날 결석 예정 한 건 (structure.md 5-3 예시)
+  const [a, b] = [elders[1].id, elders[3].id];
+  all[a][dayKey(THIS_MONTH, 6)] = { inn: toMin("09:30"), out: toMin("19:10"), fix: "최유나 11/6 19:20" };
+  all[b][dayKey(THIS_MONTH, 13)] = { why: "병원", fix: "이서윤 11/13 10:05" };
+  all[a][dayKey(THIS_MONTH, 24)] = { why: "병원", plan: "이서윤" };
+  return all;
+}

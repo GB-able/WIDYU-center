@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Pencil, X } from "lucide-react";
+import { MonthAttendance } from "@/components/attendance/month-attendance";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TabButton, Tag } from "@/components/ui";
@@ -33,7 +34,13 @@ export function AttendanceScreen(props: Props) {
         <TabButton on={tab === "program"} onClick={() => setTab("program")} label="프로그램" />
         <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월간 출결" />
       </div>
-      {tab === "today" ? <Today {...props} /> : <p className="grid flex-1 place-items-center text-[15px] text-ink-3">이 탭은 오늘 출결이 정해진 뒤에 만들어요</p>}
+      {tab === "today" ? (
+        <Today {...props} />
+      ) : tab === "month" ? (
+        <MonthAttendance att={props.att} onToday={() => setTab("today")} />
+      ) : (
+        <p className="grid flex-1 place-items-center text-[15px] text-ink-3">프로그램 탭은 월간 출결 다음에 만들어요</p>
+      )}
     </main>
   );
 }
@@ -97,11 +104,11 @@ function Today({ att, onChange }: Props) {
                 <th className="w-[148px]">어르신</th>
                 <th className="w-[150px]">상태</th>
                 <th className="w-[84px]">송영</th>
-                <th className="!pr-16 !pl-14">
+                <th className="!px-14">
                   <HourScale />
                 </th>
                 <th className="w-[150px]">이용 시간</th>
-                <th className="w-[184px] !text-right">관리</th>
+                <th className="w-[184px]">관리</th>
               </tr>
             </thead>
             <tbody>
@@ -232,8 +239,8 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
           >
             <Tag tone={picked ? "picked" : "plain"}>{a.st}</Tag>
             {auto ? (
-              <span className={`ml-1 text-[12px] ${dim}`} title={a.st === "입실" ? "센터 안심구역에 들어오셔서 저절로 입실했어요" : "센터 안심구역을 벗어나셔서 저절로 퇴실했어요"}>
-                · 자동
+              <span className={`ml-1.5 text-[12px] ${dim}`} title={a.st === "입실" ? "센터 안심구역에 들어오셔서 저절로 입실했어요" : "센터 안심구역을 벗어나셔서 저절로 퇴실했어요"}>
+                자동
               </span>
             ) : null}
             <Pencil size={12} className={`ml-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 ${dim}`} />
@@ -256,7 +263,7 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
           <span className={dim}>직접</span>
         )}
       </td>
-      <td className={`${cell} relative py-0 pr-16 pl-14`}>
+      <td className={`${cell} relative px-14 py-0`}>
         {a.st === "결석" ? <span className={`text-[13px] ${dim}`}>{a.memo}</span> : <DayBar a={a} dark={picked} tone={picked ? "bg-on-plate" : a.st === "퇴실" ? "bg-ink-3" : quiet ? "bg-ink-2" : "bg-ink"} />}
       </td>
       {/* 이용 시간 + 급여 구간 (12/7 「구간」 칸을 합침) */}
@@ -276,7 +283,7 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
           <span className={dim}>—</span>
         )}
       </td>
-      <td className={`${cell} relative text-right`}>
+      <td className={`${cell} relative`}>
         {edit ? (
           <TimeEdit key={`${edit.which}${edit.fix}`} a={a} edit={edit} dark={picked} onClose={() => setEdit(null)} onSave={(next, msg) => (act(next, msg), setEdit(null))} />
         ) : null}
