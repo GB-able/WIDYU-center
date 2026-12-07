@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, FileDown } from "lucide-react";
-import { SidePage } from "@/components/item-history";
+import { ChevronLeft, ChevronRight, Clock, FileDown } from "lucide-react";
+import { SidePage, Timeline } from "@/components/item-history";
+import { Tag } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { ME, NOW, elders, type Elder } from "@/lib/dummy";
 import {
@@ -16,6 +17,7 @@ import {
   dow,
   dur,
   hm,
+  lastFix,
   seedMonths,
   toMin,
   visitDays,
@@ -27,7 +29,7 @@ import {
 } from "@/lib/attendance";
 
 const MY_NAME = ME.split(" ")[0];
-const STAMP = `${MY_NAME} 11/${TODAY_DAY} ${NOW}`;
+const STAMP = `11/${TODAY_DAY} ${NOW}`;
 const OLDEST: Month = { y: 2026, m: 9 };
 const DOW = "일월화수목금토";
 const same = (a: Month, b: Month) => a.y === b.y && a.m === b.m;
@@ -144,10 +146,11 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
               {list.map(({ x, i }) => {
                 const cells = days.map((d) => cellOf(x, i, d));
                 const past = Object.entries(recs[x.id]).filter(([k]) => k.startsWith(`${month.y}-${month.m + 1}-`) && (!isNow || Number(k.split("-")[2]) < TODAY_DAY));
-                const came = past.filter(([, r]) => "inn" in r);
-                const minutes = came.reduce((n, [, r]) => n + ("inn" in r ? r.out - r.inn : 0), 0) + (isNow ? usedMin(att[x.id]) : 0);
+                const came = past.filter(([, r]) => r.inn != null);
+                const absentDays = past.filter(([, r]) => r.why).length;
+                const minutes = came.reduce((n, [, r]) => n + (r.out! - r.inn!), 0) + (isNow ? usedMin(att[x.id]) : 0);
                 const todayIn = isNow && (att[x.id].st === "입실" || att[x.id].st === "퇴실");
-                const absent = past.length - came.length + (isNow && att[x.id].st === "결석" ? 1 : 0);
+                const absent = absentDays + (isNow && att[x.id].st === "결석" ? 1 : 0);
                 return (
                   <tr key={x.id} className="[&>td]:border-b [&>td]:border-line/70 [&:last-child>td]:border-b-0">
                     <td className="sticky left-0 z-[1] bg-surface py-1 pr-2 pl-4 whitespace-nowrap">
@@ -209,14 +212,15 @@ function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
     tone = "bg-sunken font-bold text-ink";
   } else if (c.kind === "past") {
     const r = c.rec;
-    fixed = !!r?.fix;
-    if (!r) [text, title, tone] = ["", "기록 없음", ""];
-    else if ("inn" in r) [text, title] = [bandShort(r.out - r.inn), `${band(r.out - r.inn)} · ${dur(r.out - r.inn)} · ${hm(r.inn)}~${hm(r.out)}`];
-    else [text, title, tone] = ["결", `결석 · ${r.why}`, "bg-sunken font-semibold text-ink"];
-    if (r?.fix) title += ` · 고친 기록(${r.fix})`;
+    const fix = lastFix(r);
+    fixed = !!fix;
+    if (r?.inn != null) [text, title] = [bandShort(r.out! - r.inn), `${band(r.out! - r.inn)} · ${dur(r.out! - r.inn)} · ${hm(r.inn)}~${hm(r.out!)}`];
+    else if (r?.why) [text, title, tone] = ["결", `결석 · ${r.why}`, "bg-sunken font-semibold text-ink"];
+    else [text, title, tone] = ["", "기록 없음", ""];
+    if (fix) title += ` · ${fix.by} 님이 고침(${fix.at})`;
   } else {
     const r = c.plan;
-    if (r && "why" in r) [text, title, tone] = ["결", `결석 예정(${r.why}) · ${r.plan} 등록`, "font-semibold text-ink"];
+    if (r?.why) [text, title, tone] = ["결", `결석 예정(${r.why}) · ${r.plan} 등록`, "font-semibold text-ink"];
     else [text, title, tone] = ["·", "이용 예정", "text-line-strong"];
   }
   const planned = c.kind === "future" && !!c.plan;
@@ -236,30 +240,38 @@ function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
   );
 }
 
-/** 「이서윤 11/13 10:05」 → 「이서윤 님이 11월 13일 10:05에 고쳤어요」 */
-const fixSentence = (fix: string) => fix.replace(/^(\S+) (\d+)\/(\d+) (\S+)$/, "$1 님이 $2월 $3일 $4에 고쳤어요");
+/** 무엇을 고쳤는지 한 줄 (출결 히스토리) */
+function changeText(rec: DayRec | undefined, kind: "in" | "absent" | "none", inn: string, out: string, why: string) {
+  if (kind === "none") return "기록을 비웠어요";
+  if (kind === "absent") return rec?.why ? `결석 사유를 「${why}」로 고쳤어요` : `결석(${why})으로 고쳤어요`;
+  if (rec?.inn == null) return `출석(${inn}~${out})으로 고쳤어요`;
+  const ch = [hm(rec.inn) !== inn ? `입실 시각을 ${inn}` : "", hm(rec.out!) !== out ? `퇴실 시각을 ${out}` : ""].filter(Boolean);
+  return ch.length ? `${ch.join(", ")}으로 고쳤어요` : "출결을 다시 저장했어요";
+}
+
 const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(mo, d)]})`;
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
 const SAVE = "h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 출결 고치기 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
 function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
-  const [kind, setKind] = useState<"in" | "absent" | "none">(!rec ? "none" : "inn" in rec ? "in" : "absent");
-  const [inn, setInn] = useState(rec && "inn" in rec ? hm(rec.inn) : "09:00");
-  const [out, setOut] = useState(rec && "inn" in rec ? hm(rec.out) : "17:30");
-  const [why, setWhy] = useState(rec && "why" in rec ? rec.why : "");
+  const [kind, setKind] = useState<"in" | "absent" | "none">(rec?.inn != null ? "in" : rec?.why ? "absent" : "none");
+  const [inn, setInn] = useState(rec?.inn != null ? hm(rec.inn) : "09:00");
+  const [out, setOut] = useState(rec?.out != null ? hm(rec.out) : "17:30");
+  const [why, setWhy] = useState(rec?.why ?? "");
   const bad = kind === "in" && (!inn || !out || toMin(out) <= toMin(inn)) ? "퇴실이 입실보다 늦어야 해요" : kind === "absent" && !why ? "사유를 골라 주세요" : null;
   const save = () => {
     if (bad) return;
     const msg = `${x.name} 님 ${month.m + 1}/${d} 출결을 고쳤어요`;
-    onSet(kind === "in" ? { inn: toMin(inn), out: toMin(out), fix: STAMP } : kind === "absent" ? { why, fix: STAMP } : undefined, msg);
+    const note = { at: STAMP, by: MY_NAME, text: changeText(rec, kind, inn, out, why) };
+    const log = [...(rec?.log ?? []), note];
+    onSet(kind === "in" ? { inn: toMin(inn), out: toMin(out), log } : kind === "absent" ? { why, log } : { log }, msg);
   };
   const time = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
   return (
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <p className="text-[15px] font-semibold">{dateLabel(month, d)}</p>
-        {rec?.fix ? <p className="text-[13px] text-ink-3">{fixSentence(rec.fix)}</p> : null}
         <div role="radiogroup" aria-label="출결" className="mt-4 flex gap-1.5">
           {(
             [
@@ -293,7 +305,22 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
         ) : (
           <p className="mt-4 text-[14px] text-ink-2">그날 출결을 비워요</p>
         )}
-        {kind === "in" && !bad ? <p className="mt-3 text-[13px] text-ink-3">이용 시간 {dur(toMin(out) - toMin(inn))} · {band(toMin(out) - toMin(inn))}</p> : null}
+        {kind === "in" && !bad ? (
+          <div className="mt-5 grid grid-cols-[20px_64px_1fr] items-center gap-2 text-[14px]">
+            <Clock size={16} className="text-ink-3" />
+            <span className="text-ink-3">이용 시간</span>
+            <span className="flex items-center gap-1.5">
+              <b className="font-semibold tabular-nums">{dur(toMin(out) - toMin(inn))}</b>
+              <Tag>{band(toMin(out) - toMin(inn))}</Tag>
+            </span>
+          </div>
+        ) : null}
+        {rec?.log.length ? (
+          <>
+            <h3 className="mt-7 mb-3 text-[15px] font-semibold">출결 히스토리</h3>
+            <Timeline notes={rec.log} />
+          </>
+        ) : null}
       </div>
       <footer className="px-5 py-4">
         <button type="button" disabled={!!bad} onClick={save} className={SAVE}>
@@ -307,7 +334,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
 /** 결석 예정 (앞날): 없으면 사유 골라 넣기, 있으면 사유 · 등록한 사람과 빼기. 그날 송영 노선에서 빠진다 */
 function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
   const [why, setWhy] = useState("");
-  const has = rec && "why" in rec ? rec : null;
+  const has = rec?.why ? rec : null;
   return (
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
@@ -334,7 +361,7 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
             결석 예정 빼기
           </button>
         ) : (
-          <button type="button" disabled={!why} onClick={() => onSet({ why, plan: MY_NAME }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
+          <button type="button" disabled={!why} onClick={() => onSet({ why, plan: MY_NAME, log: [{ at: STAMP, by: MY_NAME, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
             {why ? "결석 예정으로 넣기" : "사유를 골라 주세요"}
           </button>
         )}

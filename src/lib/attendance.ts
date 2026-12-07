@@ -1,5 +1,5 @@
 // 오늘 출결 더미 (structure.md 5-1 · 15절, 기능정의서 4-4). 기준 11월 19일(목) 14:12
-import { NOW, elders, type Elder } from "@/lib/dummy";
+import { NOW, elders, type Elder, type Note } from "@/lib/dummy";
 
 export type AttState = "예정" | "송영 중" | "입실" | "퇴실" | "결석";
 /**
@@ -62,8 +62,15 @@ export const ORDER: AttState[] = ["송영 중", "예정", "결석", "입실", "�
 /** 칸 표기용 짧은 구간: 3-6 · 6-8 · 8-10 · 10-13 · 13+ (3시간 미만은 3-) */
 export const bandShort = (min: number) => band(min).replace("시간", "").replace("~", "-").replace(" 미만", "-").replace(" 초과", "+");
 
-/** 지난날 하루 기록. fix = 마지막으로 고친 사람 · 시각. absent에 plan이 있으면 앞날 결석 예정(등록한 사람) */
-export type DayRec = { inn: number; out: number; fix?: string } | { why: string; fix?: string; plan?: string };
+/**
+ * 하루 출결. inn이 있으면 출석, why가 있으면 결석(plan이 있으면 앞날 결석 예정 · 등록한 사람), 둘 다 없으면 기록 없음.
+ * log = 출결 히스토리 (자동 입실 · 퇴실, 누가 처리 · 고침, 메모), 오래된 것부터
+ */
+export type DayRec = { inn?: number; out?: number; why?: string; plan?: string; log: Note[] };
+/** 사람이 고친 적이 있는지 (월간 표의 주황 점) */
+export const lastFix = (r?: DayRec) => r?.log.findLast((n) => n.by && n.text.endsWith("고쳤어요"));
+export const AUTO_IN = "센터 안심구역에 들어오셔서 자동 입실했어요";
+export const AUTO_OUT = "센터 안심구역을 벗어나셔서 자동 퇴실했어요";
 export type Month = { y: number; m: number }; // m: 0~11
 export const THIS_MONTH: Month = { y: 2026, m: 10 };
 export const TODAY_DAY = 19;
@@ -89,13 +96,24 @@ function seedMonth(x: Elder, i: number, mo: Month): Record<string, DayRec> {
   for (let d = 1; d <= last; d++) {
     if (!visitDays(i).includes(dow(mo, d))) continue;
     const r = mix(`${x.id}${mo.m}${d}`);
-    if (r < 40) out[dayKey(mo, d)] = { why: ABSENT_WHY[r % 4] };
-    else {
-      // 대개 같은 때 오고 가시되 하루하루 조금씩 다르게. 열에 한 번쯤은 일찍 가신다
+    const md = `${mo.m + 1}/${d}`;
+    if (r < 40) {
+      const why = ABSENT_WHY[r % 4];
+      out[dayKey(mo, d)] = { why, log: [{ at: `${md} 08:${10 + (r % 40)}`, by: x.manager, text: `결석으로 처리했어요 · ${why}` }] };
+    } else {
+      // 대개 같은 때 오고 가시되 하루하루 조금씩 다르게. 열에 한 번쯤은 일찍 가신다. 일곱에 한 번은 직원이 직접 체크
       const inn = toMin("08:40") + ((r * 7) % 55);
       const early = r % 10 === 0 ? 150 : 0;
       const day = (x.service === "주간보호" ? toMin("16:50") + ((r * 13) % 50) : toMin("19:00") + ((r * 13) % 130)) - early;
-      out[dayKey(mo, d)] = { inn, out: day };
+      const hand = r % 7 === 0;
+      out[dayKey(mo, d)] = {
+        inn,
+        out: day,
+        log: [
+          hand ? { at: `${md} ${hm(inn)}`, by: x.manager, text: "입실 체크했어요" } : { at: `${md} ${hm(inn)}`, text: AUTO_IN },
+          { at: `${md} ${hm(day)}`, text: AUTO_OUT },
+        ],
+      };
     }
   }
   return out;
@@ -104,8 +122,24 @@ export function seedMonths(): Record<string, Record<string, DayRec>> {
   const all = Object.fromEntries(elders.map((x, i) => [x.id, { ...seedMonth(x, i, { y: 2026, m: 9 }), ...seedMonth(x, i, THIS_MONTH) }]));
   // 고친 기록 두 건과 앞날 결석 예정 한 건 (structure.md 5-3 예시)
   const [a, b] = [elders[1].id, elders[3].id];
-  all[a][dayKey(THIS_MONTH, 6)] = { inn: toMin("09:30"), out: toMin("19:10"), fix: "최유나 11/6 19:20" };
-  all[b][dayKey(THIS_MONTH, 13)] = { why: "병원", fix: "이서윤 11/13 10:05" };
-  all[a][dayKey(THIS_MONTH, 24)] = { why: "병원", plan: "이서윤" };
+  all[a][dayKey(THIS_MONTH, 6)] = {
+    inn: toMin("09:30"),
+    out: toMin("19:10"),
+    log: [
+      { at: "11/6 09:41", text: AUTO_IN },
+      { at: "11/6 19:10", text: AUTO_OUT },
+      { at: "11/6 19:20", by: "최유나", text: "입실 시각을 09:30으로 고쳤어요" },
+      { at: "11/6 19:21", by: "최유나", text: "아드님 차로 09:30에 오셨는데 워치를 늦게 차셨음" },
+    ],
+  };
+  all[b][dayKey(THIS_MONTH, 13)] = {
+    why: "병원",
+    log: [
+      { at: "11/13 08:20", by: "박지훈", text: "결석으로 처리했어요 · 가족 행사" },
+      { at: "11/13 08:21", by: "박지훈", text: "따님이 아침에 전화 주심. 정형외과 진료" },
+      { at: "11/13 10:05", by: "이서윤", text: "결석 사유를 「병원」으로 고쳤어요" },
+    ],
+  };
+  all[a][dayKey(THIS_MONTH, 24)] = { why: "병원", plan: "이서윤", log: [{ at: "11/18 16:02", by: "이서윤", text: "결석 예정으로 넣었어요 · 병원" }] };
   return all;
 }

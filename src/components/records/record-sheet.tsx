@@ -129,7 +129,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
           type="button"
           disabled={!ready}
           onClick={save}
-          className="h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3"
+          className="h-10 w-full rounded-control bg-brand-strong px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3"
         >
           {ready ? "저장" : picked ? "특이사항을 써 주세요" : "네 항목을 골라 주세요"}
         </button>

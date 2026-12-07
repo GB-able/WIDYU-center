@@ -566,8 +566,10 @@ export function HeartSheet({
   );
 }
 
-/** 점과 선으로 이은 기록 */
-function Timeline({ notes }: { notes: Note[] }) {
+/** 점과 선으로 이은 기록. 사람이 쓴 메모(「~했어요」로 끝나지 않는 글)는 흰 상자. 출결 히스토리도 같이 쓴다 */
+const isMemo = (n: Note) => !!n.by && !n.text.startsWith("상황을") && !/(했어요|고쳤어요|넣었어요|뺐어요|바꿨어요)( · .*)?$/.test(n.text);
+
+export function Timeline({ notes }: { notes: Note[] }) {
   return (
     <ol className="text-[14px]">
       {notes.map((n, i) => {
@@ -593,7 +595,7 @@ function Timeline({ notes }: { notes: Note[] }) {
                 {n.by ? ` · ${n.by}` : ""}
               </span>
               <span
-                className={`block ${n.by && !n.text.startsWith("상황을") ? "mt-1 rounded-control bg-surface px-3 py-2 text-ink" : "text-ink-2"}`}
+                className={`block ${isMemo(n) ? "mt-1 rounded-control bg-surface px-3 py-2 text-ink" : "text-ink-2"}`}
               >
                 {n.text}
               </span>
