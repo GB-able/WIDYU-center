@@ -35,6 +35,9 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
   const [manager, setManager] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [printing, setPrinting] = useState<string[] | null>(null);
+  // ponytail: 기타사항은 화면 안에서만 들고 있다. 저장이 필요하면 목업 서버로 옮긴다.
+  const [etc, setEtc] = useState<Record<string, string>>({});
+  const etcKey = (id: string) => `${id}-${month.y}-${month.m}`;
 
   useEffect(() => {
     if (!printing) return;
@@ -121,7 +124,7 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
           {cur ? (
             <div className="h-[calc(297mm*0.78)] w-[calc(210mm*0.78)] shrink-0">
               <div className="origin-top-left scale-[0.78] shadow-[0_2px_8px_rgb(0_0_0/0.12)]">
-                <Sheet x={cur.x} recs={cur.recs} month={month} />
+                <Sheet x={cur.x} recs={cur.recs} month={month} etc={etc[etcKey(cur.x.id)] ?? ""} onEtc={(v) => setEtc((e) => ({ ...e, [etcKey(cur.x.id)]: v }))} />
               </div>
             </div>
           ) : null}
@@ -133,7 +136,7 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
             <div className="print-area">
               {printing.map((id) => {
                 const r = byId.get(id)!;
-                return <Sheet key={id} x={r.x} recs={r.recs} month={month} />;
+                return <Sheet key={id} x={r.x} recs={r.recs} month={month} etc={etc[etcKey(id)] ?? ""} />;
               })}
             </div>,
             document.body,
@@ -144,7 +147,7 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
 }
 
 /** 상태변화 기록지 한 장 (A4, 종이 서식 그대로). 내용 칸: 네 항목 한 줄 + 특이사항. 서명 칸은 비운다. */
-function Sheet({ x, recs, month }: { x: Elder; recs: Rec[]; month: { y: number; m: number } }) {
+function Sheet({ x, recs, month, etc, onEtc }: { x: Elder; recs: Rec[]; month: { y: number; m: number }; etc: string; onEtc?: (v: string) => void }) {
   const ids = careIds[x.id];
   return (
     <article className="sheet">
@@ -205,7 +208,13 @@ function Sheet({ x, recs, month }: { x: Elder; recs: Rec[]; month: { y: number; 
         <tbody>
           <tr>
             <th className="w-[24mm]">기타사항</th>
-            <td />
+            <td>
+              {onEtc ? (
+                <textarea value={etc} onChange={(e) => onEtc(e.target.value)} aria-label="기타사항" placeholder="눌러서 적으면 인쇄에 함께 나와요" className="etc-input" />
+              ) : (
+                <p className="whitespace-pre-line">{etc}</p>
+              )}
+            </td>
           </tr>
         </tbody>
       </table>
