@@ -44,6 +44,8 @@ export const PanelWide = createContext(false);
 
 /** 열린 오른쪽 페이지들 (겹쳐 열리면 Esc는 맨 위 것만 닫는다) */
 const openPages: object[] = [];
+// 크게 보기는 다른 어르신 · 다른 페이지를 눌러 새로 열려도 그대로 둔다. 작게 보기를 눌러야 작아진다.
+let lastWide = false;
 
 export function SidePage({
   title,
@@ -62,7 +64,8 @@ export function SidePage({
   /** 크게 볼 때 내용 폭. 기본은 가운데 한 줄 */
   wideMax?: string;
 }) {
-  const [wide, setWide] = useState(false);
+  const [wide, setWideState] = useState(lastWide);
+  const setWide = (f: (v: boolean) => boolean) => setWideState((v) => (lastWide = f(v)));
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
