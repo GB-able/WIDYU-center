@@ -2,7 +2,15 @@
 
 // 화면 여러 곳에서 같이 쓰는 작은 조각. 규칙은 DESIGN.md Components.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, HeartPulse, MapPinOff, Watch } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, HeartPulse, MapPinOff, createLucideIcon } from "lucide-react";
+
+// 화면을 연 때부터 지난 초. 실시간 심박처럼 초마다 바뀌는 곳이 같은 시계를 본다(사전 렌더는 0).
+const T0 = Date.now();
+const everySecond = (fn: () => void) => {
+  const t = setInterval(fn, 1000);
+  return () => clearInterval(t);
+};
+export const useSeconds = () => useSyncExternalStore(everySecond, () => Math.floor((Date.now() - T0) / 1000), () => 0);
 
 /** 넓은 화면(1600px 이상)인지. 좁으면 메뉴와 어르신 목록이 접힌 채로 시작한다. 첫 화면(사전 렌더)은 넓다고 본다. */
 const WIDE = "(min-width: 1600px)";
@@ -20,10 +28,18 @@ export function useFold() {
   return [pref ?? !wide, setPref] as const;
 }
 
+/** lucide Watch + 위치 아이콘(MapPinOff)처럼 빗금. lucide에 WatchOff가 없다 */
+const WatchOff = createLucideIcon("WatchOff", [
+  ["path", { d: "M14.05 17.64A6 6 0 0 1 6.36 9.95M9.95 6.36A6 6 0 0 1 17.64 14.05" }],
+  ["path", { d: "m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.38 1.97" }],
+  ["path", { d: "m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.3-1.5" }],
+  ["path", { d: "m2 2 20 20" }],
+]);
+
 /** 연락이 필요한 이유(확인할 일 종류)의 아이콘과 짧은 이름. 목록 줄 · 태그에서 같이 쓴다. */
 export const REASON = {
   heart: { icon: HeartPulse, label: "심박 주의" },
-  off: { icon: Watch, label: "미착용" },
+  off: { icon: WatchOff, label: "미착용" },
   lost: { icon: MapPinOff, label: "위치 확인 안 됨" },
 } as const;
 

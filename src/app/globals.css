@@ -28,6 +28,9 @@
   --color-caution-on-dark: #ff9a8a;
   --color-off: #2557a7;
   --color-off-tint: #eef3fb;
+  /* 심박 기록에서 사건 중 지금 심박이 평소 범위일 때 (12/4 사용자 결정). 주의 빨강과 헷갈리지 않는 보라 */
+  --color-usual: #7b5bd6;
+  --color-usual-tint: #f4f1fd;
 
   /* 검은 판: 지금 고른 것 (목록 줄 · 지도 마커 · 선택된 칩) */
   --color-plate: #1e1e1d;
@@ -71,3 +74,41 @@
     scrollbar-color: var(--color-line-strong) transparent;
   }
 }
+
+/* 심박 아이콘이 지금 BPM 박자로 뛴다. 박자는 --beat(초)로 넣는다. 움직임 줄이기 설정이면 멈춘다. */
+@keyframes beat {
+  0%, 40%, 100% { transform: scale(1); }
+  15% { transform: scale(1.14); }
+}
+.animate-beat {
+  animation: beat var(--beat, 1s) ease-out infinite;
+}
+/* 심박 상태 동그라미(기존 앱 아이콘 세트, 12/6 확정): 정상 보라 · 주의 빨강 · 벗어 두심 회색 */
+.halo-normal { background: radial-gradient(circle, #e6d8fd 0 28%, #d6c0f9 50%, #ece2fe 72%); }
+.halo-caution { background: radial-gradient(circle, #f8d6d1 0 30%, #f5cbc5 50%, #fdeeec 72%); }
+.halo-off { background: radial-gradient(circle, #d0d0ce 0 30%, #cbcbc9 50%, #efefee 72%); }
+/* 검은 판(고른 타일) 위의 주의 동그라미 */
+.halo-dark { background: radial-gradient(circle, #5a3530 0 30%, #4a2e2a 50%, #363634 72%); }
+/* 심박 주의 중: 동그라미 둘레로 빨간 테가 두 겹 천천히 퍼진다 */
+.wave-caution { position: relative; }
+.wave-caution::before,
+.wave-caution::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(194 49 30 / 0.45);
+  animation: wave 2s ease-out infinite;
+}
+.wave-caution::after { animation-delay: 1s; }
+@keyframes wave {
+  from { transform: scale(0.7); opacity: 1; }
+  to { transform: scale(1.45); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-beat { animation: none; }
+  .wave-caution::before,
+  .wave-caution::after { animation: none; opacity: 0; }
+}
+
