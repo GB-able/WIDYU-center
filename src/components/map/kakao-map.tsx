@@ -13,28 +13,18 @@ declare global {
 export const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY;
 
 type Pt = { x: number; y: number };
+type LL = { lat: number; lng: number };
 
 // ponytail: 가짜 데이터는 동네 그림 좌표(x, y)라 센터를 실제 한 점에 놓고 환산한다. 실데이터가 위경도를 주면 지운다.
 const BASE = { lat: 37.6543, lng: 127.0565 };
 const ORIGIN = { x: 410, y: 420 }; // 그림 속 센터 자리
 const M_PER_UNIT = 250 / 112; // 그림에서 안심구역 250m = 112
-export const toLatLng = (p: Pt) => {
+export const toLatLng = (p: Pt | LL) => {
   const k = window.kakao.maps;
+  if ("lat" in p) return new k.LatLng(p.lat, p.lng);
   const dy = ((ORIGIN.y - p.y) * M_PER_UNIT) / 111320;
   const dx = ((p.x - ORIGIN.x) * M_PER_UNIT) / (111320 * Math.cos((BASE.lat * Math.PI) / 180));
   return new k.LatLng(BASE.lat + dy, BASE.lng + dx);
-};
-
-/** "M760 870 V620 H590" 같은 그림 경로(M·L·H·V만)를 점 목록으로 */
-const pathPoints = (d: string) => {
-  const out: Pt[] = [];
-  let cur = { x: 0, y: 0 };
-  for (const [, cmd, args] of d.matchAll(/([MLHV])\s*([^MLHV]*)/g)) {
-    const n = args.trim().split(/[\s,]+/).map(Number);
-    cur = cmd === "H" ? { x: n[0], y: cur.y } : cmd === "V" ? { x: cur.x, y: n[0] } : { x: n[0], y: n[1] };
-    out.push(cur);
-  }
-  return out;
 };
 
 const PANEL_SHIFT = 180;
@@ -51,12 +41,12 @@ const loadSdk = () =>
 
 const MapCtx = createContext<any>(null);
 
-export type Pin = { key: string; p: Pt; z: number; node: ReactNode };
+export type Pin = { key: string; p: Pt | LL; z: number; node: ReactNode };
 
 type Props = {
   center: Pt;
   radius: number; // m
-  routes: { travelled: string; ahead: string };
+  routes: { travelled: LL[]; ahead: LL[] };
   pins: Pin[];
   onFail: () => void;
   tools: (act: { zoomIn: () => void; zoomOut: () => void; fit: () => void }) => ReactNode;
@@ -69,12 +59,21 @@ export function KakaoMap({ center, radius, routes, pins, onFail, tools }: Props)
 
   useEffect(() => {
     let dead = false;
+    let ro: ResizeObserver | undefined;
     loadSdk().then(
       () => {
         if (dead || !box.current) return;
         const k = window.kakao.maps;
         const m = new k.Map(box.current, { center: toLatLng(center), level: 4 });
-        m.panBy(-PANEL_SHIFT, 0); // 왼쪽 정보 창을 뺀 면의 가운데에 센터가 오게
+        const home = () => {
+          m.relayout();
+          m.setCenter(toLatLng(center));
+          m.panBy(-PANEL_SHIFT, 0); // 왼쪽 정보 창을 뺀 면의 가운데에 센터가 오게
+        };
+        home();
+        // 지도 칸 크기가 바뀌면(첫 그리기 · 창 크기) 다시 맞춘다
+        ro = new ResizeObserver(home);
+        ro.observe(box.current);
         new k.Circle({
           map: m,
           center: toLatLng(center),
@@ -85,14 +84,15 @@ export function KakaoMap({ center, radius, routes, pins, onFail, tools }: Props)
           fillColor: "#1E1E1D",
           fillOpacity: 0.05,
         });
-        new k.Polyline({ map: m, path: pathPoints(routes.travelled).map(toLatLng), strokeWeight: 4, strokeColor: "#8F8F8B", strokeStyle: "shortdot" });
-        new k.Polyline({ map: m, path: pathPoints(routes.ahead).map(toLatLng), strokeWeight: 4, strokeColor: "#4B4B49" });
+        new k.Polyline({ map: m, path: routes.travelled.map(toLatLng), strokeWeight: 4, strokeColor: "#4B4B49", strokeOpacity: 0.9, strokeStyle: "shortdot" });
+        new k.Polyline({ map: m, path: routes.ahead.map(toLatLng), strokeWeight: 6, strokeColor: "#1E1E1D", strokeOpacity: 0.9 });
         setMap(m);
       },
       () => !dead && onFail(),
     );
     return () => {
       dead = true;
+      ro?.disconnect();
     };
     // 지도는 한 번만 만든다
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,7 +115,7 @@ export function KakaoMap({ center, radius, routes, pins, onFail, tools }: Props)
 }
 
 /** 지도 위 한 표시: 카카오 CustomOverlay 안에 React로 그린다(가운데 맞춤). */
-function KakaoPin({ p, z, children }: { p: Pt; z: number; children: ReactNode }) {
+function KakaoPin({ p, z, children }: { p: Pt | LL; z: number; children: ReactNode }) {
   const map = useContext(MapCtx);
   const [el] = useState(() => document.createElement("div"));
   const ov = useRef<any>(null);

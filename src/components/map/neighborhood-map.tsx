@@ -66,7 +66,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
   const toggle = (k: "center" | "van") => setPlace(active === k ? "none" : k);
   const [kakao, setKakao] = useState(!!KAKAO_KEY);
 
-  const pins: Pin[] = [
+  const pins = [
     {
       key: "center",
       p: CENTER,
@@ -110,7 +110,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
       z: active === x.id ? 10 : 1,
       node: <PersonMarker elder={x} selected={active === x.id} onSelect={(id) => (onSelect(id), setPlace(null))} />,
     })),
-  ];
+  ] satisfies Pin[];
 
   const tools = (act?: { zoomIn: () => void; zoomOut: () => void; fit: () => void }) => (
     <div className="absolute right-4 bottom-4 z-10 flex items-center gap-2">
@@ -129,7 +129,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
   if (kakao)
     return (
       <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F5F5F3]">
-        <KakaoMap center={CENTER} radius={250} routes={van} pins={pins} onFail={() => setKakao(false)} tools={tools} />
+        <KakaoMap center={CENTER} radius={250} routes={van.road} pins={pins.map((x) => (x.key === "van" ? { ...x, p: van.ll } : x))} onFail={() => setKakao(false)} tools={tools} />
       </div>
     );
 
