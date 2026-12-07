@@ -48,6 +48,9 @@ const TAG_TONE = {
   caution: "bg-surface text-caution",
   off: "bg-off-tint text-off",
   picked: "bg-plate-2 text-on-plate",
+  /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
+  bad: "bg-caution-tint text-caution",
+  pickedBad: "bg-plate-2 text-caution-on-dark",
 } as const;
 
 /** 태그: 상황 · 착용 · 안심구역 같은 짧은 말. 캡슐 12px 600. */

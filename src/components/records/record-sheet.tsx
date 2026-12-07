@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { ME, NOW, type Elder } from "@/lib/dummy";
-import { FIELD_KEYS, FIELDS, isBad, recentSummary, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, dayLabel, isBad, recentSummary, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
 
 /** 최근 3개월 = 13주 (이번 주 포함) */
 const SPAN = 13;
@@ -14,18 +14,19 @@ const MY_NAME = ME.split(" ")[0];
  * 기록 작성 창 (structure.md 7-1). 센터 기록 오른쪽 끝에서 나오는 페이지.
  *   위: 어떤 기록인지 · 작성자 · 담당자
  *   가운데: 네 항목 고르기 + 특이사항, 그 아래 지난 기록 요약(13주 흐름 · 숫자 한 줄 · 최근 3줄)
- *   아래: 닫기 · 저장 (네 항목을 다 골라야 저장된다)
+ *   아래: 닫기 · 저장 (네 항목과 특이사항이 있어야 저장된다. 변화가 없어도 특이사항은 쓴다: 평가 기준)
  */
 export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: Elder; list: Rec[]; week: number; onClose: () => void; onSave: (rec: Rec) => void }) {
   const old = list.find((r) => r.week === week);
   const [vals, setVals] = useState<Partial<Record<Field, string>>>(old ? Object.fromEntries(FIELD_KEYS.map((f) => [f, old[f]])) : {});
   const [note, setNote] = useState(old?.note ?? "");
-  const ready = FIELD_KEYS.every((f) => vals[f]);
-  const draft = ready ? ({ ...vals, note, week } as Rec) : null;
+  const ready = FIELD_KEYS.every((f) => vals[f]) && note.trim() !== "";
+  const picked = FIELD_KEYS.every((f) => vals[f]);
+  const draft = picked ? ({ ...vals, note: note.trim(), week } as Rec) : null;
 
   const save = () => {
-    if (!draft) return;
-    const today = "11/19";
+    if (!draft || !ready) return;
+    const today = dayLabel(new Date(2026, 10, 19));
     onSave(old ? { ...old, ...draft, edited: `${MY_NAME} · ${today} ${NOW}` } : { ...draft, date: today, by: MY_NAME });
   };
 
@@ -34,9 +35,9 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
   return (
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} place="top-0 w-[440px]">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        <p className="text-[15px] font-semibold">{week === 0 ? `이번 주 기록 · ${weekRange(0)}` : `${weekLabel(week)} 주 기록 수정`}</p>
+        <p className="text-[15px] font-semibold">{week === 0 ? "이번 주" : "지난"} 기록 · {weekRange(week)}</p>
         <p className="text-[13px] text-ink-3">
-          작성 {old && week === 0 ? old.by : MY_NAME}
+          작성 {old ? old.by : MY_NAME}
           {old ? ` · ${old.date} 씀` : ""}
           {old?.edited ? ` · ${old.edited} 수정` : ""}
         </p>
@@ -63,11 +64,14 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
             </div>
           ))}
           <label className="flex items-start gap-1.5">
-            <span className="w-16 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2">특이사항</span>
+            <span className="w-16 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2">
+              특이사항<span className="sr-only"> (필수)</span>
+            </span>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
+              required
               placeholder="변화가 없으면 오늘 지내신 모습을 적어 주세요"
               className="block min-h-24 min-w-0 flex-1 resize-none rounded-control bg-sunken px-3 py-2.5 text-[14px] leading-5 field-sizing-content placeholder:text-ink-3 focus:bg-surface focus:outline-2 focus:outline-ink"
             />
@@ -78,7 +82,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
           <p className="text-[12px] text-ink-3">최근 3개월</p>
           <Flow list={past} draft={draft} week={week} />
           <p className="mt-2 text-[13px] text-ink-2 tabular-nums">
-            나쁨 있는 주 {sum.bad}번 · 안 쓴 주 {sum.missing - (week < SPAN ? 1 : 0)}주 · 특이사항 {sum.notes}건
+            나쁨 있는 주 {sum.bad}번 · 안 쓴 주 {sum.missing - (week < SPAN ? 1 : 0)}주
           </p>
           <ul className="mt-3 flex flex-col gap-1">
             {past.slice(0, 3).map((r) => (
@@ -91,7 +95,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
                       {r[f]}
                     </span>
                   ))}
-                  {r.note ? <span className="mt-0.5 block truncate text-ink-3">{r.note}</span> : null}
+                  <span className="mt-0.5 block truncate text-ink-3">{r.note}</span>
                 </a>
               </li>
             ))}
@@ -112,7 +116,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave }: { elder: 
           onClick={save}
           className="h-10 rounded-control bg-brand-strong px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-sunken disabled:font-medium disabled:text-ink-3"
         >
-          {ready ? "저장" : "네 항목을 골라 주세요"}
+          {ready ? "저장" : picked ? "특이사항을 써 주세요" : "네 항목을 골라 주세요"}
         </button>
       </footer>
     </SidePage>

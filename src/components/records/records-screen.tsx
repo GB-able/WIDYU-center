@@ -1,20 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { Tag } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
-import { FIELD_KEYS, FIELDS, weekRange, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, OLDEST, startWeek, weekSpan, type Field, type Rec } from "@/lib/records";
 
 type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
 
+/** 그 주에 기록이 있어야 하는 분(이용 시작 뒤)과 그중 안 쓴 분 수 */
+const weekCount = (records: Props["records"], week: number) => {
+  const due = elders.filter((x) => startWeek[x.id] >= week);
+  return { due: due.length, missing: due.filter((x) => !records[x.id].some((r) => r.week === week)).length };
+};
+
 /**
  * 센터 기록 (structure.md 7절). 탭: 상태변화기록(미작성 수) · 인수인계(안 읽음 수).
- * 상태변화기록: 이번 주 작성 요약 한 줄 + 표. 미작성 줄은 옅은 빨강으로 맨 위(평가 대비, 8절 44). 작성은 오른쪽 페이지.
+ * 상태변화기록: 주 넘기기 + 그 주 작성 요약 한 줄 + 표 한 판. 안 쓴 줄은 옅은 빨강으로 맨 위(평가 대비, 8절 44). 작성은 오른쪽 페이지.
  */
 export function RecordsScreen({ records, onSave }: Props) {
   const [tab, setTab] = useState<"state" | "handover">("state");
-  const missing = elders.filter((x) => records[x.id][0]?.week !== 0).length;
+  const { missing } = weekCount(records, 0);
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
       <div role="tablist" aria-label="센터 기록" className="flex shrink-0 gap-1 pt-5 pb-4">
@@ -22,7 +29,7 @@ export function RecordsScreen({ records, onSave }: Props) {
         <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count="안 읽음 2" />
       </div>
       {tab === "state" ? (
-        <StateRecords records={records} missing={missing} onSave={onSave} />
+        <StateRecords records={records} onSave={onSave} />
       ) : (
         <p className="grid flex-1 place-items-center text-[15px] text-ink-3">인수인계는 다음 단계에서 만들어요</p>
       )}
@@ -45,7 +52,8 @@ function TabButton({ on, onClick, label, count }: { on: boolean; onClick: () => 
   );
 }
 
-function StateRecords({ records, missing, onSave }: Props & { missing: number }) {
+function StateRecords({ records, onSave }: Props) {
+  const [week, setWeek] = useState(0);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [editing, setEditing] = useState<{ id: string; week: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -55,68 +63,85 @@ function StateRecords({ records, missing, onSave }: Props & { missing: number })
     return () => clearTimeout(t);
   }, [toast]);
 
-  const total = elders.length;
-  // 미작성인 분이 먼저, 그 안에서는 명단 순서
+  const now = week === 0;
+  const { due, missing } = weekCount(records, week);
+  const missWord = now ? "미작성" : "안 씀";
+  // 그 주에 기록이 있어야 하는 분만. 안 쓴 분이 먼저, 그 안에서는 명단 순서
   const rows = elders
-    .map((x) => ({ x, list: records[x.id] }))
-    .map((r) => ({ ...r, now: r.list[0]?.week === 0 ? r.list[0] : null }))
-    .filter((r) => !onlyMissing || !r.now)
-    .sort((a, b) => Number(!!a.now) - Number(!!b.now));
+    .filter((x) => startWeek[x.id] >= week)
+    .map((x) => ({ x, rec: records[x.id].find((r) => r.week === week) ?? null }))
+    .filter((r) => !onlyMissing || !r.rec)
+    .sort((a, b) => Number(!!a.rec) - Number(!!b.rec));
   const editingElder = editing ? elders.find((x) => x.id === editing.id)! : null;
+  const step = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 pr-4 pb-3">
-        <h1 className="text-[20px] font-bold tracking-[-0.02em]">상태변화기록</h1>
-        <p className="text-[15px] text-ink-2 tabular-nums">
-          이번 주 <b className="text-ink">{total - missing}</b>/{total}명 작성 ·{" "}
-          {missing ? <b className="text-caution">미작성 {missing}명</b> : <b className="text-ink">미작성 없음</b>}
+      <div className="flex shrink-0 items-center gap-3 pr-4 pb-3">
+        <div className="flex h-10 items-center rounded-control bg-surface px-1">
+          <button type="button" onClick={() => setWeek((w) => w + 1)} disabled={week >= OLDEST} aria-label="앞 주" className={step}>
+            <ChevronLeft size={18} />
+          </button>
+          <span className="min-w-[184px] px-1.5 text-center text-[15px] font-semibold tabular-nums">
+            {now ? "이번 주 " : ""}
+            {weekSpan(week)}
+          </span>
+          <button type="button" onClick={() => setWeek((w) => w - 1)} disabled={now} aria-label="다음 주" className={step}>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+        {!now ? (
+          <button type="button" onClick={() => setWeek(0)} className="h-10 rounded-control bg-surface px-3 text-[14px] text-ink-2 hover:text-ink">
+            이번 주로
+          </button>
+        ) : null}
+        <p className="ml-1 text-[15px] text-ink-2 tabular-nums">
+          <b className="text-ink">{due - missing}</b>/{due}명 작성
+          {missing ? (
+            <>
+              {" · "}
+              <b className="text-caution">
+                {now ? "미작성" : "안 쓴 분"} {missing}명
+              </b>
+            </>
+          ) : null}
         </p>
-        <p className="text-[13px] text-ink-3">주 1회 쓰는 서식 · 이번 주 {weekRange(0)}</p>
         <button
           type="button"
           aria-pressed={onlyMissing}
           onClick={() => setOnlyMissing((v) => !v)}
-          className={`ml-auto h-8 self-center rounded-full px-3 text-[13px] transition-colors ${onlyMissing ? "bg-plate text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`}
+          className={`ml-auto h-8 rounded-full px-3 text-[13px] transition-colors ${onlyMissing ? "bg-plate text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`}
         >
-          미작성자만 보기 <span className={onlyMissing ? "text-on-plate-2" : "text-ink-3"}>{missing}</span>
+          {now ? "미작성자만 보기" : "안 쓴 분만 보기"} <span className={onlyMissing ? "text-on-plate-2" : "text-ink-3"}>{missing}</span>
         </button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
-        {rows.length ? (
-          <table className="w-full border-separate border-spacing-y-1.5 text-[14px] tabular-nums">
-            <thead className="sticky top-0 z-10 bg-canvas">
-              <tr className="text-left text-[13px] text-ink-3 [&>th]:px-3 [&>th]:pb-1 [&>th]:font-normal [&>th]:whitespace-nowrap">
-                <th>어르신</th>
-                <th>담당</th>
-                <th>이번 주</th>
+        <div className="overflow-hidden rounded-xl bg-surface">
+          <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
+            <thead className="sticky top-0 z-10 bg-surface">
+              <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
+                <th className="w-[148px]">어르신</th>
+                <th className="w-[76px]">담당</th>
                 {FIELD_KEYS.map((f) => (
-                  <th key={f}>{FIELDS[f].label}</th>
+                  <th key={f} className="w-[96px]">
+                    {FIELDS[f].label}
+                  </th>
                 ))}
-                <th className="w-full">특이사항</th>
-                <th>마지막 작성</th>
-                <th>
-                  <span className="sr-only">동작</span>
-                </th>
+                <th>특이사항</th>
+                <th className="w-[104px]">작성일</th>
+                <th className="w-[80px]">작성자</th>
+                <th className="w-[80px] text-right">관리</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ x, list, now }) => (
-                <Row
-                  key={x.id}
-                  elder={x}
-                  now={now}
-                  last={list[0]}
-                  picked={editing?.id === x.id}
-                  onWrite={() => setEditing({ id: x.id, week: 0 })}
-                />
+              {rows.map(({ x, rec }) => (
+                <Row key={x.id} elder={x} rec={rec} missWord={missWord} picked={editing?.id === x.id} onWrite={() => setEditing({ id: x.id, week })} />
               ))}
             </tbody>
           </table>
-        ) : (
-          <p className="grid h-60 place-items-center text-[15px] text-ink-3">이번 주 기록을 모두 썼어요</p>
-        )}
+          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요"}</p>}
+        </div>
       </div>
 
       {editing && editingElder ? (
@@ -141,49 +166,45 @@ function StateRecords({ records, missing, onSave }: Props & { missing: number })
   );
 }
 
-/** 표 한 줄. 미작성은 옅은 빨강, 쓰고 있는 줄은 검은 판, 나머지는 흰 줄. 나쁨 값만 빨강 글자. */
-function Row({ elder: x, now, last, picked, onWrite }: { elder: Elder; now: Rec | null; last?: Rec; picked: boolean; onWrite: () => void }) {
-  const tone = picked ? "bg-plate text-on-plate" : now ? "bg-surface" : "bg-caution-tint";
+/** 값 태그: 나쁨 쪽 값만 빨강. 쓰고 있는 줄(검은 판) 위에서는 어두운 태그 */
+function ValueTag({ field, value, picked }: { field: Field; value: string; picked: boolean }) {
+  const bad = value === FIELDS[field].bad;
+  return <Tag tone={picked ? (bad ? "pickedBad" : "picked") : bad ? "bad" : "plain"}>{value}</Tag>;
+}
+
+/** 표 한 줄. 안 쓴 줄은 옅은 빨강, 쓰고 있는 줄은 검은 판, 나머지는 흰 줄. 안 쓴 줄은 작성일 자리에 「미작성」(M1, 12/7). */
+function Row({ elder: x, rec, missWord, picked, onWrite }: { elder: Elder; rec: Rec | null; missWord: string; picked: boolean; onWrite: () => void }) {
+  const tone = picked ? "bg-plate text-on-plate" : rec ? "" : "bg-caution-tint";
   const dim = picked ? "text-on-plate-2" : "text-ink-3";
-  const cell = `h-11 px-3 whitespace-nowrap ${tone} first:rounded-l-xl last:rounded-r-xl`;
+  const sub = picked ? "text-on-plate" : "text-ink-2";
+  const cell = `h-12 px-3.5 whitespace-nowrap border-b border-line/70 ${tone}`;
   return (
-    <tr>
+    <tr className="[&:last-child>td]:border-b-0">
       <td className={cell}>
-        <span className="text-[15px] font-semibold">{x.name}</span> <span className={`text-[13px] ${dim}`}>{x.age}</span>
+        <span className="text-[15px] font-semibold">{x.name}</span> <span className={`text-[13px] ${dim}`}>{x.age}세</span>
       </td>
-      <td className={`${cell} ${picked ? "" : "text-ink-2"}`}>{x.manager}</td>
-      <td className={cell}>{now ? <Tag tone={picked ? "picked" : "plain"}>작성함</Tag> : <Tag tone={picked ? "picked" : "caution"}>미작성</Tag>}</td>
+      <td className={`${cell} ${sub}`}>{x.manager}</td>
       {FIELD_KEYS.map((f) => (
         <td key={f} className={cell}>
-          {now ? (
-            <span className={now[f] === FIELDS[f].bad ? `font-semibold ${picked ? "text-caution-on-dark" : "text-caution"}` : picked ? "" : "text-ink-2"}>{now[f]}</span>
-          ) : (
-            <span className={dim}>—</span>
-          )}
+          {rec ? <ValueTag field={f} value={rec[f]} picked={picked} /> : null}
         </td>
       ))}
-      <td className={`${cell} max-w-0`}>
-        <span className="block truncate" title={now?.note || undefined}>
-          {now?.note || <span className={dim}>—</span>}
-          {now?.edited ? <span className={`ml-1 text-[12px] ${dim}`}>(수정)</span> : null}
-        </span>
+      <td className={`${cell} truncate ${sub}`} title={rec?.note}>
+        {rec?.note}
+        {rec?.edited ? <span className={`ml-1 text-[12px] ${dim}`}>(수정)</span> : null}
       </td>
-      <td className={`${cell} text-[13px] ${dim}`}>{last ? `${last.date} · ${last.by}` : "없음"}</td>
+      <td className={`${cell} ${sub}`}>{rec ? rec.date : <Tag tone={picked ? "picked" : "caution"}>{missWord}</Tag>}</td>
+      <td className={`${cell} ${sub}`}>{rec?.by}</td>
       <td className={`${cell} text-right`}>
-        <span className="inline-flex items-center gap-1">
-          <a href={`#record-${x.id}`} className={`rounded-control px-2 py-1 text-[13px] ${picked ? "text-on-plate-2 hover:text-on-plate" : "text-ink-3 hover:bg-sunken hover:text-ink"}`}>
-            상세
-          </a>
-          {now ? (
-            <button type="button" onClick={onWrite} className={`h-8 rounded-control px-3 text-[13px] font-medium transition-colors ${picked ? "bg-plate-2 text-on-plate" : "bg-sunken text-ink-2 hover:text-ink"}`}>
-              수정
-            </button>
-          ) : (
-            <button type="button" onClick={onWrite} className="h-8 rounded-control bg-brand-strong px-3 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
-              작성
-            </button>
-          )}
-        </span>
+        {rec ? (
+          <button type="button" onClick={onWrite} className={`h-8 rounded-control px-3 text-[13px] font-medium transition-colors ${picked ? "bg-plate-2 text-on-plate" : "bg-sunken text-ink-2 hover:text-ink"}`}>
+            수정
+          </button>
+        ) : (
+          <button type="button" onClick={onWrite} className="h-8 rounded-control bg-brand-strong px-3 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+            작성
+          </button>
+        )}
       </td>
     </tr>
   );
