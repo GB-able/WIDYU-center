@@ -95,10 +95,10 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 gap-4 pr-4 pb-4">
+    <div className="flex min-h-0 flex-1 gap-4">
       {/* 왼쪽: 노선 목록(등원 · 귀가 묶음) + 고른 노선 카드 */}
-      <div className="flex w-[264px] shrink-0 flex-col gap-2 overflow-y-auto">
-        <nav aria-label="노선 고르기" className="rounded-panel bg-surface p-2">
+      <div className="flex w-[264px] shrink-0 flex-col gap-2 overflow-y-auto pb-4 [scrollbar-width:none]">
+        <nav aria-label="노선 고르기" className="rounded-xl bg-surface p-2">
           <RouteButton on={!pick} onClick={() => setPick(null)} name="전체 노선" sub={`${listed.length}명`} />
           {(["등원", "귀가"] as When[]).map((w) => (
             <div key={w} className="mt-2">
@@ -124,7 +124,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2 pb-3">
+        <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
           <NameSearch value={query} onChange={setQuery} />
           <ManagerSelect value={manager} onChange={setManager} />
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
@@ -132,7 +132,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
           </p>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
           <div className="overflow-hidden rounded-xl bg-surface">
             <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
               <thead className="sticky top-0 z-10 bg-surface">
@@ -379,7 +379,7 @@ function RouteCard({ route, st, lines, onBatch }: { route: Route; st: RouteState
   const riding = lines.filter((l) => l.leg.riding);
   const going = lines.filter((l) => !l.leg.out);
   return (
-    <section aria-label={`${routeName(route)} 노선`} className="flex flex-col gap-3 rounded-panel bg-surface p-4">
+    <section aria-label={`${routeName(route)} 노선`} className="flex flex-col gap-3 rounded-xl bg-surface p-4">
       <div className="flex items-center gap-2">
         <h2 className="text-[17px] font-bold">{routeName(route)}</h2>
         <Tag tone={st === "운행 중" ? "brand" : "plain"}>{STATE_TEXT(route, st)}</Tag>
@@ -435,7 +435,7 @@ function RouteSketch({ route, lines }: { route: Route; lines: Line[] }) {
   const car = riding && doneN > 0 && path[doneN] ? { x: (path[doneN - 1].x + path[doneN].x) / 2, y: (path[doneN - 1].y + path[doneN].y) / 2 } : null;
   const filled = (i: number) => i < doneStops;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-box bg-sunken" role="img" aria-label={`${routeName(route)} 정류장 ${going.length}곳`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-control bg-sunken" role="img" aria-label={`${routeName(route)} 정류장 ${going.length}곳`}>
       <path d={d(path)} fill="none" stroke="var(--color-ink-3)" strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" />
       {past.length > 1 ? <path d={d(car ? [...past, car] : past)} fill="none" stroke="var(--color-ink)" strokeWidth={4} strokeLinejoin="round" /> : null}
       {pts.map((p, i) => (
