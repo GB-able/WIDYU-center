@@ -32,10 +32,12 @@ export function TransportScreen(props: Props) {
 
 type Line = { route: Route; stop: Stop; n: number; leg: Leg };
 type Which = "up" | "down";
-/** 줄 묶음 순서: 0 차에 계심 · 1 빠짐(결석 · 미탑승 · 먼저 퇴실) · 2 출발 전 · 3 끝남 */
-const rank = (l: Line, st: RouteState) => (l.leg.riding ? 0 : l.leg.out || l.leg.miss ? 1 : st === "대기" ? 2 : 3);
+/** 줄 묶음 순서: 0 차에 계심 · 기다리심 · 1 빠짐(결석 · 미탑승 · 먼저 퇴실) · 2 출발 전 · 3 끝남 */
+const rank = (l: Line, st: RouteState) => (l.leg.riding || waiting(l, st) ? 0 : l.leg.out || l.leg.miss ? 1 : st === "대기" ? 2 : 3);
+/** 운행 중인 노선에서 아직 안 타신 분 (다음 정류장들) */
+const waiting = (l: Line, st: RouteState) => st === "운행 중" && !l.leg.up && !l.leg.out && !l.leg.miss && !l.leg.upBlock;
 const STATE_TEXT = (r: Route, st: RouteState) => (st === "대기" ? `${r.depart} 출발` : st);
-const LABEL = { 아침: { up: "승차", down: "센터 하차" }, 저녁: { up: "센터 승차", down: "하차" } } as const;
+const LABEL = { 등원: { up: "승차", down: "센터 하차" }, 귀가: { up: "센터 승차", down: "하차" } } as const;
 
 function Today({ att, rides, onAtt, onRide }: Props) {
   const [pick, setPick] = useState<string | null>(null);
@@ -56,10 +58,9 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   const q = query.trim();
   const keep = (l: Line) => (!manager || l.stop.elder.manager === manager) && (!q || l.stop.elder.name.includes(q));
   const scoped = all.flatMap((g) => g.lines).filter(keep);
-  // 전체에서는 결석하신 분을 아침 줄에만 한 번 보인다 (저녁 노선을 고르면 그 노선에도 보임)
-  const listed = pick ? scoped.filter((l) => l.route.id === pick) : scoped.filter((l) => !(l.leg.out === "결석" && l.route.when === "저녁"));
+  // 전체에서는 결석하신 분을 등원 줄에만 한 번 보인다 (귀가 노선을 고르면 그 노선에도 보임)
+  const listed = pick ? scoped.filter((l) => l.route.id === pick) : scoped.filter((l) => !(l.leg.out === "결석" && l.route.when === "귀가"));
   const rows = pick ? listed : [...listed].sort((a, b) => rank(a, stOf[a.route.id]) - rank(b, stOf[b.route.id]));
-  const count = (k: number) => listed.filter((l) => rank(l, stOf[l.route.id]) === k).length;
   // 노선 카드: 고른 노선, 없으면 운행 중인 노선, 그것도 없으면 다음에 출발할 노선
   const side = all.find((g) => g.route.id === pick) ?? all.find((g) => g.st === "운행 중") ?? all.find((g) => g.st === "대기") ?? all[0];
 
@@ -68,7 +69,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
     const x = l.stop.elder;
     const a = att[x.id];
     const r = rides[x.id] ?? {};
-    if (l.route.when === "아침") {
+    if (l.route.when === "등원") {
       if (which === "up") {
         onRide(x.id, { ...r, up: m, miss: undefined });
         if (m == null || a.st === "예정") onAtt(x.id, { ...a, st: m == null ? "예정" : "송영 중" });
@@ -80,7 +81,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   const check = (l: Line, which: Which) => {
     apply(l, which, NOW_MIN);
     const label = LABEL[l.route.when][which];
-    const tail = l.route.when === "아침" ? (which === "up" ? " · 출결 송영 중" : ` · 입실 ${NOW}`) : which === "up" ? ` · 퇴실 ${NOW}` : "";
+    const tail = l.route.when === "등원" ? (which === "up" ? " · 출결 송영 중" : ` · 입실 ${NOW}`) : which === "up" ? ` · 퇴실 ${NOW}` : "";
     say(l.stop.elder, `${label} 체크했어요${tail}`);
   };
   const miss = (l: Line, on: boolean) => {
@@ -89,19 +90,21 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   };
   const batch = (lines: Line[]) => {
     lines.forEach((l) => apply(l, "down", NOW_MIN));
-    const morning = lines[0].route.when === "아침";
+    const morning = lines[0].route.when === "등원";
     setToast(`${lines.length}명 ${morning ? `센터 하차 체크했어요 · 입실 ${NOW}` : "하차 체크했어요"}`);
   };
 
   return (
     <div className="flex min-h-0 flex-1 gap-4 pr-4 pb-4">
-      {/* 왼쪽: 노선 목록(아침 · 저녁 묶음) + 고른 노선 카드 */}
+      {/* 왼쪽: 노선 목록(등원 · 귀가 묶음) + 고른 노선 카드 */}
       <div className="flex w-[264px] shrink-0 flex-col gap-2 overflow-y-auto">
         <nav aria-label="노선 고르기" className="rounded-panel bg-surface p-2">
           <RouteButton on={!pick} onClick={() => setPick(null)} name="전체 노선" sub={`${listed.length}명`} />
-          {(["아침", "저녁"] as When[]).map((w) => (
+          {(["등원", "귀가"] as When[]).map((w) => (
             <div key={w} className="mt-2">
-              <p className="px-2.5 pb-1 text-[13px] text-ink-3">{w}</p>
+              <p className="px-2.5 pb-1 text-[13px] text-ink-3">
+                {w} <span className="text-ink-3/80">· {w === "등원" ? "집 → 센터" : "센터 → 집"}</span>
+              </p>
               {all
                 .filter((g) => g.route.when === w)
                 .map(({ route, st, lines }) => (
@@ -122,19 +125,6 @@ function Today({ att, rides, onAtt, onRide }: Props) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 pb-3">
-          <p className="mr-2 text-[15px] whitespace-nowrap text-ink-2 tabular-nums">
-            {[
-              ["차에 계신 분", count(0)],
-              ["노선에서 빠짐", count(1)],
-              ["출발 전", count(2)],
-              ["끝남", count(3)],
-            ].map(([label, n], i) => (
-              <span key={label}>
-                {i ? <span className="text-ink-3"> · </span> : null}
-                {label} <b className="font-bold text-ink">{n}명</b>
-              </span>
-            ))}
-          </p>
           <NameSearch value={query} onChange={setQuery} />
           <ManagerSelect value={manager} onChange={setManager} />
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
@@ -163,6 +153,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
                     l={l}
                     a={att[l.stop.elder.id]}
                     done={!pick && rank(l, stOf[l.route.id]) === 3}
+                    next={waiting(l, stOf[l.route.id])}
                     onCheck={(w) => check(l, w)}
                     onFix={(w, m) => {
                       apply(l, w, m);
@@ -213,7 +204,7 @@ const BTN_SUB = "h-8 rounded-control bg-sunken px-3 text-[13px] font-medium text
 
 type Edit = { which: Which } | { which: "miss" };
 
-function Row({ l, a, done, onCheck, onFix, onMiss, onBlocked }: { l: Line; a: Att; done: boolean; onCheck: (w: Which) => void; onFix: (w: Which, m: number | undefined) => void; onMiss: (on: boolean) => void; onBlocked: (why: string) => void }) {
+function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line; a: Att; done: boolean; next: boolean; onCheck: (w: Which) => void; onFix: (w: Which, m: number | undefined) => void; onMiss: (on: boolean) => void; onBlocked: (why: string) => void }) {
   const [edit, setEdit] = useState<Edit | null>(null);
   const { route, stop, n, leg } = l;
   const x = stop.elder;
@@ -253,10 +244,10 @@ function Row({ l, a, done, onCheck, onFix, onMiss, onBlocked }: { l: Line; a: At
               <Blocked why={leg.upBlock} onBlocked={onBlocked} />
             ) : (
               <span className="inline-flex gap-1.5">
-                <button type="button" onClick={() => onCheck("up")} className={BTN_SUB}>
+                <button type="button" onClick={() => onCheck("up")} className={next ? BTN_MAIN : BTN_SUB}>
                   {label.up}
                 </button>
-                {route.when === "아침" ? (
+                {route.when === "등원" ? (
                   <button type="button" onClick={() => onMiss(true)} className={BTN_SUB}>
                     미탑승
                   </button>
@@ -297,7 +288,7 @@ function Row({ l, a, done, onCheck, onFix, onMiss, onBlocked }: { l: Line; a: At
             </button>
           </Overlay>
         ) : edit ? (
-          <TimeEdit key={edit.which} label={label[edit.which]} leg={leg} a={a} which={edit.which} morning={route.when === "아침"} undoBlock={undoBlock(edit.which)} onClose={() => setEdit(null)} onSave={(m) => (onFix(edit.which, m), setEdit(null))} />
+          <TimeEdit key={edit.which} label={label[edit.which]} leg={leg} a={a} which={edit.which} morning={route.when === "등원"} undoBlock={undoBlock(edit.which)} onClose={() => setEdit(null)} onSave={(m) => (onFix(edit.which, m), setEdit(null))} />
         ) : null}
       </td>
     </tr>
@@ -431,11 +422,11 @@ function RouteSketch({ route, lines }: { route: Route; lines: Line[] }) {
     return { x: 20 + t * (W - 90), y: H - 24 - t * (H - 76) + (i % 2 ? -14 : 10) };
   });
   const center = { x: W - 32, y: 32 };
-  // 아침은 집들 → 센터, 저녁은 센터 → 집들
-  const morning = route.when === "아침";
+  // 등원은 집들 → 센터, 귀가는 센터 → 집들
+  const morning = route.when === "등원";
   const path = morning ? [...pts, center] : [center, ...pts];
   const doneStops = going.filter((l) => (morning ? l.leg.up : l.leg.down)).length;
-  // 아침은 모두 센터에서 내리셨으면 센터까지, 저녁은 센터에서 출발했으면 센터부터 진하게
+  // 등원은 모두 센터에서 내리셨으면 센터까지, 귀가는 센터에서 출발했으면 센터부터 진하게
   const arrived = going.some((l) => l.leg.up) && going.every((l) => !l.leg.up || l.leg.down);
   const doneN = morning ? doneStops + (arrived ? 1 : 0) : doneStops + (going.some((l) => l.leg.up) ? 1 : 0);
   const riding = going.some((l) => l.leg.riding);

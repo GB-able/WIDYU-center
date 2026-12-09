@@ -41,7 +41,7 @@ const stayMin = (note: string) => {
   const m = note.match(/(?:(\d+)시간)?\s*(?:(\d+)분)?째/);
   return m ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) : 300;
 };
-const ABSENT: Record<string, string> = { 오복남: "병원", 정막례: "몸이 안 좋으심" };
+const ABSENT: Record<string, string> = { 오복남: "병원" };
 const STAY: Record<string, number> = { 박정자: 318, 윤재길: 326 }; // 센터 밖에 계신 두 분은 지도에 머문 시간이 없다
 
 function seed(x: Elder, i: number): Att {
@@ -49,6 +49,8 @@ function seed(x: Elder, i: number): Att {
   const van = vanOf(x.id);
   if (x.place === "van") return { st: "송영 중", plan, van: "2호차" };
   if (ABSENT[x.name]) return { st: "결석", plan, van, why: ABSENT[x.name] };
+  // 정막례: 등원 2호차 다음 정류장에서 기다리시는 중 (12/9)
+  if (x.place === "home") return { st: "예정", plan, van };
   const inn = NOW_MIN - (STAY[x.name] ?? stayMin(x.placeNote));
   // 박정자: 13:48 새봄경로당으로 나가셔서 안심구역을 벗어남 → 자동 퇴실
   if (x.place === "out") return { st: "퇴실", autoOut: true, inn, out: NOW_MIN - stayMin(x.placeNote), plan, van };

@@ -1,23 +1,24 @@
-// 오늘 송영 더미 (structure.md 6-1 · 15절, 기능정의서 4-5). 기준 11월 19일(목) 14:12, 아침 2호차 운행 중.
+// 오늘 송영 더미 (structure.md 6-1 · 15절, 기능정의서 4-5). 기준 11월 19일(목) 14:12, 등원 2호차 운행 중.
 import { elders, toMin, type Elder } from "@/lib/dummy";
 import type { Att } from "@/lib/attendance";
 
-export type When = "아침" | "저녁";
+/** 12/9: 등원 · 귀가 대신 용도로. 등원 = 집 → 센터, 귀가 = 센터 → 집 */
+export type When = "등원" | "귀가";
 export type Route = { id: string; when: When; car: 1 | 2 | 3; depart: string; driver: string; phone: string; plate: string; seats: number };
-/** 승차지(아침) · 하차지(저녁). 12/9: 따로 정하지 않으면 같은 곳 */
+/** 승차지(등원) · 하차지(귀가). 12/9: 따로 정하지 않으면 같은 곳 */
 export type Spot = { place: string; addr: string };
 
 export const ROUTES: Route[] = [
-  { id: "m1", when: "아침", car: 1, depart: "08:10", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
-  { id: "m2", when: "아침", car: 2, depart: "13:35", driver: "장현수", phone: "010-4417-2290", plate: "34나 7812", seats: 8 },
-  { id: "m3", when: "아침", car: 3, depart: "08:05", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
-  { id: "e1", when: "저녁", car: 1, depart: "17:30", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
-  { id: "e2", when: "저녁", car: 2, depart: "17:40", driver: "장현수", phone: "010-4417-2290", plate: "34나 7812", seats: 8 },
-  { id: "e3", when: "저녁", car: 3, depart: "19:40", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
+  { id: "m1", when: "등원", car: 1, depart: "08:10", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
+  { id: "m2", when: "등원", car: 2, depart: "13:35", driver: "장현수", phone: "010-4417-2290", plate: "34나 7812", seats: 8 },
+  { id: "m3", when: "등원", car: 3, depart: "08:05", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
+  { id: "e1", when: "귀가", car: 1, depart: "17:30", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
+  { id: "e2", when: "귀가", car: 2, depart: "17:40", driver: "장현수", phone: "010-4417-2290", plate: "34나 7812", seats: 8 },
+  { id: "e3", when: "귀가", car: 3, depart: "19:40", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
 ];
 export const routeName = (r: Route) => `${r.when} ${r.car}호차`;
 
-/** 아침 노선의 정류장 순서 = 배열 순서. [이름, 승차지, 주소, 예정 시각] */
+/** 등원 노선의 정류장 순서 = 배열 순서. [이름, 승차지, 주소, 예정 시각] */
 const MORNING: Record<string, [string, string, string, string][]> = {
   m1: [
     ["한말분", "집 앞", "햇살로 88", "08:15"],
@@ -34,8 +35,9 @@ const MORNING: Record<string, [string, string, string, string][]> = {
     ["강복례", "집 앞", "솔내길 52", "13:40"],
     ["오복남", "집 앞", "솔내길 18", "13:46"],
     ["문옥자", "새봄경로당 앞", "새봄길 41", "13:52"],
-    ["정막례", "집 앞", "가람북로 27", "13:58"],
     ["정길수", "딸네 집", "가람북로 64", "14:02"],
+    // 12/9 시연: 아직 안 타신 분 (다음 정류장)
+    ["정막례", "집 앞", "가람북로 27", "14:14"],
   ],
   m3: [
     ["최말순", "집 앞", "솔내길 77", "08:10"],
@@ -57,33 +59,33 @@ export type Stop = { elder: Elder; spot: Spot; plan: number };
 const morning: Record<string, Stop[]> = Object.fromEntries(
   Object.entries(MORNING).map(([id, list]) => [id, list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr }, plan: toMin(t) }))]),
 );
-const morningOf = (elderId: string) => ROUTES.find((r) => r.when === "아침" && morning[r.id].some((s) => s.elder.id === elderId));
+const morningOf = (elderId: string) => ROUTES.find((r) => r.when === "등원" && morning[r.id].some((s) => s.elder.id === elderId));
 
-/** 출결 표의 송영 칸 (아침 노선 호차). 노선이 없으면 가족이 모시고 오는 분 */
+/** 출결 표의 송영 칸 (등원 노선 호차). 노선이 없으면 가족이 모시고 오는 분 */
 export const vanOf = (elderId: string) => {
   const r = morningOf(elderId);
   return r ? `${r.car}호차` : null;
 };
 
 /**
- * 저녁 노선: 예정 퇴실이 17:30 이전이면 아침과 같은 호차(2호차는 1호차로 합침), 19:30이면 저녁 3호차, 21:00은 가족이 모심.
+ * 귀가 노선: 예정 퇴실이 17:30 이전이면 등원과 같은 호차(2호차는 1호차로 합침), 19:30이면 귀가 3호차, 21:00은 가족이 모심.
  * 예정 시각은 출발 + 정류장마다 7분 (structure.md 6-2와 같은 규칙).
  */
 export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
-  if (r.when === "아침") return morning[r.id];
+  if (r.when === "등원") return morning[r.id];
   const eveningCar = (morningCar: number, plan: number) => (plan === toMin("19:30") ? 3 : plan > toMin("17:30") ? null : morningCar === 3 ? 2 : 1);
-  const mine = ROUTES.filter((m) => m.when === "아침").flatMap((m) => morning[m.id].filter((s) => eveningCar(m.car, att[s.elder.id].plan) === r.car));
+  const mine = ROUTES.filter((m) => m.when === "등원").flatMap((m) => morning[m.id].filter((s) => eveningCar(m.car, att[s.elder.id].plan) === r.car));
   return mine.map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
 }
 
 /**
  * 송영 체크 중 출결에 남지 않는 것만 따로 둔다 (분).
- * miss = 아침 정류장에 갔는데 안 타심(12/9). 출결은 예정 그대로 둔다.
- * 센터 하차(아침) = 출결 입실 시각, 센터 승차(저녁) = 출결 퇴실 시각이라 출결에서 체크해도 송영이 같이 채워진다(기능정의서 7절).
+ * miss = 등원 정류장에 갔는데 안 타심(12/9). 출결은 예정 그대로 둔다.
+ * 센터 하차(등원) = 출결 입실 시각, 센터 승차(귀가) = 출결 퇴실 시각이라 출결에서 체크해도 송영이 같이 채워진다(기능정의서 7절).
  */
 export type Ride = { up?: number; down?: number; miss?: boolean };
 
-/** 시연 시작 값: 아침 1·3호차는 정류장 예정 + 1분에 승차. 권태수는 승차 체크를 빠뜨려 입실로 채워졌다. */
+/** 시연 시작 값: 등원 1·3호차는 정류장 예정 + 1분에 승차. 권태수는 승차 체크를 빠뜨려 입실로 채워졌다. */
 export function seedRides(): Record<string, Ride> {
   const r: Record<string, Ride> = {};
   for (const id of ["m1", "m3"]) for (const s of morning[id]) if (s.elder.name !== "권태수") r[s.elder.id] = { up: s.plan + 1 };
@@ -104,20 +106,20 @@ export type Leg = {
   downBlock?: string;
   /** 지금 차에 계심 */
   riding: boolean;
-  /** 아침 정류장에서 안 타심 */
+  /** 등원 정류장에서 안 타심 */
   miss?: boolean;
 };
 
 export function legOf(r: Route, x: Elder, a: Att, ride: Ride = {}): Leg {
   if (a.st === "결석") return { out: "결석", riding: false };
-  if (r.when === "아침") {
+  if (r.when === "등원") {
     const inCenter = a.st === "입실" || a.st === "퇴실";
     if (ride.miss && !inCenter) return { miss: true, riding: false, downBlock: "타지 않으셨어요" };
     const up = ride.up != null ? { at: ride.up } : inCenter ? { at: a.inn!, filled: true } : undefined;
     const down = inCenter ? { at: a.inn!, auto: a.autoIn } : undefined;
     return { up, down, riding: a.st === "송영 중", upBlock: inCenter && !up ? "이미 입실하셨어요" : undefined, downBlock: up ? undefined : "승차 체크가 먼저예요" };
   }
-  // 저녁: 센터 안심구역을 벗어나 자동 퇴실한 분은 차를 타지 않으셨다
+  // 귀가: 센터 안심구역을 벗어나 자동 퇴실한 분은 차를 타지 않으셨다
   if (a.st === "퇴실" && a.autoOut) return { out: "먼저 퇴실", riding: false };
   const up = a.st === "퇴실" ? { at: a.out! } : undefined;
   return { up, down: ride.down != null ? { at: ride.down } : undefined, riding: !!up && ride.down == null, upBlock: a.st === "입실" ? undefined : "입실한 분만 탈 수 있어요", downBlock: up ? undefined : "센터 승차가 먼저예요" };

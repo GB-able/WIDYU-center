@@ -135,7 +135,7 @@ function Today({ att, onChange }: Props) {
           elder={absentElder}
           onClose={() => setAbsentFor(null)}
           onSave={(why, memo) => {
-            act(absentElder, { ...att[absentElder.id], st: "결석", why, memo }, "오늘 결석으로 바꿨어요. 아침 · 저녁 송영 노선에서 뺐어요");
+            act(absentElder, { ...att[absentElder.id], st: "결석", why, memo }, "오늘 결석으로 바꿨어요. 등원 · 귀가 송영 노선에서 뺐어요");
             setAbsentFor(null);
           }}
         />
@@ -365,7 +365,7 @@ function TimeEdit({ a, edit, dark, onClose, onSave }: { a: Att; edit: Edit; dark
   );
 }
 
-/** 결석 처리 (structure.md 5-1): 사유 고르기 + 메모. 저장하면 오늘 아침 · 저녁 송영 노선에서 빠진다. */
+/** 결석 처리 (structure.md 5-1): 사유 고르기 + 메모. 저장하면 오늘 등원 · 귀가 송영 노선에서 빠진다. */
 function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () => void; onSave: (why: string, memo?: string) => void }) {
   const [why, setWhy] = useState("");
   const [memo, setMemo] = useState("");
