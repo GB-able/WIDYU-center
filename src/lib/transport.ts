@@ -1,0 +1,127 @@
+// 오늘 송영 더미 (structure.md 6-1 · 15절, 기능정의서 4-5). 기준 11월 19일(목) 14:12, 아침 2호차 운행 중.
+import { elders, toMin, type Elder } from "@/lib/dummy";
+import type { Att } from "@/lib/attendance";
+
+export type When = "아침" | "저녁";
+export type Route = { id: string; when: When; car: 1 | 2 | 3; depart: string; driver: string; phone: string; plate: string; seats: number };
+/** 승차지(아침) · 하차지(저녁). 12/9: 따로 정하지 않으면 같은 곳 */
+export type Spot = { place: string; addr: string };
+
+export const ROUTES: Route[] = [
+  { id: "m1", when: "아침", car: 1, depart: "08:10", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
+  { id: "m2", when: "아침", car: 2, depart: "13:35", driver: "장현수", phone: "010-4417-2290", plate: "34나 7812", seats: 8 },
+  { id: "m3", when: "아침", car: 3, depart: "08:05", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
+  { id: "e1", when: "저녁", car: 1, depart: "17:30", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
+  { id: "e2", when: "저녁", car: 2, depart: "17:40", driver: "장현수", phone: "010-4417-2290", plate: "34나 7812", seats: 8 },
+  { id: "e3", when: "저녁", car: 3, depart: "19:40", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
+];
+export const routeName = (r: Route) => `${r.when} ${r.car}호차`;
+
+/** 아침 노선의 정류장 순서 = 배열 순서. [이름, 승차지, 주소, 예정 시각] */
+const MORNING: Record<string, [string, string, string, string][]> = {
+  m1: [
+    ["한말분", "집 앞", "햇살로 88", "08:15"],
+    ["조순자", "집 앞", "가람북로 12", "08:21"],
+    ["신명례", "새봄경로당 앞", "새봄길 41", "08:27"],
+    ["김영순", "집 앞", "새봄길 17", "08:32"],
+    ["박정자", "새봄경로당 앞", "새봄길 41", "08:27"],
+    ["백남환", "집 앞", "새봄길 9", "08:38"],
+    ["고옥희", "딸네 집", "솔내길 63", "08:43"],
+    ["장복순", "집 앞", "햇살로 140", "08:48"],
+  ],
+  // 12/9 시연 장면: 늦은 등원 노선이 지금 센터로 오는 중
+  m2: [
+    ["강복례", "집 앞", "솔내길 52", "13:40"],
+    ["오복남", "집 앞", "솔내길 18", "13:46"],
+    ["문옥자", "새봄경로당 앞", "새봄길 41", "13:52"],
+    ["정막례", "집 앞", "가람북로 27", "13:58"],
+    ["정길수", "딸네 집", "가람북로 64", "14:02"],
+  ],
+  m3: [
+    ["최말순", "집 앞", "솔내길 77", "08:10"],
+    ["김순덕", "집 앞", "햇살로 152", "08:16"],
+    ["유판례", "아들네 집", "가람북로 51", "08:22"],
+    ["권태수", "집 앞", "가람북로 33", "08:27"],
+    ["송귀님", "집 앞", "솔내길 9", "08:33"],
+    ["홍기식", "집 앞", "가람남로 6", "08:38"],
+    ["이춘자", "새봄경로당 앞", "새봄길 41", "08:43"],
+    ["서만석", "집 앞", "가람남로 21", "08:49"],
+  ],
+};
+// 같은 경로당 앞에서 타시는 두 분은 순서를 붙여 둔다
+MORNING.m1.sort((a, b) => a[3].localeCompare(b[3]));
+
+const byName = (n: string) => elders.find((x) => x.name === n)!;
+export type Stop = { elder: Elder; spot: Spot; plan: number };
+
+const morning: Record<string, Stop[]> = Object.fromEntries(
+  Object.entries(MORNING).map(([id, list]) => [id, list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr }, plan: toMin(t) }))]),
+);
+const morningOf = (elderId: string) => ROUTES.find((r) => r.when === "아침" && morning[r.id].some((s) => s.elder.id === elderId));
+
+/** 출결 표의 송영 칸 (아침 노선 호차). 노선이 없으면 가족이 모시고 오는 분 */
+export const vanOf = (elderId: string) => {
+  const r = morningOf(elderId);
+  return r ? `${r.car}호차` : null;
+};
+
+/**
+ * 저녁 노선: 예정 퇴실이 17:30 이전이면 아침과 같은 호차(2호차는 1호차로 합침), 19:30이면 저녁 3호차, 21:00은 가족이 모심.
+ * 예정 시각은 출발 + 정류장마다 7분 (structure.md 6-2와 같은 규칙).
+ */
+export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
+  if (r.when === "아침") return morning[r.id];
+  const eveningCar = (morningCar: number, plan: number) => (plan === toMin("19:30") ? 3 : plan > toMin("17:30") ? null : morningCar === 3 ? 2 : 1);
+  const mine = ROUTES.filter((m) => m.when === "아침").flatMap((m) => morning[m.id].filter((s) => eveningCar(m.car, att[s.elder.id].plan) === r.car));
+  return mine.map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
+}
+
+/**
+ * 송영 체크 중 출결에 남지 않는 것만 따로 둔다 (분).
+ * 센터 하차(아침) = 출결 입실 시각, 센터 승차(저녁) = 출결 퇴실 시각이라 출결에서 체크해도 송영이 같이 채워진다(기능정의서 7절).
+ */
+export type Ride = { up?: number; down?: number };
+
+/** 시연 시작 값: 아침 1·3호차는 정류장 예정 + 1분에 승차. 권태수는 승차 체크를 빠뜨려 입실로 채워졌다. */
+export function seedRides(): Record<string, Ride> {
+  const r: Record<string, Ride> = {};
+  for (const id of ["m1", "m3"]) for (const s of morning[id]) if (s.elder.name !== "권태수") r[s.elder.id] = { up: s.plan + 1 };
+  const m2: Record<string, string> = { 강복례: "13:41", 문옥자: "13:53", 정길수: "14:04" };
+  for (const [n, t] of Object.entries(m2)) r[byName(n).id] = { up: toMin(t) };
+  return r;
+}
+
+/** 줄 하나의 상태: 이 줄에서 지금 할 수 있는 일과 보여 줄 말 */
+export type Leg = {
+  /** 승차 · 하차 칸에 보일 시각. filled = 다른 체크(입실)로 채워짐 */
+  up?: { at: number; filled?: boolean; auto?: boolean };
+  down?: { at: number; auto?: boolean };
+  /** 이 줄이 노선에서 빠진 이유: 결석, 또는 센터 안심구역을 벗어나 먼저 퇴실 */
+  out?: "결석" | "먼저 퇴실";
+  /** 승차 버튼을 못 누르는 이유 */
+  upBlock?: string;
+  downBlock?: string;
+  /** 지금 차에 계심 */
+  riding: boolean;
+};
+
+export function legOf(r: Route, x: Elder, a: Att, ride: Ride = {}): Leg {
+  if (a.st === "결석") return { out: "결석", riding: false };
+  if (r.when === "아침") {
+    const inCenter = a.st === "입실" || a.st === "퇴실";
+    const up = ride.up != null ? { at: ride.up } : inCenter ? { at: a.inn!, filled: true } : undefined;
+    const down = inCenter ? { at: a.inn!, auto: a.autoIn } : undefined;
+    return { up, down, riding: a.st === "송영 중", upBlock: inCenter && !up ? "이미 입실하셨어요" : undefined, downBlock: up ? undefined : "승차 체크가 먼저예요" };
+  }
+  // 저녁: 센터 안심구역을 벗어나 자동 퇴실한 분은 차를 타지 않으셨다
+  if (a.st === "퇴실" && a.autoOut) return { out: "먼저 퇴실", riding: false };
+  const up = a.st === "퇴실" ? { at: a.out! } : undefined;
+  return { up, down: ride.down != null ? { at: ride.down } : undefined, riding: !!up && ride.down == null, upBlock: a.st === "입실" ? undefined : "입실한 분만 탈 수 있어요", downBlock: up ? undefined : "센터 승차가 먼저예요" };
+}
+
+export type RouteState = "대기" | "운행 중" | "완료";
+/** 노선 상태 (기능정의서 4-5): 승차 체크가 없으면 대기, 차에 계신 분이 있으면 운행 중, 아니면 완료 */
+export function routeState(legs: Leg[]): RouteState {
+  if (legs.some((l) => l.riding)) return "운행 중";
+  return legs.some((l) => l.up) ? "완료" : "대기";
+}

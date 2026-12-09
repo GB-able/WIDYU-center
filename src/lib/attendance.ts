@@ -1,5 +1,8 @@
 // 오늘 출결 더미 (structure.md 5-1 · 15절, 기능정의서 4-4). 기준 11월 19일(목) 14:12
-import { NOW, elders, type Elder, type Note } from "@/lib/dummy";
+import { NOW, elders, toMin, type Elder, type Note } from "@/lib/dummy";
+import { vanOf } from "@/lib/transport";
+
+export { toMin };
 
 export type AttState = "예정" | "송영 중" | "입실" | "퇴실" | "결석";
 /**
@@ -11,7 +14,6 @@ export type Att = { st: AttState; autoIn?: boolean; autoOut?: boolean; inn?: num
 /** 결석 사유 (12/7 월간 출결 목록으로 통일, 8절 26) */
 export const ABSENT_WHY = ["병원", "가족 행사", "몸이 안 좋으심", "기타"] as const;
 
-export const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 export const NOW_MIN = toMin(NOW);
 export const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export const dur = (m: number) => (m < 60 ? `${m}분` : m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m / 60}시간`);
@@ -44,7 +46,7 @@ const STAY: Record<string, number> = { 박정자: 318, 윤재길: 326 }; // 센�
 
 function seed(x: Elder, i: number): Att {
   const plan = x.service === "주간보호" ? toMin("17:30") : i % 2 ? toMin("19:30") : toMin("21:00");
-  const van = i % 4 === 0 ? null : `${(i % 3) + 1}호차`;
+  const van = vanOf(x.id);
   if (x.place === "van") return { st: "송영 중", plan, van: "2호차" };
   if (ABSENT[x.name]) return { st: "결석", plan, van, why: ABSENT[x.name] };
   const inn = NOW_MIN - (STAY[x.name] ?? stayMin(x.placeNote));

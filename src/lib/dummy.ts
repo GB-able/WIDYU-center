@@ -70,6 +70,8 @@ export type Elder = {
 };
 
 export const NOW = "14:12";
+/** 「08:15」 → 0시부터 지난 분 */
+export const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 
 /** 끝난 일 3건 (structure.md 15절, 12/4 종류를 다시 정하며 바꿈) */
 const DONE: Record<string, Elder["item"]> = {
