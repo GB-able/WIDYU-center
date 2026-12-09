@@ -95,9 +95,10 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 gap-4">
+    <div className="flex min-h-0 flex-1 items-start gap-4 overflow-y-auto">
+      {/* 12/9: 스크롤은 화면 오른쪽 끝 하나. 왼쪽 노선 목록 · 카드는 제자리에 붙어 있고, 넘치면 표와 함께 내려간다 */}
       {/* 왼쪽: 노선 목록(등원 · 귀가 묶음) + 고른 노선 카드 */}
-      <div className="flex w-[264px] shrink-0 flex-col gap-2 overflow-y-auto pb-4 [scrollbar-width:none]">
+      <div className="sticky top-0 flex w-[264px] shrink-0 flex-col gap-2 pb-4">
         <nav aria-label="노선 고르기" className="rounded-xl bg-surface p-2">
           <RouteButton on={!pick} onClick={() => setPick(null)} name="전체 노선" sub={`${listed.length}명`} />
           {(["등원", "귀가"] as When[]).map((w) => (
@@ -132,9 +133,9 @@ function Today({ att, rides, onAtt, onRide }: Props) {
           </p>
         </div>
 
-        <div className="min-h-0 flex-1 pr-4 pb-4">
-          {/* 스크롤은 흰 판 안에서 (12/9) */}
-          <div className="max-h-full overflow-y-auto rounded-xl bg-surface">
+        <div className="pr-4 pb-4">
+          {/* overflow-clip: 모서리는 둥글게 자르되 머리글 줄은 화면 위에 붙도록 (hidden이면 sticky가 안 됨) */}
+          <div className="overflow-clip rounded-xl bg-surface">
             <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
               <thead className="sticky top-0 z-10 bg-surface">
                 <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
