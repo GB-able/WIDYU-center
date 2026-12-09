@@ -123,8 +123,8 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto pr-4 pb-2 [scrollbar-gutter:stable]">
-        <div className="w-max min-w-full rounded-xl bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col pr-4 pb-2">
+        <div className="min-h-0 overflow-auto rounded-xl bg-surface">
           <table className="w-full border-collapse text-[12px] tabular-nums">
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="[&>th]:border-b [&>th]:border-line">

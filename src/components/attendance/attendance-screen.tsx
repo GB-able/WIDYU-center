@@ -97,8 +97,8 @@ function Today({ att, onChange }: Props) {
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
-        <div className="overflow-hidden rounded-xl bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col pr-4 pb-4">
+        <div className="min-h-0 overflow-y-auto rounded-xl bg-surface">
           <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">

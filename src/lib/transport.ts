@@ -78,9 +78,10 @@ export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
 
 /**
  * 송영 체크 중 출결에 남지 않는 것만 따로 둔다 (분).
+ * miss = 아침 정류장에 갔는데 안 타심(12/9). 출결은 예정 그대로 둔다.
  * 센터 하차(아침) = 출결 입실 시각, 센터 승차(저녁) = 출결 퇴실 시각이라 출결에서 체크해도 송영이 같이 채워진다(기능정의서 7절).
  */
-export type Ride = { up?: number; down?: number };
+export type Ride = { up?: number; down?: number; miss?: boolean };
 
 /** 시연 시작 값: 아침 1·3호차는 정류장 예정 + 1분에 승차. 권태수는 승차 체크를 빠뜨려 입실로 채워졌다. */
 export function seedRides(): Record<string, Ride> {
@@ -103,12 +104,15 @@ export type Leg = {
   downBlock?: string;
   /** 지금 차에 계심 */
   riding: boolean;
+  /** 아침 정류장에서 안 타심 */
+  miss?: boolean;
 };
 
 export function legOf(r: Route, x: Elder, a: Att, ride: Ride = {}): Leg {
   if (a.st === "결석") return { out: "결석", riding: false };
   if (r.when === "아침") {
     const inCenter = a.st === "입실" || a.st === "퇴실";
+    if (ride.miss && !inCenter) return { miss: true, riding: false, downBlock: "타지 않으셨어요" };
     const up = ride.up != null ? { at: ride.up } : inCenter ? { at: a.inn!, filled: true } : undefined;
     const down = inCenter ? { at: a.inn!, auto: a.autoIn } : undefined;
     return { up, down, riding: a.st === "송영 중", upBlock: inCenter && !up ? "이미 입실하셨어요" : undefined, downBlock: up ? undefined : "승차 체크가 먼저예요" };
