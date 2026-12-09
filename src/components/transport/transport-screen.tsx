@@ -6,7 +6,7 @@ import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TabButton, Tag } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
 import { NOW_MIN, hm, type Att } from "@/lib/attendance";
-import { ROUTES, legOf, routeName, routeState, stopsOf, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
+import { ROUTES, centerAt, legOf, routeName, routeState, stopsOf, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
 
 type Props = {
   att: Record<string, Att>;
@@ -30,7 +30,8 @@ export function TransportScreen(props: Props) {
   );
 }
 
-type Line = { route: Route; stop: Stop; n: number; leg: Leg };
+/** plan = 이 줄의 승차 · 하차 예정 시각 (분) */
+type Line = { route: Route; stop: Stop; n: number; leg: Leg; plan: { up: number; down: number } };
 type Which = "up" | "down";
 /** 줄 묶음 순서: 0 차에 계심 · 기다리심 · 1 빠짐(결석 · 미탑승 · 먼저 퇴실) · 2 출발 전 · 3 끝남 */
 const rank = (l: Line, st: RouteState) => (l.leg.riding || waiting(l, st) ? 0 : l.leg.out || l.leg.miss ? 1 : st === "대기" ? 2 : 3);
@@ -51,7 +52,16 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   }, [toast]);
 
   const all = ROUTES.map((route) => {
-    const lines = stopsOf(route, att).map((stop, i) => ({ route, stop, n: i + 1, leg: legOf(route, stop.elder, att[stop.elder.id], rides[stop.elder.id]) }));
+    const stops = stopsOf(route, att);
+    const center = centerAt(route, stops);
+    const lines = stops.map((stop, i) => ({
+      route,
+      stop,
+      n: i + 1,
+      leg: legOf(route, stop.elder, att[stop.elder.id], rides[stop.elder.id]),
+      // 등원: 정류장에서 타고 센터에서 내림 · 귀가: 센터에서 타고 정류장에서 내림
+      plan: route.when === "등원" ? { up: stop.plan, down: center } : { up: center, down: stop.plan },
+    }));
     return { route, lines, st: routeState(lines.map((l) => l.leg)) };
   });
   const stOf = Object.fromEntries(all.map((g) => [g.route.id, g.st]));
@@ -142,9 +152,8 @@ function Today({ att, rides, onAtt, onRide }: Props) {
                   <th className="w-[124px]">어르신</th>
                   <th className="w-[124px]">노선 · 순서</th>
                   <th>타고 내리는 곳</th>
-                  <th className="w-[68px]">예정</th>
-                  <th className="w-[164px]">승차</th>
-                  <th className="w-[124px]">하차</th>
+                  <th className="w-[236px]">승차</th>
+                  <th className="w-[196px]">하차</th>
                   <th className="w-[140px]">출결</th>
                 </tr>
               </thead>
@@ -226,7 +235,7 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
         {routeName(route)} <span className="text-ink-3">· {n}</span>
       </td>
       {leg.out ? (
-        <td className={cell} colSpan={4}>
+        <td className={cell} colSpan={3}>
           {leg.out === "결석" ? "오늘 노선에서 빠졌어요" : "센터 안심구역을 벗어나 먼저 나가셨어요"}
         </td>
       ) : (
@@ -234,8 +243,8 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
           <td className={`${cell} truncate`} title={`${stop.spot.place} · ${stop.spot.addr}`}>
             {stop.spot.place} <span className="text-[13px] text-ink-3">{stop.spot.addr}</span>
           </td>
-          <td className={cell}>{hm(stop.plan)}</td>
           <td className={cell}>
+            <Plan m={l.plan.up} />
             {leg.miss ? (
               <button type="button" onClick={() => setEdit({ which: "miss" })} title="미탑승 풀기" className="-mx-1.5 h-8 rounded-control px-1.5 hover:bg-sunken">
                 <Tag>미탑승</Tag>
@@ -258,6 +267,7 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
             )}
           </td>
           <td className={cell}>
+            <Plan m={l.plan.down} />
             {leg.down ? (
               <Checked v={leg.down} quiet={quiet} label={label.down} onClick={() => open("down")} />
             ) : leg.downBlock ? (
@@ -297,10 +307,15 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
   );
 }
 
+/** 체크 칸 앞의 예정 시각 (12/9: 따로 있던 「예정」 칸이 승차인지 하차인지 헷갈려 칸마다 넣음) */
+function Plan({ m }: { m: number }) {
+  return <span className="inline-block w-[76px] align-middle text-[13px] text-ink-3">예정 {hm(m)}</span>;
+}
+
 /** 체크한 칸: ✓ 시각. 누르면 시각 고치기 · 체크 풀기 */
 function Checked({ v, quiet, label, onClick }: { v: NonNullable<Leg["up"]>; quiet: boolean; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} title={`${label} 시각 고치기`} className="-mx-1.5 flex h-8 items-center gap-1.5 rounded-control px-1.5 hover:bg-sunken">
+    <button type="button" onClick={onClick} title={`${label} 시각 고치기`} className="-mx-1.5 inline-flex h-8 items-center gap-1.5 rounded-control px-1.5 align-middle hover:bg-sunken">
       <span className={`grid size-4 place-items-center rounded-[5px] text-white ${quiet ? "bg-ink-3" : "bg-ink"}`}>
         <Check size={12} strokeWidth={3} />
       </span>

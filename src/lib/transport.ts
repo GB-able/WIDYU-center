@@ -78,6 +78,9 @@ export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
   return mine.map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
 }
 
+/** 센터 시각: 등원은 마지막 정류장 + 10분에 도착, 귀가는 출발 시각 */
+export const centerAt = (r: Route, stops: Stop[]) => (r.when === "등원" ? Math.max(...stops.map((s) => s.plan)) + 10 : toMin(r.depart));
+
 /**
  * 송영 체크 중 출결에 남지 않는 것만 따로 둔다 (분).
  * miss = 등원 정류장에 갔는데 안 타심(12/9). 출결은 예정 그대로 둔다.

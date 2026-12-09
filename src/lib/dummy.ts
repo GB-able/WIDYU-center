@@ -200,7 +200,7 @@ elders.forEach((x, i) => {
 export const van = {
   name: "2호차",
   seats: 8,
-  eta: "4분 뒤 도착",
+  eta: "12분 뒤 도착", // 정막례 님(14:14)을 태우고 14:24 도착 (transport.ts centerAt)
   x: 590,
   y: 620,
   // 지나온 길 / 센터까지 남은 길 (도로를 따라)
