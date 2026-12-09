@@ -138,7 +138,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
           <div className="overflow-clip rounded-xl bg-surface">
             <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
               <thead className="sticky top-0 z-10 bg-surface">
-                <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
+                <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:shadow-[inset_0_-1px_0_var(--color-line)] [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
                   <th className="w-[124px]">어르신</th>
                   <th className="w-[124px]">노선 · 순서</th>
                   <th>타고 내리는 곳</th>
