@@ -18,7 +18,7 @@ export const ROUTES: Route[] = [
 ];
 export const routeName = (r: Route) => `${r.when} ${r.car}호차`;
 
-/** 등원 노선의 정류장 순서 = 배열 순서. [이름, 승차지, 주소, 예정 시각] */
+/** 등원 노선의 정류장 순서 = 배열 순서. [이름, 승차지, 도로명 주소(가람시 햇살구 생략), 예정 시각] */
 const MORNING: Record<string, [string, string, string, string][]> = {
   m1: [
     ["한말분", "집 앞", "햇살로 88", "08:15"],
@@ -57,7 +57,7 @@ const byName = (n: string) => elders.find((x) => x.name === n)!;
 export type Stop = { elder: Elder; spot: Spot; plan: number };
 
 const morning: Record<string, Stop[]> = Object.fromEntries(
-  Object.entries(MORNING).map(([id, list]) => [id, list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr }, plan: toMin(t) }))]),
+  Object.entries(MORNING).map(([id, list]) => [id, list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr: `가람시 햇살구 ${addr}` }, plan: toMin(t) }))]),
 );
 const morningOf = (elderId: string) => ROUTES.find((r) => r.when === "등원" && morning[r.id].some((s) => s.elder.id === elderId));
 

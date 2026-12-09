@@ -148,13 +148,19 @@ function Today({ att, rides, onAtt, onRide }: Props) {
           <div className="overflow-clip rounded-xl bg-surface">
             <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
               <thead className="sticky top-0 z-10 bg-surface">
-                <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:shadow-[inset_0_-1px_0_var(--color-line)] [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
-                  <th className="w-[124px]">어르신</th>
-                  <th className="w-[124px]">노선 · 순서</th>
-                  <th>타고 내리는 곳</th>
-                  <th className="w-[236px]">승차</th>
-                  <th className="w-[196px]">하차</th>
-                  <th className="w-[140px]">출결</th>
+                {/* 12/9: 승차 · 하차를 묶음 머리글로, 아래에 예정 | 체크 */}
+                <tr className={HEAD}>
+                  <th rowSpan={2} className="w-[124px]">어르신</th>
+                  <th rowSpan={2} className="w-[124px]">노선 · 순서</th>
+                  <th rowSpan={2}>타고 내리는 곳</th>
+                  <th colSpan={2} className="!h-8 !pb-0 font-semibold text-ink-2">승차</th>
+                  <th colSpan={2} className="!h-8 !pb-0 font-semibold text-ink-2">하차</th>
+                </tr>
+                <tr className={HEAD}>
+                  <th className="!h-8 w-[68px]">예정</th>
+                  <th className="!h-8 w-[168px]">체크</th>
+                  <th className="!h-8 w-[68px]">예정</th>
+                  <th className="!h-8 w-[132px]">체크</th>
                 </tr>
               </thead>
               <tbody>
@@ -210,6 +216,7 @@ function StateDot({ st, on }: { st: RouteState; on?: boolean }) {
   return <i aria-hidden className={`size-2 shrink-0 rounded-full ${c}`} />;
 }
 
+const HEAD = "text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:shadow-[inset_0_-1px_0_var(--color-line)] [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap";
 const BTN_MAIN = "h-8 rounded-control bg-brand-strong px-3 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong-hover";
 const BTN_SUB = "h-8 rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink";
 
@@ -235,16 +242,17 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
         {routeName(route)} <span className="text-ink-3">· {n}</span>
       </td>
       {leg.out ? (
-        <td className={cell} colSpan={3}>
-          {leg.out === "결석" ? "오늘 노선에서 빠졌어요" : "센터 안심구역을 벗어나 먼저 나가셨어요"}
+        <td className={cell} colSpan={5}>
+          {leg.out === "결석" ? `오늘 노선에서 빠졌어요 · 결석 ${a.why}` : `센터 안심구역을 벗어나 먼저 나가셨어요 · 퇴실 ${hm(a.out!)}`}
         </td>
       ) : (
         <>
-          <td className={`${cell} truncate`} title={`${stop.spot.place} · ${stop.spot.addr}`}>
-            {stop.spot.place} <span className="text-[13px] text-ink-3">{stop.spot.addr}</span>
+          <td className={`${cell} truncate leading-tight`} title={`${stop.spot.place} · ${stop.spot.addr}`}>
+            {stop.spot.place}
+            <span className="block truncate text-[12px] text-ink-3">{stop.spot.addr}</span>
           </td>
+          <td className={`${cell} text-ink-2`}>{hm(l.plan.up)}</td>
           <td className={cell}>
-            <Plan m={l.plan.up} />
             {leg.miss ? (
               <button type="button" onClick={() => setEdit({ which: "miss" })} title="미탑승 풀기" className="-mx-1.5 h-8 rounded-control px-1.5 hover:bg-sunken">
                 <Tag>미탑승</Tag>
@@ -266,8 +274,8 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
               </span>
             )}
           </td>
-          <td className={cell}>
-            <Plan m={l.plan.down} />
+          <td className={`${cell} text-ink-2`}>{hm(l.plan.down)}</td>
+          <td className={`${cell} relative`}>
             {leg.down ? (
               <Checked v={leg.down} quiet={quiet} label={label.down} onClick={() => open("down")} />
             ) : leg.downBlock ? (
@@ -277,39 +285,20 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
                 {label.down}
               </button>
             )}
+            {edit?.which === "miss" ? (
+              <Overlay title="미탑승" onClose={() => setEdit(null)}>
+                <button type="button" onClick={() => (onMiss(false), setEdit(null))} className={BTN_SUB}>
+                  미탑승 풀기
+                </button>
+              </Overlay>
+            ) : edit ? (
+              <TimeEdit key={edit.which} label={label[edit.which]} leg={leg} a={a} which={edit.which} morning={route.when === "등원"} undoBlock={undoBlock(edit.which)} onClose={() => setEdit(null)} onSave={(m) => (onFix(edit.which, m), setEdit(null))} />
+            ) : null}
           </td>
         </>
       )}
-      <td className={`${cell} relative`}>
-        {leg.out ? (
-          <>
-            <Tag>{a.st}</Tag>
-            <span className="ml-1.5 text-[13px] text-ink-3">{a.st === "결석" ? a.why : `${hm(a.out!)} · 자동`}</span>
-          </>
-        ) : (
-          <>
-            <Tag tone={a.st === "송영 중" ? "brand" : "plain"}>{a.st}</Tag>
-            {a.st === "입실" && a.inn != null ? <span className="ml-1.5 text-[13px] text-ink-3">{hm(a.inn)}{a.autoIn ? " · 자동" : ""}</span> : null}
-            {a.st === "퇴실" && a.out != null ? <span className="ml-1.5 text-[13px] text-ink-3">{hm(a.out)}</span> : null}
-          </>
-        )}
-        {edit?.which === "miss" ? (
-          <Overlay title="미탑승" onClose={() => setEdit(null)}>
-            <button type="button" onClick={() => (onMiss(false), setEdit(null))} className={BTN_SUB}>
-              미탑승 풀기
-            </button>
-          </Overlay>
-        ) : edit ? (
-          <TimeEdit key={edit.which} label={label[edit.which]} leg={leg} a={a} which={edit.which} morning={route.when === "등원"} undoBlock={undoBlock(edit.which)} onClose={() => setEdit(null)} onSave={(m) => (onFix(edit.which, m), setEdit(null))} />
-        ) : null}
-      </td>
     </tr>
   );
-}
-
-/** 체크 칸 앞의 예정 시각 (12/9: 따로 있던 「예정」 칸이 승차인지 하차인지 헷갈려 칸마다 넣음) */
-function Plan({ m }: { m: number }) {
-  return <span className="inline-block w-[76px] align-middle text-[13px] text-ink-3">예정 {hm(m)}</span>;
 }
 
 /** 체크한 칸: ✓ 시각. 누르면 시각 고치기 · 체크 풀기 */
