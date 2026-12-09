@@ -132,8 +132,9 @@ function Today({ att, rides, onAtt, onRide }: Props) {
           </p>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
-          <div className="overflow-hidden rounded-xl bg-surface">
+        <div className="min-h-0 flex-1 pr-4 pb-4">
+          {/* 스크롤은 흰 판 안에서 (12/9) */}
+          <div className="max-h-full overflow-y-auto rounded-xl bg-surface">
             <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
               <thead className="sticky top-0 z-10 bg-surface">
                 <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
