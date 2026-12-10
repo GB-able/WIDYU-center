@@ -49,10 +49,10 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
       <div className="mb-3 flex shrink-0 items-center gap-2">
-        <NameSearch value={query} onChange={setQuery} placeholder="이름 · 연락처 · 노선" label="기사님 검색" />
+        <NameSearch value={query} onChange={setQuery} placeholder="이름 · 연락처 · 노선" label="기사 검색" />
         <SortSelect value={sort} onChange={setSort} options={D_SORTS} />
         <button type="button" onClick={() => setOpen("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
-          기사님 등록
+          기사 등록
         </button>
       </div>
       <div className="overflow-clip rounded-box bg-surface">
@@ -99,7 +99,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
             })}
           </tbody>
         </table>
-        {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">「{q}」 기사님을 찾지 못했어요</p>}
+        {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">「{q}」 기사를 찾지 못했어요</p>}
       </div>
 
       {open !== null ? (
@@ -111,7 +111,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
           onClose={() => setOpen(null)}
           onRemove={(d) => {
             setList(list.filter((x) => x.name !== d.name));
-            setToast(`${d.name} 기사님을 지웠어요`);
+            setToast(`${d.name} 기사를 지웠어요`);
             setOpen(null);
           }}
           onSave={(d) => {
@@ -119,7 +119,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
             // 이름을 바꾸면 노선도 따라간다
             if (editing && editing.name !== d.name) setRoutes(routes.map((r) => (r.driver === editing.name ? { ...r, driver: d.name, phone: d.phone } : r)));
             else if (editing) setRoutes(routes.map((r) => (r.driver === d.name ? { ...r, phone: d.phone } : r)));
-            setToast(editing ? `${d.name} 기사님을 고쳤어요` : `${d.name} 기사님을 등록했어요`);
+            setToast(editing ? `${d.name} 기사를 고쳤어요` : `${d.name} 기사를 등록했어요`);
             setOpen(null);
           }}
         />
@@ -157,9 +157,9 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
   const [f, setF] = useState<Driver>(d ?? { name: "", phone: "", license: "1종 보통", state: "근무", memo: "" });
   const set = (p: Partial<Driver>) => setF({ ...f, ...p });
   const name = f.name.trim();
-  const bad = !name ? "이름을 넣어 주세요" : taken.includes(name) ? "같은 이름의 기사님이 있어요" : !f.phone ? "연락처를 넣어 주세요" : f.phone.replace(/\D/g, "").length < 9 ? "연락처를 끝까지 넣어 주세요" : null;
+  const bad = !name ? "이름을 넣어 주세요" : taken.includes(name) ? "같은 이름의 기사가 있어요" : !f.phone ? "연락처를 넣어 주세요" : f.phone.replace(/\D/g, "").length < 9 ? "연락처를 끝까지 넣어 주세요" : null;
   return (
-    <SidePage title={d ? `${d.name} 기사` : "기사님 등록"} onClose={onClose} top="top-0">
+    <SidePage title={d ? `${d.name} 기사` : "기사 등록"} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <label className="flex items-center gap-2">
           <span className={LABEL}>이름</span>
@@ -192,7 +192,7 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
         </label>
       </div>
       <footer className="flex items-center gap-2 px-5 py-4">
-        {d ? <RemoveButton label="기사님 지우기" blocked={assigned ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
+        {d ? <RemoveButton label="기사 지우기" blocked={assigned ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, name, phone: f.phone.trim(), memo: f.memo.trim() })} className={`${SAVE} ml-auto`}>
           {bad ?? "저장"}
         </button>

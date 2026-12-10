@@ -234,7 +234,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
                   </span>
                 </span>
                 <span className={`text-[12px] tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>
-                  {r.plate} · 기사님 {r.driver}
+                  {r.plate} · 기사 {r.driver}
                 </span>
               </button>
             );
@@ -465,7 +465,7 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
   const others = routes.filter((x) => x.when === when && x.id !== r?.id);
   const carUser = (c: number) => others.find((x) => x.car === c);
   const driverUser = (n: string) => others.find((x) => x.driver === n);
-  const bad = !car ? "차량을 골라 주세요" : !driver ? "기사님을 골라 주세요" : !depart ? "출발 시각을 넣어 주세요" : null;
+  const bad = !car ? "차량을 골라 주세요" : !driver ? "기사를 골라 주세요" : !depart ? "출발 시각을 넣어 주세요" : null;
   const save = () => {
     const v = vehicles.find((x) => x.car === car)!;
     const d = drivers.find((x) => x.name === driver)!;
@@ -493,8 +493,8 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
           </div>
         </fieldset>
         <fieldset>
-          <legend className={label}>기사님</legend>
-          <div role="radiogroup" aria-label="기사님" className="grid grid-cols-2 gap-1.5">
+          <legend className={label}>기사</legend>
+          <div role="radiogroup" aria-label="기사" className="grid grid-cols-2 gap-1.5">
             {drivers.filter((d) => d.state !== "퇴사").map((d) => {
               const user = driverUser(d.name);
               return (

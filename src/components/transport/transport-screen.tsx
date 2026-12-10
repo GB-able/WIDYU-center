@@ -441,7 +441,7 @@ function RouteCard({ route, st, lines }: { route: Route; st: RouteState; lines: 
         <Tag tone={st === "운행 중" ? "brand" : "plain"}>{STATE_TEXT(route, st)}</Tag>
       </div>
       <dl className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-2 gap-y-2 text-[14px] tabular-nums [&>dt]:flex [&>dt]:items-center [&>dt]:gap-1.5 [&>dt]:text-ink-3 [&>dt>svg]:size-3.5 [&>dt>svg]:shrink-0">
-        <dt><UserRound aria-hidden="true" />기사님</dt>
+        <dt><UserRound aria-hidden="true" />기사</dt>
         <dd>{route.driver}</dd>
         <dt><Phone aria-hidden="true" />연락처</dt>
         <dd className="min-w-0">
