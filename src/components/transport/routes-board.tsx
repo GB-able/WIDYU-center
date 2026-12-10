@@ -118,7 +118,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
   };
 
   return (
-    <div className="relative flex min-h-0 flex-1 items-start gap-4 overflow-y-auto pr-4 pb-6">
+    <div className="flex min-h-0 flex-1 items-start gap-4 overflow-y-auto pr-4 pb-6">
       {/* 왼쪽 어르신 타일: 정류장 타일을 여기로 끌어 놓으면 노선에서 뺀다 */}
       <aside
         aria-label="어르신"

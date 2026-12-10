@@ -33,7 +33,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
   const editing = typeof open === "number" ? list.find((v) => v.car === open) : undefined;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
       <div className="mb-3 flex shrink-0 justify-end">
         <button type="button" onClick={() => setOpen("add")} className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
           차량 등록
