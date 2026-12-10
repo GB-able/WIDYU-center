@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
-import { TABLE, TD, Tag } from "@/components/ui";
+import { TABLE, TD } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
 import { ROUTES, VEHICLES, legOf, routeName, stopsOf, type Ride, type Vehicle } from "@/lib/transport";
 
@@ -58,7 +58,7 @@ export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Reco
               const routes = routesOf(v.car);
               const on = open === v.car;
               return (
-                <tr key={v.car} onClick={() => setOpen(v.car)} className={`cursor-pointer transition-colors ${on ? "bg-sunken" : "hover:bg-sunken/60"}`}>
+                <tr key={v.car} onClick={() => setOpen(v.car)} className={`cursor-pointer transition-colors ${on ? "bg-sunken" : "hover:bg-sunken/60"} ${v.state === "정비 중" ? "text-ink-3" : ""}`}>
                   <td className={TD}>
                     <button type="button" onClick={() => setOpen(v.car)} className="font-semibold outline-offset-4">
                       {v.car}호차
@@ -69,7 +69,7 @@ export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Reco
                     {v.model} <span className="text-ink-3">{v.seats}인승</span>
                   </td>
                   <td className={`${TD} ${v.lift ? "" : "text-ink-3"}`}>{v.lift ? "있음" : "없음"}</td>
-                  <td className={TD}>{v.state === "정비 중" ? <Tag>정비 중</Tag> : running(v.car) ? <Tag tone="brand">운행 중</Tag> : <span className="text-ink-3">운행 가능</span>}</td>
+                  <td className={TD}>{v.state}</td>
                   <td className={`${TD} ${routes.length ? "text-ink-2" : "text-ink-3"}`}>{routes.length ? routes.map(routeName).join(" · ") : "없음"}</td>
                 </tr>
               );
