@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, Plus, Repeat, UserRound } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { Tag, Toast } from "@/components/ui";
+import { RADIO, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
 import { DOW, NOW_HM, SEED_PROGRAMS, TODAY_ISO, addDays, dowOf, happens, isPast, md, monday, type Program } from "@/lib/programs";
 
@@ -150,7 +150,6 @@ export function ProgramWeek() {
 
 const SAVE = "h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 const SUB = "h-12 flex-1 rounded-control bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:text-ink";
-const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
 
 function Info({ icon, term, children }: { icon: React.ReactNode; term: string; children: React.ReactNode }) {
   return (

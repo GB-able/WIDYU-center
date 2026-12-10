@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, FileDown } from "lucide-react";
 import { SidePage, Timeline } from "@/components/item-history";
-import { Tag, Toast } from "@/components/ui";
+import { RADIO, SAVE, Tag, Toast } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { ME, NOW, elders, type Elder } from "@/lib/dummy";
 import {
@@ -248,8 +248,6 @@ function changeText(rec: DayRec | undefined, kind: "in" | "absent" | "none", inn
 }
 
 const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(mo, d)]})`;
-const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
-const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 결석 사유: 목록에서 고르고, 기타면 직접 적는다. 적은 글이 그대로 사유로 남는다 */
 function useWhy(init = "") {

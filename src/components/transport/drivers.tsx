@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
 import { RemoveButton } from "@/components/transport/routes-board";
-import { TABLE, TD, Toast } from "@/components/ui";
+import { FIELD, RADIO, SAVE, TABLE, TD, Toast } from "@/components/ui";
 import { RouteTags } from "@/components/transport/vehicles";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { routeName, type Driver, type Route } from "@/lib/transport";
@@ -33,6 +33,9 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
   const routesOf = (name: string) => routes.filter((r) => r.driver === name);
   const editing = open && open !== "add" ? list.find((d) => d.name === open) : undefined;
   const [query, setQuery] = useState("");
+  // 새 페이지를 열거나 검색하면 앞 토스트는 바로 지운다
+  const show = (k: typeof open) => (setToast(null), setOpen(k));
+  const search = (v: string) => (setToast(null), setQuery(v));
   const [sort, setSort] = useState<keyof typeof D_SORTS>("default");
   const q = query.trim();
   const qd = q.replace(/\D/g, "");
@@ -49,9 +52,9 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
       <div className="mb-3 flex shrink-0 items-center gap-2">
-        <NameSearch value={query} onChange={setQuery} placeholder="이름 · 연락처 · 노선" label="기사 검색" />
+        <NameSearch value={query} onChange={search} placeholder="이름 · 연락처 · 노선" label="기사 검색" />
         <SortSelect value={sort} onChange={setSort} options={D_SORTS} />
-        <button type="button" onClick={() => setOpen("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+        <button type="button" onClick={() => show("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
           기사 등록
         </button>
       </div>
@@ -81,11 +84,11 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
               return (
                 <tr
                   key={d.name}
-                  onClick={() => setOpen(d.name)}
+                  onClick={() => show(d.name)}
                   className={`cursor-pointer transition-colors ${open === d.name ? "bg-sunken" : "hover:bg-sunken/60"} ${d.state === "퇴사" ? "text-ink-3" : ""}`}
                 >
                   <td className={TD}>
-                    <button type="button" onClick={() => setOpen(d.name)} className="font-semibold outline-offset-4">
+                    <button type="button" onClick={() => show(d.name)} className="font-semibold outline-offset-4">
                       {d.name}
                     </button>
                   </td>
@@ -139,10 +142,7 @@ export const phoneFmt = (v: string) => {
   return [d.slice(0, a), d.slice(a, a + b), d.slice(a + b)].filter(Boolean).join("-");
 };
 
-const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
 const LABEL = "w-20 shrink-0 text-[14px] font-semibold text-ink-2";
-const RADIO = (on: boolean, blocked = false) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : blocked ? "cursor-not-allowed bg-surface text-ink-3/60" : "bg-surface text-ink-2 hover:text-ink"}`;
-const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 기사님 창 (등록 · 수정). 이름 · 연락처 필요, 노선이 있으면 퇴사로 못 바꾼다(6-4) */
 function DriverPage({ d, taken, assigned, onClose, onSave, onRemove, onBlocked }: {

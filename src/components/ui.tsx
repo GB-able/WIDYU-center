@@ -158,3 +158,11 @@ export function Toast({ msg, fixed = false }: { msg: string | null; fixed?: bool
     </p>
   );
 }
+
+/** 오른쪽 페이지 맨 아래 저장 (오른쪽 정렬, 글자 너비만큼). 막혔으면 회색 + 이유를 글자로 */
+export const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
+/** 고르기 칸 (라디오). 고른 칸은 진한 판, blocked는 흐리게 두고 누르면 토스트로 이유 */
+export const RADIO = (on: boolean, blocked = false) =>
+  `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : blocked ? "cursor-not-allowed bg-surface text-ink-3/60" : "bg-surface text-ink-2 hover:text-ink"}`;
+/** 입력 칸 */
+export const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";

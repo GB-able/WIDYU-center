@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
 import { RemoveButton } from "@/components/transport/routes-board";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
-import { TABLE, TD, Tag, Toast } from "@/components/ui";
+import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
 import { ROUTES, legOf, routeName, stopsOf, type Ride, type Route, type Vehicle } from "@/lib/transport";
 
@@ -34,6 +34,9 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
   const running = (car: number) => ROUTES.filter((r) => r.car === car).some((r) => stopsOf(r, att).some((s) => legOf(r, s.elder, att[s.elder.id], rides[s.elder.id]).riding));
   const editing = typeof open === "number" ? list.find((v) => v.car === open) : undefined;
   const [query, setQuery] = useState("");
+  // 새 페이지를 열거나 검색하면 앞 토스트는 바로 지운다
+  const show = (k: typeof open) => (setToast(null), setOpen(k));
+  const search = (v: string) => (setToast(null), setQuery(v));
   const [sort, setSort] = useState<keyof typeof V_SORTS>("car");
   const q = query.trim();
   const rows = list
@@ -49,9 +52,9 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
       <div className="mb-3 flex shrink-0 items-center gap-2">
-        <NameSearch value={query} onChange={setQuery} placeholder="호차 · 번호 · 차종" label="차량 검색" />
+        <NameSearch value={query} onChange={search} placeholder="호차 · 번호 · 차종" label="차량 검색" />
         <SortSelect value={sort} onChange={setSort} options={V_SORTS} />
-        <button type="button" onClick={() => setOpen("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+        <button type="button" onClick={() => show("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
           차량 등록
         </button>
       </div>
@@ -80,9 +83,9 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
               const routes = routesOf(v.car);
               const on = open === v.car;
               return (
-                <tr key={v.car} onClick={() => setOpen(v.car)} className={`cursor-pointer transition-colors ${on ? "bg-sunken" : "hover:bg-sunken/60"} ${v.state === "정비 중" ? "text-ink-3" : ""}`}>
+                <tr key={v.car} onClick={() => show(v.car)} className={`cursor-pointer transition-colors ${on ? "bg-sunken" : "hover:bg-sunken/60"} ${v.state === "정비 중" ? "text-ink-3" : ""}`}>
                   <td className={TD}>
-                    <button type="button" onClick={() => setOpen(v.car)} className="font-semibold outline-offset-4">
+                    <button type="button" onClick={() => show(v.car)} className="font-semibold outline-offset-4">
                       {v.car}호차
                     </button>
                   </td>
@@ -130,10 +133,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
 
 const V_SORTS = { car: "호차순", plate: "차량 번호순", model: "차종순", seats: "인승 많은 순", state: "운행 가능 먼저" } as const;
 
-const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
 const LABEL = "w-24 shrink-0 text-[14px] font-semibold text-ink-2";
-const RADIO = (on: boolean, blocked = false) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : blocked ? "cursor-not-allowed bg-surface text-ink-3/60" : "bg-surface text-ink-2 hover:text-ink"}`;
-const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 차량 창 (등록 · 수정). 번호 · 차종 필요, 운행 중인 차량은 정비 중으로 못 바꾼다(6-3). 새 차량은 다음 호차 번호 */
 function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove, onBlocked }: {

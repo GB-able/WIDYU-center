@@ -6,7 +6,7 @@ import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
 import { CENTER_PT, HOMES, ROUTES, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
-import { Scroller, Toast } from "@/components/ui";
+import { SAVE, Scroller, Toast } from "@/components/ui";
 
 type Drag = { id: string; from: string };
 
@@ -168,7 +168,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
           <label className="flex h-10 items-center gap-2 rounded-control bg-sunken px-3 -outline-offset-2 focus-within:outline-2 focus-within:outline-ink">
             <Search size={16} className="shrink-0 text-ink-3" />
             <span className="sr-only">어르신 이름 검색</span>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="어르신 이름" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3" />
+            <input value={query} onChange={(e) => (setToast(null), setQuery(e.target.value))} placeholder="어르신 이름" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3" />
           </label>
         </div>
         <div className="flex min-h-0 flex-col overflow-y-auto px-3 pb-3 select-none">
@@ -254,7 +254,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
         </Scroller>
           <button
             type="button"
-            onClick={() => setEdit("add")}
+            onClick={() => (setToast(null), setEdit("add"))}
             className="h-14 w-[112px] shrink-0 rounded-box border border-dashed border-line-strong text-[14px] text-ink-2 transition-colors hover:bg-surface hover:text-ink"
           >
             노선 추가
@@ -282,7 +282,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
               <h2 className="text-[16px] font-bold">{colName(route.id)}</h2>
               {full ? <span className="ml-auto text-[13px] font-semibold text-caution">정원 {route.seats}명을 넘었어요</span> : null}
               <span className={`text-[13px] text-ink-3 tabular-nums ${full ? "" : "ml-auto"}`}>경유지 {stops.length}곳</span>
-              <button type="button" onClick={() => setEdit(route)} className="ml-1 h-8 rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink">
+              <button type="button" onClick={() => (setToast(null), setEdit(route))} className="ml-1 h-8 rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink">
                 노선 바꾸기
               </button>
             </header>
@@ -439,7 +439,6 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
 
 const PICK = (on: boolean) =>
   `flex min-h-11 flex-col justify-center rounded-control px-3 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70 disabled:bg-line/70 disabled:text-ink-3"}`;
-const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /**
  * 노선 추가 · 바꾸기 (6-2). 차량은 정비 중이거나 같은 용도의 다른 노선이 쓰면 못 고른다. 기사님은 퇴사한 분을 빼고, 같은 용도의 다른 노선이 맡으면 못 고른다.
