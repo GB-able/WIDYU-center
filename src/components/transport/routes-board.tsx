@@ -81,13 +81,13 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
   };
   const refocus = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-stop="${id}"]`)?.focus());
 
-  // 왼쪽: 경유지 없음 · 노선 없음(미할당) · 호차별로 묶는다. 묶음 안은 이름순
+  // 왼쪽: 노선 없음(미할당) · 호차별 · 경유지 없음(맨 아래) 순으로 묶는다. 묶음 안은 이름순
   const q = query.trim();
   const named = (list: Stop[]) => list.filter((x) => !q || x.elder.name.includes(q)).sort((a, b) => a.elder.name.localeCompare(b.elder.name, "ko"));
   const groups = [
-    { key: "noaddr", col: "none", title: "경유지 없음", list: named(board.none.filter((x) => !homes.has(x.elder.id))) },
     { key: "none", col: "none", title: "노선 없음 (미할당)", list: named(board.none.filter((x) => homes.has(x.elder.id))) },
     ...routes.map((r) => ({ key: r.id, col: r.id, title: `${r.car}호차`, list: named(board[r.id]) })),
+    { key: "noaddr", col: "none", title: "경유지 없음", list: named(board.none.filter((x) => !homes.has(x.elder.id))) },
   ].filter((g) => g.list.length);
   const full = stops.length > route.seats;
 
