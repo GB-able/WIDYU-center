@@ -78,7 +78,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
   // 왼쪽: 그 용도의 어르신 전부. 노선 없는 분 먼저, 그다음 이름순
   const q = query.trim();
   const people = Object.entries(board)
-    .flatMap(([col, list]) => list.map((s, i) => ({ s, col, n: i + 1 })))
+    .flatMap(([col, list]) => list.map((s) => ({ s, col })))
     .filter((p) => !q || p.s.elder.name.includes(q))
     .sort((a, b) => Number(a.col !== "none") - Number(b.col !== "none") || a.s.elder.name.localeCompare(b.s.elder.name, "ko"));
   const full = stops.length > route.seats;
@@ -122,7 +122,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
           </label>
         </div>
         <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto px-3 pb-3">
-          {people.map(({ s, col, n }) => {
+          {people.map(({ s, col }) => {
             const here = col === route.id;
             return (
               <li key={s.elder.id}>
@@ -130,7 +130,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                   tabIndex={0}
                   draggable
                   aria-roledescription="끌어서 노선에 넣는 어르신"
-                  aria-label={`${s.elder.name} 어르신 · ${col === "none" ? "노선 없음" : `${colName(col)} ${n}번째`}`}
+                  aria-label={`${s.elder.name} 어르신 · ${col === "none" ? "노선 없음" : colName(col)}`}
                   onDragStart={(e) => {
                     e.dataTransfer.effectAllowed = "move";
                     e.dataTransfer.setData("text/plain", s.elder.id);
@@ -148,9 +148,9 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                     <p className="truncate text-[14px] leading-tight">
                       <b className="font-semibold">{s.elder.name}</b> <span className="text-[12px] text-ink-3">{s.elder.age}세</span>
                     </p>
-                    <p className="truncate text-[12px] leading-tight text-ink-3">{col === "none" ? "가족이 모심" : `${s.spot.place} · ${s.spot.addr.replace("가람시 햇살구 ", "")}`}</p>
+                    {col === "none" ? null : <p className="truncate text-[12px] leading-tight text-ink-3">{s.spot.addr.replace("가람시 햇살구 ", "")}</p>}
                   </div>
-                  {col === "none" ? <Tag>노선 없음</Tag> : <span className="text-[13px] text-ink-2 tabular-nums">{routeOf(col)!.car}호차 · {n}</span>}
+                  <Tag>{col === "none" ? "노선 없음" : `${routeOf(col)!.car}호차`}</Tag>
                   <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
               </li>
