@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
-import { Tag } from "@/components/ui";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { ROUTES, boardOf, type Route, type Stop, type When } from "@/lib/transport";
+import { ROUTES, boardOf, type Route, type Spot, type Stop, type When } from "@/lib/transport";
 
 type Board = Record<string, Stop[]>;
 type Drag = { id: string; from: string };
@@ -20,6 +19,12 @@ type Drag = { id: string; from: string };
 export function RoutesBoard({ att }: { att: Record<string, Att> }) {
   const [when, setWhen] = useState<When>("등원");
   const [boards, setBoards] = useState<Record<When, Board>>(() => ({ 등원: boardOf("등원", att), 귀가: boardOf("귀가", att) }));
+  // 경유지(승차지 · 하차지)는 등원 · 귀가가 같다. 노선 없는 분은 다른 용도 노선의 경유지를 쓰고, 어디에도 없으면 「경유지 없음」
+  const [homes] = useState(() => {
+    const m = new Map<string, Spot>();
+    for (const w of ["등원", "귀가"] as const) for (const [col, list] of Object.entries(boards[w])) if (col !== "none") for (const x of list) if (!m.has(x.elder.id)) m.set(x.elder.id, x.spot);
+    return m;
+  });
   const [pick, setPick] = useState<Record<When, string>>({ 등원: "m1", 귀가: "e1" });
   const [query, setQuery] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -49,7 +54,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
     if (from === to && pos === i) return;
     const r = routeOf(to);
     const prev = dst[pos - 1];
-    const spot = to === "none" ? { place: "가족이 모심", addr: stop.elder.address } : from === "none" ? { place: "집 앞", addr: stop.elder.address } : stop.spot;
+    const spot = from === "none" ? (homes.get(id) ?? NO_SPOT) : stop.spot;
     dst.splice(pos, 0, { ...stop, spot, plan: !r ? 0 : prev ? prev.plan + 7 : toMin(r.depart) + 5 });
     setBoards({ ...boards, [when]: { ...next, [to]: dst } });
     const name = `${stop.elder.name} 님`;
@@ -75,12 +80,14 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
   };
   const refocus = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-stop="${id}"]`)?.focus());
 
-  // 왼쪽: 그 용도의 어르신 전부. 노선 없는 분 먼저, 그다음 이름순
+  // 왼쪽: 경유지 없음 · 노선 없음(미할당) · 호차별로 묶는다. 묶음 안은 이름순
   const q = query.trim();
-  const people = Object.entries(board)
-    .flatMap(([col, list]) => list.map((s) => ({ s, col })))
-    .filter((p) => !q || p.s.elder.name.includes(q))
-    .sort((a, b) => Number(a.col !== "none") - Number(b.col !== "none") || a.s.elder.name.localeCompare(b.s.elder.name, "ko"));
+  const named = (list: Stop[]) => list.filter((x) => !q || x.elder.name.includes(q)).sort((a, b) => a.elder.name.localeCompare(b.elder.name, "ko"));
+  const groups = [
+    { key: "noaddr", col: "none", title: "경유지 없음", list: named(board.none.filter((x) => !homes.has(x.elder.id))) },
+    { key: "none", col: "none", title: "노선 없음 (미할당)", list: named(board.none.filter((x) => homes.has(x.elder.id))) },
+    ...routes.map((r) => ({ key: r.id, col: r.id, title: `${r.car}호차`, list: named(board[r.id]) })),
+  ].filter((g) => g.list.length);
   const full = stops.length > route.seats;
 
   return (
@@ -111,7 +118,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                 onClick={() => setWhen(w)}
                 className={`h-8 rounded-[6px] text-[14px] transition-colors ${when === w ? "bg-surface font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
               >
-                {w} <span className="text-[12px] font-normal text-ink-3">{w === "등원" ? "집 → 센터" : "센터 → 집"}</span>
+                {w}
               </button>
             ))}
           </div>
@@ -121,43 +128,52 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="어르신 이름" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3" />
           </label>
         </div>
-        <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto px-3 pb-3">
-          {people.map(({ s, col }) => {
-            const here = col === route.id;
-            return (
-              <li key={s.elder.id}>
-                <div
-                  tabIndex={0}
-                  draggable
-                  aria-roledescription="끌어서 노선에 넣는 어르신"
-                  aria-label={`${s.elder.name} 어르신 · ${col === "none" ? "노선 없음" : colName(col)}`}
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", s.elder.id);
-                    setDrag({ id: s.elder.id, from: col });
-                  }}
-                  onDragEnd={endDrag}
-                  onKeyDown={(e) => {
-                    if (e.key !== "Enter" || here) return;
-                    e.preventDefault();
-                    move(s.elder.id, col, route.id, stops.length);
-                  }}
-                  className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 cursor-grab transition-[background-color,opacity] active:cursor-grabbing ${here ? "opacity-45" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] leading-tight">
-                      <b className="font-semibold">{s.elder.name}</b> <span className="text-[12px] text-ink-3">{s.elder.age}세</span>
-                    </p>
-                    {col === "none" ? null : <p className="truncate text-[12px] leading-tight text-ink-3">{s.spot.addr.replace("가람시 햇살구 ", "")}</p>}
-                  </div>
-                  <Tag>{col === "none" ? "노선 없음" : `${routeOf(col)!.car}호차`}</Tag>
-                  <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                </div>
-              </li>
-            );
-          })}
-          {people.length ? null : <li className="grid h-24 place-items-center text-[14px] text-ink-3">「{q}」 어르신을 찾지 못했어요</li>}
-        </ul>
+        <div className="flex min-h-0 flex-col overflow-y-auto px-3 pb-3">
+          {groups.map(({ key, col, title, list }) => (
+            <section key={key} aria-label={title} className="pt-2">
+              <h3 className="flex items-baseline gap-1.5 px-2.5 pb-1 text-[13px] font-semibold text-ink-2">
+                {title} <span className="font-normal text-ink-3 tabular-nums">{list.length}</span>
+              </h3>
+              <ul className="flex flex-col gap-1">
+                {list.map((s) => {
+                  const here = col === route.id;
+                  const addr = (col === "none" ? homes.get(s.elder.id) : s.spot)?.addr;
+                  return (
+                    <li key={s.elder.id}>
+                      <div
+                        tabIndex={0}
+                        draggable
+                        aria-roledescription="끌어서 노선에 넣는 어르신"
+                        aria-label={`${s.elder.name} 어르신 · ${title}`}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", s.elder.id);
+                          setDrag({ id: s.elder.id, from: col });
+                        }}
+                        onDragEnd={endDrag}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter" || here) return;
+                          e.preventDefault();
+                          move(s.elder.id, col, route.id, stops.length);
+                        }}
+                        className={`group flex h-12 cursor-grab items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] active:cursor-grabbing ${here ? "opacity-45" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] leading-tight">
+                            <b className="font-semibold">{s.elder.name}</b> <span className="text-[12px] text-ink-3">{s.elder.age}세</span>
+                          </p>
+                          <p className="truncate text-[12px] leading-tight text-ink-3">{addr ? short(addr) : "경유지 없음"}</p>
+                        </div>
+                        <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          {groups.length ? null : <p className="grid h-24 place-items-center text-[14px] text-ink-3">「{q}」 어르신을 찾지 못했어요</p>}
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -252,7 +268,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] leading-tight font-semibold">{s.elder.name}</p>
                         <p className="truncate text-[12px] leading-tight text-ink-3">
-                          {s.spot.place} · {s.spot.addr.replace("가람시 햇살구 ", "")}
+                          {s.spot.addr ? `${s.spot.place} · ${short(s.spot.addr)}` : "경유지 없음"}
                         </p>
                       </div>
                       <span className="text-[13px] text-ink-2 tabular-nums">{hm(s.plan)}</span>
@@ -288,6 +304,9 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
     </div>
   );
 }
+
+const NO_SPOT: Spot = { place: "경유지 없음", addr: "" };
+const short = (addr: string) => addr.replace("가람시 햇살구 ", "");
 
 /** 놓일 자리 표시 */
 function Gap({ top }: { top?: boolean }) {
