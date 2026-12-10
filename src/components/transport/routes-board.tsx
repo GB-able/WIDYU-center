@@ -433,7 +433,7 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
 }
 
 const PICK = (on: boolean) =>
-  `flex min-h-11 flex-col justify-center rounded-control px-3 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70 disabled:bg-transparent disabled:text-ink-3 disabled:shadow-[inset_0_0_0_1px_var(--color-line)]"}`;
+  `flex min-h-11 flex-col justify-center rounded-control px-3 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70 disabled:bg-sunken disabled:text-ink-3"}`;
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /**
