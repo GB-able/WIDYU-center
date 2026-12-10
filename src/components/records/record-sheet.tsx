@@ -82,7 +82,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
         </div>
         </div>
 
-        <section aria-label="지난 기록" className="rounded-xl bg-surface px-4 py-3.5">
+        <section aria-label="지난 기록" className="rounded-box bg-surface px-4 py-3.5">
           <p className="text-[12px] text-ink-3">최근 3개월</p>
           <Flow list={past} draft={draft} week={week} />
           <ul className="mt-3 flex flex-col gap-1">
@@ -153,7 +153,7 @@ function Flow({ list, draft, week }: { list: Rec[]; draft: Rec | null; week: num
             <span
               key={w}
               title={`${weekLabel(w)} 주 · ${!r ? (cur ? "쓰는 중" : "기록 없음") : isBad(r) ? "관찰 필요" : "좋음"}`}
-              className={`h-5 flex-1 rounded-[4px] ${fill} ${cur ? "outline-2 outline-offset-1 outline-ink" : ""}`}
+              className={`h-5 flex-1 rounded-mark ${fill} ${cur ? "outline-2 outline-offset-1 outline-ink" : ""}`}
             />
           );
         })}
@@ -174,7 +174,7 @@ function Flow({ list, draft, week }: { list: Rec[]; draft: Rec | null; week: num
 function Legend({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <span className="flex items-center gap-1">
-      <span className={`size-2.5 rounded-[3px] ${className}`} />
+      <span className={`size-2.5 rounded-mark ${className}`} />
       {children}
     </span>
   );

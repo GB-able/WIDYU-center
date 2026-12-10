@@ -68,7 +68,7 @@ function Compose({ onAdd }: { onAdd: HandoverActions["onAdd"] }) {
   };
   return (
     <form
-      className="rounded-xl bg-surface p-3"
+      className="rounded-box bg-surface p-3"
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -132,7 +132,7 @@ function Post({
   const okNames = h.okBy.join(", ");
   return (
     <li
-      className={`flex gap-3 rounded-xl px-4 py-3.5 transition-colors ${"bg-surface"}`}
+      className={`flex gap-3 rounded-row px-4 py-3.5 transition-colors ${"bg-surface"}`}
     >
       <span
         className="grid size-7 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-ink-2"

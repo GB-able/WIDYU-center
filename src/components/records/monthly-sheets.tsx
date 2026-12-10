@@ -58,7 +58,7 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
   const done = all.reduce((n, r) => n + r.recs.length, 0);
   const due = all.reduce((n, r) => n + r.due, 0);
   const go = (n: number) => (setMonth(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 })), setSel(null));
-  const arrow = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
+  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
   const byId = new Map(all.map((r) => [r.x.id, r]));
 
   return (
@@ -95,7 +95,7 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
       </div>
 
       <div className="flex min-h-0 flex-1 gap-4 pr-4 pb-4">
-        <ul aria-label="어르신" className="w-[260px] shrink-0 overflow-y-auto rounded-xl bg-surface p-1.5">
+        <ul aria-label="어르신" className="w-[260px] shrink-0 overflow-y-auto rounded-box bg-surface p-1.5">
           {shown.map(({ x, due, recs }) => {
             const on = x.id === cur?.x.id;
             const short = recs.length < due;
@@ -120,10 +120,10 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
           {!shown.length ? <li className="grid h-24 place-items-center text-[14px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "이 달에 기록할 어르신이 없어요"}</li> : null}
         </ul>
 
-        <section aria-label="기록지 미리보기" className="flex min-w-0 flex-1 justify-center overflow-y-auto rounded-xl bg-line p-5">
+        <section aria-label="기록지 미리보기" className="flex min-w-0 flex-1 justify-center overflow-y-auto rounded-box bg-line p-5">
           {cur ? (
             <div className="h-[calc(297mm*0.78)] w-[calc(210mm*0.78)] shrink-0">
-              <div className="origin-top-left scale-[0.78] shadow-[0_2px_8px_rgb(0_0_0/0.12)]">
+              <div className="origin-top-left scale-[0.78] shadow-float">
                 <Sheet x={cur.x} recs={cur.recs} month={month} etc={etc[etcKey(cur.x.id)] ?? ""} onEtc={(v) => setEtc((e) => ({ ...e, [etcKey(cur.x.id)]: v }))} />
               </div>
             </div>

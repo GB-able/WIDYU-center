@@ -24,8 +24,8 @@ export function AppNav({ current, todo, unread }: { current: string; todo: numbe
     <nav className={`mr-4 flex shrink-0 flex-col overflow-hidden border-r border-ink/10 px-3 pt-5 pb-4 whitespace-nowrap transition-[width] duration-200 ${folded ? "w-[68px]" : "w-[208px]"}`}>
       <div className="mb-7 flex h-10 items-center gap-2.5 px-[6px]" title="위듀 센터">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" className="size-8 min-w-8 max-w-none shrink-0 rounded-[8px]" />
-        <span className={`text-[17px] font-bold tracking-[-0.02em] ${fade}`}>위듀 센터</span>
+        <img src="/logo.svg" alt="" className="size-8 min-w-8 max-w-none shrink-0 rounded-control" />
+        <span className={`text-[16px] font-bold tracking-[-0.02em] ${fade}`}>위듀 센터</span>
       </div>
 
       <ul className="flex flex-col gap-0.5">

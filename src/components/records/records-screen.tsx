@@ -7,7 +7,7 @@ import { HandoverList, type HandoverActions } from "@/components/records/handove
 import { RecordDetail } from "@/components/records/record-detail";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { WeekPicker } from "@/components/records/week-picker";
-import { TabButton, Tag } from "@/components/ui";
+import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
 import { isUnread, type Handover } from "@/lib/handover";
 import { FIELD_KEYS, FIELDS, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
@@ -31,11 +31,11 @@ export function RecordsScreen({ records, onSave, handovers, ...handoverActions }
   const unread = handovers.filter(isUnread).length;
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
-      <div role="tablist" aria-label="센터 기록" className="mt-3 mr-4 mb-4 flex shrink-0 gap-7 border-b border-line-strong">
+      <Tabs label="센터 기록">
         <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing} countLabel="미작성" caution />
         <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count={unread} countLabel="안 읽음" />
         <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월별 기록지" />
-      </div>
+      </Tabs>
       {tab === "state" ? (
         <StateRecords records={records} onSave={onSave} />
       ) : tab === "handover" ? (
@@ -97,7 +97,7 @@ function StateRecords({ records, onSave }: Props) {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setView(v)}
-                className={`flex h-[34px] items-center gap-1.5 rounded-[6px] px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
+                className={`flex h-[34px] items-center gap-1.5 rounded-control px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
               >
                 {label}
                 <span className={`text-[13px] tabular-nums ${v === "missing" && n ? `font-semibold ${on ? "text-caution-on-dark" : "text-caution"}` : on ? "text-on-plate-2" : "text-ink-3"}`}>{n}</span>
@@ -111,8 +111,8 @@ function StateRecords({ records, onSave }: Props) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
-        <div className="overflow-hidden rounded-xl bg-surface">
-          <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
+        <div className="overflow-hidden rounded-box bg-surface">
+          <table className={TABLE}>
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
                 <th className="w-[148px]">어르신</th>
@@ -182,7 +182,7 @@ function Row({ elder: x, rec, missWord, picked, onWrite, onOpen }: { elder: Elde
   const tone = picked ? "bg-plate text-on-plate" : rec ? "" : "bg-caution-tint";
   const dim = picked ? "text-on-plate-2" : "text-ink-3";
   const sub = picked ? "text-on-plate" : "text-ink-2";
-  const cell = `h-12 px-3.5 whitespace-nowrap border-b border-line/70 ${tone}`;
+  const cell = `${TD} ${tone}`;
   return (
     <tr className="[&:last-child>td]:border-b-0">
       <td className={cell}>

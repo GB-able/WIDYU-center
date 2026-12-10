@@ -36,7 +36,7 @@ export function ProgramWeek() {
 
   const mon = monday(week);
   const days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
-  const arrow = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink";
+  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink";
   const done = (next: Program[], msg: string) => (setList(next), setOpen(null), setToast(msg));
   const cur = open && open.kind !== "add" ? list.find((p) => p.id === open.id) : undefined;
 
@@ -96,7 +96,7 @@ export function ProgramWeek() {
           {days.map((day) => {
             const today = day === TODAY_ISO;
             return (
-              <div key={day} className={`relative rounded-xl bg-surface ${today ? "shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : ""}`}>
+              <div key={day} className={`relative rounded-box bg-surface ${today ? "shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : ""}`}>
                 {Array.from({ length: H1 - H0 - 1 }, (_, i) => (
                   <i key={i} className="absolute inset-x-0 h-px bg-line/70" style={{ top: top(`${H0 + i + 1}:00`) }} />
                 ))}
@@ -106,7 +106,7 @@ export function ProgramWeek() {
                   .map((p) => {
                     const past = isPast(day, p.time);
                     const picked = open && open.kind !== "add" && open.id === p.id && open.day === day;
-                    const tone = picked ? "bg-plate text-on-plate" : past ? "bg-sunken text-ink-3 hover:bg-line" : "bg-brand-tint text-brand-ink hover:bg-[#ffe6d2]";
+                    const tone = picked ? "bg-plate text-on-plate" : past ? "bg-sunken text-ink-3 hover:bg-line" : "bg-brand-tint text-brand-ink hover:bg-brand-tint-hover";
                     return (
                       <button
                         key={p.id}

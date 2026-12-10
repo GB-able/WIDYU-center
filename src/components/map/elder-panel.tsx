@@ -18,7 +18,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
   const toggle = (v: "heart" | "log") => setSide((s) => (s === v ? null : v));
   return (
     <>
-    <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] group-data-[folded]/map:max-h-[calc(100%-88px)] w-[344px] overflow-y-auto rounded-[18px] bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
+    <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] group-data-[folded]/map:max-h-[calc(100%-88px)] w-[344px] overflow-y-auto rounded-panel bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
       <header className="flex items-start justify-between px-5 pt-4 pb-3">
         <div>
           <h2 className="flex items-baseline gap-1.5 text-[20px] font-bold tracking-[-0.02em]">
@@ -120,11 +120,11 @@ function HeartSummary({ elder: x, open, onOpen, className }: { elder: Elder; ope
   // 지금 심박을 잰 시각: 주의 중은 심박 기록 페이지와 같은 시각, 정상은 마지막 수신부터 흐른다
   const at = x.heart === "off" ? hms(withDate(x.heartSince ?? x.lastRx)) : caution && x.heartSince ? clockAt(x.heartSince, t0 + t) : clockAt(x.lastRx, t);
   return (
-    <div className={`mx-3 rounded-xl bg-sunken px-4 py-3.5 ${className}`}>
+    <div className={`mx-3 rounded-box bg-sunken px-4 py-3.5 ${className}`}>
       <div className="flex items-center gap-4">
         <HeartBadge state={x.heart} bpm={bpm} />
         <span className="flex items-baseline gap-1">
-          <span className={`text-[30px] leading-none font-bold tracking-[-0.03em] tabular-nums ${bpm === null ? "text-ink-3" : isHit(bpm) ? "text-caution" : "text-ink"}`}>{bpm ?? "—"}</span>
+          <span className={`text-[32px] leading-none font-bold tracking-[-0.03em] tabular-nums ${bpm === null ? "text-ink-3" : isHit(bpm) ? "text-caution" : "text-ink"}`}>{bpm ?? "—"}</span>
           <span className="text-[13px] text-ink-3">BPM</span>
         </span>
         <span className="ml-auto text-right tabular-nums">

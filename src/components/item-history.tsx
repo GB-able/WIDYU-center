@@ -97,7 +97,7 @@ export function SidePage({
           <ArrowLeft size={18} />
         </button>
         <div className="min-w-0">
-          <h2 className="text-[17px] font-bold tracking-[-0.02em]">{title}</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.02em]">{title}</h2>
           {sub ? <p className="truncate text-[13px] text-ink-3">{sub}</p> : null}
         </div>
         {wideMax ? (
@@ -217,7 +217,7 @@ export function LogSheet({
       <SidePage title="지난 처리 기록" onClose={() => setPast("list")}>
         <section
           aria-label="무엇을 위한 처리였나요"
-          className="mx-3 mt-3 rounded-xl bg-surface px-4 py-4"
+          className="mx-3 mt-3 rounded-box bg-surface px-4 py-4"
         >
           <Facts
             kind={p.kind as Item["kind"]}
@@ -243,7 +243,7 @@ export function LogSheet({
     return (
       <SidePage title="지난 처리 기록" onClose={() => setPast(null)}>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <ul className="rounded-xl bg-surface px-2 py-1 text-[14px] tabular-nums">
+        <ul className="rounded-box bg-surface px-2 py-1 text-[14px] tabular-nums">
           {PAST_ITEMS.map((p, i) => {
             const PastIcon = REASON[p.kind as Item["kind"]].icon;
             return (
@@ -285,7 +285,7 @@ export function LogSheet({
     <SidePage title="처리 기록" onClose={onClose}>
       <section
         aria-label="무엇을 위한 처리인가요"
-        className="mx-3 mt-3 rounded-xl bg-surface px-4 py-4"
+        className="mx-3 mt-3 rounded-box bg-surface px-4 py-4"
       >
         <Facts
           kind={it.kind}
@@ -421,7 +421,7 @@ export function HeartSheet({
       <div className="@container min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
         {/* 크게 볼 때: 왼쪽 지금 심박 · 그래프(그래프 글자가 커지지 않게 폭 고정), 오른쪽 주의 심박 이력 두 줄 */}
         <div className="@4xl:grid @4xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)] @4xl:items-start @4xl:gap-10">
-        <div className="rounded-xl bg-surface p-4">
+        <div className="rounded-box bg-surface p-4">
         {/* 지금 심박 | 최초 심박 주의 정보, 아래에 이번 사건의 범위 막대 (12/4 시안 확정) */}
         <section
           aria-label="지금 심박"
@@ -518,7 +518,7 @@ export function HeartSheet({
                   onClick={() => focus(h.t)}
                   aria-pressed={mark === h.t}
                   title="그래프에서 보기"
-                  className={`block w-full rounded-xl px-3.5 py-3 text-left transition-colors ${mark === h.t ? "bg-plate text-on-plate" : "bg-surface hover:bg-line"}`}
+                  className={`block w-full rounded-row px-3.5 py-3 text-left transition-colors ${mark === h.t ? "bg-plate text-on-plate" : "bg-surface hover:bg-line"}`}
                 >
                   {/* 12/7 시안 E5: 빨강은 느낌표 배지만(움직임 없음), 숫자 · 글자는 먹색. 숫자 · 시각 한 줄 / 위치 한 줄(길면 두 줄까지) */}
                   <span className="flex items-center gap-3">
@@ -548,7 +548,7 @@ export function HeartSheet({
           <button
             type="button"
             onClick={() => setMore((m) => m + 20)}
-            className="mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-semibold text-ink-2 hover:bg-surface hover:text-ink"
+            className="mt-2 flex h-10 w-full items-center justify-center rounded-box text-[14px] font-semibold text-ink-2 hover:bg-surface hover:text-ink"
           >
             이전 이력 더 보기{" "}
             <span className="ml-1 font-normal text-ink-3 tabular-nums">
@@ -592,7 +592,7 @@ export function Timeline({ notes }: { notes: Note[] }) {
               aria-hidden
             />
             <span>
-              <span className="text-[12.5px] text-ink-3 tabular-nums">
+              <span className="text-[13px] text-ink-3 tabular-nums">
                 {n.at}
                 {n.by ? ` · ${n.by}` : ""}
               </span>
