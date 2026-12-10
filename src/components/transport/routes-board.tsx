@@ -48,6 +48,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
     const src = board[from];
     const i = src.findIndex((s) => s.elder.id === id);
     const stop = src[i];
+    if (from === "none" && to !== "none" && !homes.has(id)) return setToast(`${stop.elder.name} 님은 경유지가 없어 노선에 넣을 수 없어요`);
     const next: Board = { ...board, [from]: src.filter((_, k) => k !== i) };
     const dst = [...next[to]];
     const pos = Math.max(0, Math.min(from === to && at > i ? at - 1 : at, dst.length));
@@ -128,22 +129,24 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="어르신 이름" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3" />
           </label>
         </div>
-        <div className="flex min-h-0 flex-col overflow-y-auto px-3 pb-3">
+        <div className="flex min-h-0 flex-col overflow-y-auto px-3 pb-3 select-none">
           {groups.map(({ key, col, title, list }) => (
-            <section key={key} aria-label={title} className="pt-2">
-              <h3 className="flex items-baseline gap-1.5 px-2.5 pb-1 text-[13px] font-semibold text-ink-2">
-                {title} <span className="font-normal text-ink-3 tabular-nums">{list.length}</span>
+            <section key={key} aria-label={title} className="pt-5 first:pt-2">
+              <h3 className="flex items-baseline gap-1.5 px-2.5 pb-2 text-[13px] font-medium text-ink-3">
+                {title} <span className="tabular-nums">{list.length}</span>
               </h3>
               <ul className="flex flex-col gap-1">
                 {list.map((s) => {
                   const here = col === route.id;
+                  // 경유지가 없으면 아직 노선에 넣을 수 없다
+                  const stuck = key === "noaddr";
                   const addr = (col === "none" ? homes.get(s.elder.id) : s.spot)?.addr;
                   return (
                     <li key={s.elder.id}>
                       <div
                         tabIndex={0}
-                        draggable
-                        aria-roledescription="끌어서 노선에 넣는 어르신"
+                        draggable={!stuck}
+                        aria-roledescription={stuck ? undefined : "끌어서 노선에 넣는 어르신"}
                         aria-label={`${s.elder.name} 어르신 · ${title}`}
                         onDragStart={(e) => {
                           e.dataTransfer.effectAllowed = "move";
@@ -152,11 +155,11 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                         }}
                         onDragEnd={endDrag}
                         onKeyDown={(e) => {
-                          if (e.key !== "Enter" || here) return;
+                          if (e.key !== "Enter" || here || stuck) return;
                           e.preventDefault();
                           move(s.elder.id, col, route.id, stops.length);
                         }}
-                        className={`group flex h-12 cursor-grab items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] active:cursor-grabbing ${here ? "opacity-45" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
+                        className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] ${stuck ? "cursor-default" : "cursor-grab active:cursor-grabbing"} ${here ? "opacity-45" : stuck ? "" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[14px] leading-tight">
@@ -164,7 +167,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                           </p>
                           <p className="truncate text-[12px] leading-tight text-ink-3">{addr ? short(addr) : "경유지 없음"}</p>
                         </div>
-                        <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                        {stuck ? null : <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />}
                       </div>
                     </li>
                   );
