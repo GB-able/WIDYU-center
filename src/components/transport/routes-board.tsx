@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { HOMES, ROUTES, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import { CENTER_PT, HOMES, ROUTES, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
 import { Scroller, Toast } from "@/components/ui";
 
@@ -394,21 +394,6 @@ function Gap({ top }: { top?: boolean }) {
 // ponytail: 가짜 주소라 길마다 직선 하나. 정류장 위경도가 생기면 카카오 지도 + 실제 경로로 바꾼다.
 const W = 560;
 const H = 440;
-const STREETS: Record<string, { a: [number, number]; b: [number, number]; max: number; label: [number, number, number] }> = {
-  가람북로: { a: [30, 150], b: [530, 40], max: 100, label: [44, 136, -12.4] },
-  햇살로: { a: [30, 330], b: [530, 330], max: 170, label: [36, 320, 0] },
-  가람남로: { a: [200, 410], b: [530, 410], max: 30, label: [470, 400, 0] },
-  새봄길: { a: [400, 60], b: [400, 400], max: 50, label: [408, 100, 90] },
-  솔내길: { a: [130, 70], b: [130, 410], max: 85, label: [138, 100, 90] },
-};
-const CENTER_PT = { x: 300, y: 230 };
-const ptOf = (addr: string) => {
-  const m = addr.match(/(가람북로|햇살로|가람남로|새봄길|솔내길) (\d+)/);
-  if (!m) return { x: 250, y: 200 };
-  const s = STREETS[m[1]];
-  const t = Math.min(Number(m[2]) / s.max, 1);
-  return { x: s.a[0] + (s.b[0] - s.a[0]) * t, y: s.a[1] + (s.b[1] - s.a[1]) * t };
-};
 
 function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
   const pts = stops.map((s) => ptOf(s.spot.addr));
@@ -420,14 +405,15 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
     <section aria-label={`${route.when} ${route.car}호차 노선 그림`} className="rounded-box bg-surface p-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full rounded-control bg-sunken" role="img" aria-label={`정류장 ${stops.length}곳을 지나 ${route.when === "등원" ? "센터로" : "집으로"}`}>
         {Object.entries(STREETS).map(([name, s]) => (
-          <g key={name}>
-            <line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke="var(--color-surface)" strokeWidth={14} strokeLinecap="round" />
-            <text x={s.label[0]} y={s.label[1]} transform={`rotate(${s.label[2]} ${s.label[0]} ${s.label[1]})`} fontSize={12} fill="var(--color-ink-3)">
-              {name}
-            </text>
-          </g>
+          <line key={name} x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke="var(--color-surface)" strokeWidth={14} strokeLinecap="round" />
         ))}
         {pts.length ? <path d={d} fill="none" stroke="var(--color-ink)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" /> : null}
+        {/* 길 이름은 노선 선 위에, 바탕색 테두리로 읽히게 */}
+        {Object.entries(STREETS).map(([name, s]) => (
+          <text key={name} x={s.label[0]} y={s.label[1]} transform={`rotate(${s.label[2]} ${s.label[0]} ${s.label[1]})`} fontSize={12} fill="var(--color-ink-3)" stroke="var(--color-sunken)" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">
+            {name}
+          </text>
+        ))}
         {pts.map((p, i) => {
           const k = `${Math.round(p.x)},${Math.round(p.y)}`;
           const dup = seen.get(k) ?? 0;
@@ -443,7 +429,7 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
           );
         })}
         <rect x={CENTER_PT.x - 13} y={CENTER_PT.y - 13} width={26} height={26} rx={7} fill="var(--color-brand)" />
-        <text x={CENTER_PT.x} y={CENTER_PT.y + 30} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--color-ink)">
+        <text x={CENTER_PT.x} y={CENTER_PT.y + 30} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--color-ink)" stroke="var(--color-sunken)" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">
           센터
         </text>
       </svg>

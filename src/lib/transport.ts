@@ -53,8 +53,8 @@ const MORNING: Record<string, [string, string, string, string][]> = {
   m2: [
     ["강복례", "집 앞", "솔내길 52", "13:40"],
     ["오복남", "집 앞", "솔내길 18", "13:46"],
-    ["문옥자", "새봄경로당 앞", "새봄길 41", "13:52"],
-    ["정길수", "딸네 집", "가람북로 64", "14:02"],
+    ["문옥자", "집 앞", "가람북로 8", "13:52"],
+    ["정길수", "딸네 집", "가람북로 17", "14:02"],
     // 12/9 시연: 아직 안 타신 분 (다음 정류장)
     ["정막례", "집 앞", "가람북로 27", "14:14"],
   ],
@@ -69,14 +69,57 @@ const MORNING: Record<string, [string, string, string, string][]> = {
     ["서만석", "집 앞", "가람남로 21", "08:49"],
   ],
 };
-// 같은 경로당 앞에서 타시는 두 분은 순서를 붙여 둔다
-MORNING.m1.sort((a, b) => a[3].localeCompare(b[3]));
 
 const byName = (n: string) => elders.find((x) => x.name === n)!;
 export type Stop = { elder: Elder; spot: Spot; plan: number };
 
+/** 노선 그림 지도 (가짜 동네). 주소의 길 이름 · 번지로 자리를 정한다 */
+export const STREETS: Record<string, { a: [number, number]; b: [number, number]; max: number; label: [number, number, number] }> = {
+  가람북로: { a: [30, 150], b: [530, 40], max: 100, label: [220, 96, -12.4] },
+  햇살로: { a: [30, 330], b: [530, 330], max: 170, label: [80, 320, 0] },
+  가람남로: { a: [200, 410], b: [530, 410], max: 30, label: [470, 400, 0] },
+  새봄길: { a: [400, 60], b: [400, 400], max: 50, label: [412, 236, 90] },
+  솔내길: { a: [60, 150], b: [60, 410], max: 85, label: [74, 236, 90] },
+};
+export const CENTER_PT = { x: 300, y: 230 };
+export const ptOf = (addr: string) => {
+  const m = addr.match(/(가람북로|햇살로|가람남로|새봄길|솔내길) (\d+)/);
+  if (!m) return { x: 250, y: 200 };
+  const s = STREETS[m[1]];
+  const t = Math.min(Number(m[2]) / s.max, 1);
+  return { x: s.a[0] + (s.b[0] - s.a[0]) * t, y: s.a[1] + (s.b[1] - s.a[1]) * t };
+};
+
+/** 시작 노선은 센터를 가운데 두고 한 방향으로 돈다(선이 엇갈리지 않게). 가장 크게 빈 방향에서 시작한다 */
+export const around = (list: Stop[]) => {
+  const ang = (s: Stop) => {
+    const p = ptOf(s.spot.addr);
+    return Math.atan2(p.y - CENTER_PT.y, p.x - CENTER_PT.x);
+  };
+  const xs = [...list].sort((a, b) => ang(a) - ang(b));
+  if (xs.length < 3) return xs;
+  let at = 0;
+  let gap = -1;
+  xs.forEach((s, i) => {
+    const g = (ang(xs[(i + 1) % xs.length]) - ang(s) + 2 * Math.PI) % (2 * Math.PI);
+    if (g > gap) {
+      gap = g;
+      at = (i + 1) % xs.length;
+    }
+  });
+  return [...xs.slice(at), ...xs.slice(0, at)];
+};
+
 const morning: Record<string, Stop[]> = Object.fromEntries(
-  Object.entries(MORNING).map(([id, list]) => [id, list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr: `가람시 햇살구 ${addr}` }, plan: toMin(t) }))]),
+  Object.entries(MORNING).map(([id, list]) => {
+    const stops = list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr: `가람시 햇살구 ${addr}` }, plan: toMin(t) }));
+    // 등원 2호차는 시연 장면(12/9)이라 순서 · 시각을 그대로 둔다. 나머지는 도는 순서로, 같은 자리면 같은 시각 · 아니면 6분 뒤
+    if (id === "m2") return [id, stops];
+    const first = stops[0].plan;
+    const out = around(stops);
+    out.forEach((s, i) => (s.plan = i === 0 ? first : out[i - 1].plan + (s.spot.addr === out[i - 1].spot.addr ? 0 : 6)));
+    return [id, out];
+  }),
 );
 /** 어르신 경유지(승차지 · 하차지는 같다). 등원 노선 정류장에서 한 번 정한다. 없으면 「경유지 없음」 */
 export const HOMES = new Map(Object.values(morning).flatMap((list) => list.map((s) => [s.elder.id, s.spot] as const)));
@@ -96,7 +139,7 @@ export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
   if (r.when === "등원") return morning[r.id];
   const eveningCar = (morningCar: number, plan: number) => (plan === toMin("19:30") ? 3 : plan > toMin("17:30") ? null : morningCar === 3 ? 2 : 1);
   const mine = ROUTES.filter((m) => m.when === "등원").flatMap((m) => morning[m.id].filter((s) => eveningCar(m.car, att[s.elder.id].plan) === r.car));
-  return mine.map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
+  return around(mine).map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
 }
 
 /** 노선 관리 보드: 용도 → 노선 id → 정류장 순서 */
