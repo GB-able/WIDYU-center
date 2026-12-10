@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { DRIVERS, HOMES, ROUTES, legOf, routeState, stopsOf, type Boards, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import { HOMES, ROUTES, legOf, routeState, stopsOf, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
 
 type Board = Boards[When];
@@ -17,7 +17,7 @@ type Drag = { id: string; from: string };
  * 12/10: 노선은 계획이라 고친 것은 다음 운행부터 반영(오늘 운행 · 탑승과 무관하게 옮길 수 있다).
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
-export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, setBoards, vehicles }: {
+export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   routes: Route[];
@@ -25,6 +25,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
   boards: Boards;
   setBoards: (b: Boards) => void;
   vehicles: Vehicle[];
+  drivers: Driver[];
 }) {
   const homes = HOMES;
   const [when, setWhen] = useState<When>("등원");
@@ -349,6 +350,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
           when={when}
           routes={allRoutes}
           vehicles={vehicles}
+          drivers={drivers}
           ranToday={edit !== "add" && ranToday(edit)}
           onClose={() => setEdit(null)}
           onSave={saveRoute}
@@ -433,18 +435,19 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
 }
 
 const PICK = (on: boolean) =>
-  `flex min-h-11 flex-col justify-center rounded-control px-3 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70 disabled:bg-sunken disabled:text-ink-3"}`;
+  `flex min-h-11 flex-col justify-center rounded-control px-3 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70 disabled:bg-line/70 disabled:text-ink-3"}`;
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /**
  * 노선 추가 · 바꾸기 (6-2). 차량은 정비 중이거나 같은 용도의 다른 노선이 쓰면 못 고른다. 기사님은 퇴사한 분을 빼고, 같은 용도의 다른 노선이 맡으면 못 고른다.
  * 지우기는 오늘 운행한 노선이면 막고, 한 번 더 눌러야 지운다. 그 노선의 어르신은 노선 없음으로.
  */
-function RoutePage({ r, when, routes, vehicles, ranToday, onClose, onSave, onRemove }: {
+function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSave, onRemove }: {
   r?: Route;
   when: When;
   routes: Route[];
   vehicles: Vehicle[];
+  drivers: Driver[];
   ranToday: boolean;
   onClose: () => void;
   onSave: (r: Route) => void;
@@ -460,7 +463,7 @@ function RoutePage({ r, when, routes, vehicles, ranToday, onClose, onSave, onRem
   const bad = !car ? "차량을 골라 주세요" : !driver ? "기사님을 골라 주세요" : !depart ? "출발 시각을 넣어 주세요" : null;
   const save = () => {
     const v = vehicles.find((x) => x.car === car)!;
-    const d = DRIVERS.find((x) => x.name === driver)!;
+    const d = drivers.find((x) => x.name === driver)!;
     onSave({ id: r?.id ?? `${when === "등원" ? "m" : "e"}${Date.now()}`, when, car, depart, driver, phone: d.phone, plate: v.plate, seats: v.seats - 1 });
   };
   const label = "mb-2 text-[14px] font-semibold text-ink-2";
@@ -487,7 +490,7 @@ function RoutePage({ r, when, routes, vehicles, ranToday, onClose, onSave, onRem
         <fieldset>
           <legend className={label}>기사님</legend>
           <div role="radiogroup" aria-label="기사님" className="grid grid-cols-2 gap-1.5">
-            {DRIVERS.filter((d) => d.state !== "퇴사").map((d) => {
+            {drivers.filter((d) => d.state !== "퇴사").map((d) => {
               const user = driverUser(d.name);
               return (
                 <button key={d.name} type="button" role="radio" aria-checked={driver === d.name} disabled={!!user} onClick={() => setDriver(d.name)} className={PICK(driver === d.name)}>

@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { Armchair, Bus, ChevronDown, Phone, UserRound, Users, X } from "lucide-react";
 import { RoutesBoard } from "@/components/transport/routes-board";
 import { Vehicles } from "@/components/transport/vehicles";
+import { Drivers } from "@/components/transport/drivers";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
 import { NOW_MIN, hm, type Att } from "@/lib/attendance";
-import { ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
+import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
 
 type Props = {
   att: Record<string, Att>;
@@ -22,23 +23,27 @@ type Props = {
  * 지금 차에 계신 분 → 노선에서 빠진 분 → 출발 전 → 끝난 줄(흐리게). 왼쪽 노선 목록(12/9)에서 고르면 그 노선만 정류장 순서대로.
  */
 export function TransportScreen(props: Props) {
-  const [tab, setTab] = useState<"today" | "routes" | "cars">("today");
+  const [tab, setTab] = useState<"today" | "routes" | "cars" | "drivers">("today");
   // 노선 계획 · 차량은 탭을 오가도 남도록 여기에 둔다. 고친 노선은 다음 운행부터 반영(오늘 송영은 ROUTES 그대로)
   // ponytail: 화면 안에서만 바뀐다. Supabase 연결 때 노선 · 정류장 · 차량 테이블에 저장한다.
   const [routes, setRoutes] = useState(ROUTES);
   const [boards, setBoards] = useState<Boards>(() => ({ 등원: boardOf("등원", props.att), 귀가: boardOf("귀가", props.att) }));
   const [vehicles, setVehicles] = useState(VEHICLES);
+  const [drivers, setDrivers] = useState(DRIVERS);
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <Tabs label="송영">
         <TabButton on={tab === "today"} onClick={() => setTab("today")} label="오늘 송영" />
         <TabButton on={tab === "routes"} onClick={() => setTab("routes")} label="노선 관리" />
         <TabButton on={tab === "cars"} onClick={() => setTab("cars")} label="차량" />
+        <TabButton on={tab === "drivers"} onClick={() => setTab("drivers")} label="기사님" />
       </Tabs>
       {tab === "today" ? <Today {...props} /> : tab === "routes" ? (
-        <RoutesBoard att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} />
-      ) : (
+        <RoutesBoard att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
+      ) : tab === "cars" ? (
         <Vehicles att={props.att} rides={props.rides} vehicles={vehicles} setVehicles={setVehicles} routes={routes} />
+      ) : (
+        <Drivers drivers={drivers} setDrivers={setDrivers} routes={routes} setRoutes={setRoutes} />
       )}
     </main>
   );
