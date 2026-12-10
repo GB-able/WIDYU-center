@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Search, X } from "lucide-react";
 import { Tag } from "@/components/ui";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
@@ -11,16 +11,18 @@ type Board = Record<string, Stop[]>;
 type Drag = { id: string; from: string };
 
 /**
- * 노선 관리 (structure.md 6-2, 12/10 시안 C 「호차별 칸 보드」 + 드래그).
- * 어르신 타일을 끌어 순서를 바꾸거나 다른 노선 · 「노선 없는 어르신」 칸으로 옮긴다.
- * 키보드: 타일에서 Alt + ↑↓ 순서, Alt + ←→ 옆 칸으로.
+ * 노선 관리 (structure.md 6-2). 12/10: 왼쪽 어르신 타일 → 오른쪽에서 고른 노선의 정류장 순서로 끌어다 놓는다. 노선 그림이 같이 보인다.
+ * 정류장 타일을 왼쪽으로 끌어 놓거나 ×를 누르면 노선에서 뺀다.
+ * 키보드: 왼쪽 타일 Enter = 고른 노선 끝에 넣기, 정류장 타일 Alt + ↑↓ = 순서, Delete = 빼기.
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
 export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: Record<string, Ride> }) {
   const [when, setWhen] = useState<When>("등원");
   const [boards, setBoards] = useState<Record<When, Board>>(() => ({ 등원: boardOf("등원", att), 귀가: boardOf("귀가", att) }));
+  const [pick, setPick] = useState<Record<When, string>>({ 등원: "m1", 귀가: "e1" });
+  const [query, setQuery] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [over, setOver] = useState<{ col: string; at: number } | null>(null);
+  const [over, setOver] = useState<number | "out" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -30,9 +32,11 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
 
   const board = boards[when];
   const routes = ROUTES.filter((r) => r.when === when);
-  const cols = ["none", ...routes.map((r) => r.id)];
+  const route = routes.find((r) => r.id === pick[when])!;
+  const stops = board[route.id];
   const routeOf = (col: string) => routes.find((r) => r.id === col);
-  const colName = (col: string) => (col === "none" ? "노선 없는 어르신" : `${when} ${routeOf(col)!.car}호차`);
+  const colName = (col: string) => (col === "none" ? "노선 없음" : `${when} ${routeOf(col)!.car}호차`);
+  const colOf = (id: string) => Object.keys(board).find((c) => board[c].some((s) => s.elder.id === id))!;
   // 지금 차에 계신 분은 노선에서 뺄 수 없다 (6-2)
   const riding = (col: string, s: Stop) => {
     const r = routeOf(col);
@@ -44,7 +48,7 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
     const src = board[from];
     const i = src.findIndex((s) => s.elder.id === id);
     const stop = src[i];
-    if (to !== from && riding(from, stop)) return setToast(`${stop.elder.name} 님은 지금 차에 계셔서 옮길 수 없어요`);
+    if (to !== from && riding(from, stop)) return setToast(`${stop.elder.name} 님은 지금 ${colName(from)}에 계셔서 옮길 수 없어요`);
     const next: Board = { ...board, [from]: src.filter((_, k) => k !== i) };
     const dst = [...next[to]];
     const pos = Math.max(0, Math.min(from === to && at > i ? at - 1 : at, dst.length));
@@ -54,113 +58,242 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
     const spot = to === "none" ? { place: "가족이 모심", addr: stop.elder.address } : from === "none" ? { place: "집 앞", addr: stop.elder.address } : stop.spot;
     dst.splice(pos, 0, { ...stop, spot, plan: !r ? 0 : prev ? prev.plan + 7 : toMin(r.depart) + 5 });
     setBoards({ ...boards, [when]: { ...next, [to]: dst } });
-    setToast(to === "none" ? `${stop.elder.name} 님을 ${colName(from)}에서 뺐어요` : `${stop.elder.name} 님을 ${colName(to)} ${pos + 1}번째로 옮겼어요`);
+    const name = `${stop.elder.name} 님`;
+    setToast(
+      to === "none" ? `${name}을 ${colName(from)}에서 뺐어요`
+      : from === to ? `${name}을 ${pos + 1}번째로 옮겼어요`
+      : from === "none" ? `${name}을 ${colName(to)} ${pos + 1}번째에 넣었어요`
+      : `${name}을 ${colName(from)}에서 ${colName(to)}로 옮겼어요`,
+    );
   };
 
-  const drop = (col: string) => {
-    if (drag && over) move(drag.id, drag.from, col, over.at);
+  const endDrag = () => {
     setDrag(null);
     setOver(null);
   };
-
-  const keys = (e: React.KeyboardEvent, col: string, i: number) => {
-    if (!e.altKey) return;
-    const id = board[col][i].elder.id;
-    const c = cols.indexOf(col);
-    if (e.key === "ArrowUp" && i > 0) move(id, col, col, i - 1);
-    else if (e.key === "ArrowDown" && i < board[col].length - 1) move(id, col, col, i + 2);
-    else if (e.key === "ArrowLeft" && c > 0) move(id, col, cols[c - 1], board[cols[c - 1]].length);
-    else if (e.key === "ArrowRight" && c < cols.length - 1) move(id, col, cols[c + 1], board[cols[c + 1]].length);
-    else return;
-    e.preventDefault();
-    // 옮긴 타일에 초점을 다시 둔다
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-tile="${id}"]`)?.focus());
+  const dropIn = () => {
+    if (drag && typeof over === "number") move(drag.id, drag.from, route.id, over);
+    endDrag();
   };
+  const dropOut = () => {
+    if (drag && drag.from !== "none") move(drag.id, drag.from, "none", board.none.length);
+    endDrag();
+  };
+  const refocus = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-stop="${id}"]`)?.focus());
+
+  // 왼쪽: 그 용도의 어르신 전부. 노선 없는 분 먼저, 그다음 이름순
+  const q = query.trim();
+  const people = Object.entries(board)
+    .flatMap(([col, list]) => list.map((s, i) => ({ s, col, n: i + 1 })))
+    .filter((p) => !q || p.s.elder.name.includes(q))
+    .sort((a, b) => Number(a.col !== "none") - Number(b.col !== "none") || a.s.elder.name.localeCompare(b.s.elder.name, "ko"));
+  const full = stops.length > route.seats;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
-      <div role="radiogroup" aria-label="노선 용도" className="mb-3 flex shrink-0 gap-2">
-        {(["등원", "귀가"] as const).map((w) => (
-          <button
-            key={w}
-            type="button"
-            role="radio"
-            aria-checked={when === w}
-            onClick={() => setWhen(w)}
-            className={`h-9 rounded-full px-4 text-[15px] transition-colors ${when === w ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`}
-          >
-            {w} · {w === "등원" ? "집 → 센터" : "센터 → 집"}
-          </button>
-        ))}
-      </div>
+    <div className="relative flex min-h-0 flex-1 items-start gap-4 overflow-y-auto pr-4 pb-6">
+      {/* 왼쪽 어르신 타일: 정류장 타일을 여기로 끌어 놓으면 노선에서 뺀다 */}
+      <aside
+        aria-label="어르신"
+        onDragOver={(e) => {
+          if (!drag || drag.from === "none") return;
+          e.preventDefault();
+          setOver("out");
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(null)}
+        onDrop={(e) => {
+          e.preventDefault();
+          dropOut();
+        }}
+        className={`sticky top-0 flex max-h-full w-[288px] shrink-0 flex-col rounded-box bg-surface transition-shadow ${over === "out" ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : ""}`}
+      >
+        <div className="flex flex-col gap-2.5 p-3 pb-2">
+          <div role="radiogroup" aria-label="노선 용도" className="grid grid-cols-2 gap-1 rounded-control bg-sunken p-1">
+            {(["등원", "귀가"] as const).map((w) => (
+              <button
+                key={w}
+                type="button"
+                role="radio"
+                aria-checked={when === w}
+                onClick={() => setWhen(w)}
+                className={`h-8 rounded-[6px] text-[14px] transition-colors ${when === w ? "bg-surface font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
+              >
+                {w} <span className="text-[12px] font-normal text-ink-3">{w === "등원" ? "집 → 센터" : "센터 → 집"}</span>
+              </button>
+            ))}
+          </div>
+          <label className="flex h-10 items-center gap-2 rounded-control bg-sunken px-3 -outline-offset-2 focus-within:outline-2 focus-within:outline-ink">
+            <Search size={16} className="shrink-0 text-ink-3" />
+            <span className="sr-only">어르신 이름 검색</span>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="어르신 이름" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3" />
+          </label>
+        </div>
+        <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto px-3 pb-3">
+          {people.map(({ s, col, n }) => {
+            const here = col === route.id;
+            const lock = riding(col, s);
+            return (
+              <li key={s.elder.id}>
+                <div
+                  tabIndex={0}
+                  draggable={!lock}
+                  aria-roledescription="끌어서 노선에 넣는 어르신"
+                  aria-label={`${s.elder.name} 어르신 · ${col === "none" ? "노선 없음" : `${colName(col)} ${n}번째`}${lock ? " · 지금 차에 계심" : ""}`}
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", s.elder.id);
+                    setDrag({ id: s.elder.id, from: col });
+                  }}
+                  onDragEnd={endDrag}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || here) return;
+                    e.preventDefault();
+                    move(s.elder.id, col, route.id, stops.length);
+                  }}
+                  className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] ${
+                    lock ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+                  } ${here ? "opacity-45" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] leading-tight">
+                      <b className="font-semibold">{s.elder.name}</b> <span className="text-[12px] text-ink-3">{s.elder.age}세</span>
+                    </p>
+                    <p className="truncate text-[12px] leading-tight text-ink-3">{col === "none" ? "가족이 모심" : `${s.spot.place} · ${s.spot.addr.replace("가람시 햇살구 ", "")}`}</p>
+                  </div>
+                  {col === "none" ? <Tag>노선 없음</Tag> : lock ? <Tag tone="brand">탑승 중</Tag> : <span className="text-[13px] text-ink-2 tabular-nums">{routeOf(col)!.car}호차 · {n}</span>}
+                  {lock ? null : <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />}
+                </div>
+              </li>
+            );
+          })}
+          {people.length ? null : <li className="grid h-24 place-items-center text-[14px] text-ink-3">「{q}」 어르신을 찾지 못했어요</li>}
+        </ul>
+      </aside>
 
-      <div className="flex items-start gap-3">
-        {cols.map((col) => {
-          const r = routeOf(col);
-          const list = board[col];
-          const full = r && list.length > r.seats;
-          return (
-            <section
-              key={col}
-              aria-label={colName(col)}
-              onDragOver={(e) => {
-                if (!drag) return;
-                e.preventDefault();
-                if (e.target === e.currentTarget) setOver({ col, at: list.length });
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                drop(col);
-              }}
-              className={`flex min-w-0 flex-col rounded-box bg-surface p-3.5 transition-shadow ${r ? "flex-1" : "w-[232px] shrink-0"} ${drag && over?.col === col ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : ""}`}
-            >
-              {r ? <ColHead r={r} n={list.length} full={!!full} /> : (
-                <h2 className="mb-2.5 flex items-baseline gap-2">
-                  <span className="text-[16px] font-bold">노선 없는 어르신</span>
-                  <span className="text-[13px] text-ink-3 tabular-nums">{list.length}명</span>
-                </h2>
-              )}
-              <ol className="flex flex-col" onDragOver={(e) => drag && e.preventDefault()}>
-                {list.map((s, i) => {
-                  const lock = col !== "none" && riding(col, s);
-                  return (
-                    <li
-                      key={s.elder.id}
-                      onDragOver={(e) => {
-                        if (!drag) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const box = e.currentTarget.getBoundingClientRect();
-                        setOver({ col, at: e.clientY < box.top + box.height / 2 ? i : i + 1 });
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {/* 노선 고르기 */}
+        <div role="radiogroup" aria-label={`${when} 노선`} className="grid grid-cols-3 gap-2">
+          {routes.map((r) => {
+            const n = board[r.id].length;
+            const on = r.id === route.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setPick({ ...pick, [when]: r.id })}
+                className={`flex h-14 flex-col justify-center rounded-box px-4 text-left transition-colors ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70"}`}
+              >
+                <span className="flex items-baseline gap-2">
+                  <b className="text-[16px]">{r.car}호차</b>
+                  <span className={`text-[13px] tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>{r.depart} 출발</span>
+                  <span className={`ml-auto text-[13px] tabular-nums ${n > r.seats ? (on ? "text-caution-on-dark" : "font-semibold text-caution") : on ? "text-on-plate-2" : "text-ink-2"}`}>
+                    {n} / {r.seats}명
+                  </span>
+                </span>
+                <span className={`text-[12px] tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>
+                  {r.plate} · 기사님 {r.driver}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-3">
+          {/* 고른 노선의 정류장 순서: 여기에 끌어다 놓는다 */}
+          <section
+            aria-label={`${colName(route.id)} 정류장 순서`}
+            onDragOver={(e) => {
+              if (!drag) return;
+              e.preventDefault();
+              if (e.target === e.currentTarget) setOver(stops.length);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              dropIn();
+            }}
+            className={`flex flex-col rounded-box bg-surface p-3.5 transition-shadow ${drag && typeof over === "number" ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : ""}`}
+          >
+            <header className="mb-2.5 flex items-baseline gap-2 px-0.5">
+              <h2 className="text-[16px] font-bold">{colName(route.id)}</h2>
+              <span className="text-[13px] text-ink-3">정류장 {stops.length}곳</span>
+              {full ? <span className="ml-auto text-[13px] font-semibold text-caution">정원 {route.seats}명을 넘었어요</span> : null}
+            </header>
+            <ol className="flex flex-col">
+              {stops.map((s, i) => {
+                const lock = riding(route.id, s);
+                return (
+                  <li
+                    key={s.elder.id}
+                    onDragOver={(e) => {
+                      if (!drag) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const box = e.currentTarget.getBoundingClientRect();
+                      setOver(e.clientY < box.top + box.height / 2 ? i : i + 1);
+                    }}
+                    className="relative py-0.5"
+                  >
+                    {drag && over === i ? <Gap top /> : null}
+                    <div
+                      data-stop={s.elder.id}
+                      tabIndex={0}
+                      draggable={!lock}
+                      aria-roledescription="옮길 수 있는 정류장"
+                      aria-label={`${i + 1}번 ${s.elder.name} 어르신 · ${s.spot.place} · ${hm(s.plan)}${lock ? " · 지금 차에 계심" : ""}`}
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", s.elder.id);
+                        setDrag({ id: s.elder.id, from: route.id });
                       }}
-                      className="relative py-0.5"
+                      onDragEnd={endDrag}
+                      onKeyDown={(e) => {
+                        const id = s.elder.id;
+                        if (e.altKey && e.key === "ArrowUp" && i > 0) move(id, route.id, route.id, i - 1);
+                        else if (e.altKey && e.key === "ArrowDown" && i < stops.length - 1) move(id, route.id, route.id, i + 2);
+                        else if (e.key === "Delete" || e.key === "Backspace") move(id, route.id, "none", board.none.length);
+                        else return;
+                        e.preventDefault();
+                        refocus(id);
+                      }}
+                      className={`group flex h-12 items-center gap-2.5 rounded-control bg-sunken pr-1 pl-2 transition-[background-color,opacity] ${
+                        lock ? "cursor-default" : "cursor-grab hover:bg-line/60 active:cursor-grabbing"
+                      } ${drag?.id === s.elder.id ? "opacity-40" : ""}`}
                     >
-                      {drag && over?.col === col && over.at === i ? <Gap top /> : null}
-                      <Tile
-                        s={s}
-                        n={col === "none" ? null : i + 1}
-                        lock={lock}
-                        dragging={drag?.id === s.elder.id}
-                        onDragStart={() => setDrag({ id: s.elder.id, from: col })}
-                        onDragEnd={() => {
-                          setDrag(null);
-                          setOver(null);
-                        }}
-                        onKeyDown={(e) => keys(e, col, i)}
-                      />
-                      {drag && over?.col === col && over.at === i + 1 && i === list.length - 1 ? <Gap /> : null}
-                    </li>
-                  );
-                })}
-              </ol>
-              {list.length ? null : (
-                <p className={`grid h-24 place-items-center rounded-control text-[14px] text-ink-3 ${drag ? "border border-dashed border-line-strong" : ""}`}>
-                  {col === "none" ? "모든 분이 노선에 있어요" : "어르신을 끌어다 놓아 주세요"}
-                </p>
-              )}
-            </section>
-          );
-        })}
+                      <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-surface text-[12px] font-semibold text-ink-2 tabular-nums">{i + 1}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] leading-tight font-semibold">{s.elder.name}</p>
+                        <p className="truncate text-[12px] leading-tight text-ink-3">
+                          {s.spot.place} · {s.spot.addr.replace("가람시 햇살구 ", "")}
+                        </p>
+                      </div>
+                      {lock ? <Tag tone="brand">탑승 중</Tag> : null}
+                      <span className="text-[13px] text-ink-2 tabular-nums">{hm(s.plan)}</span>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        disabled={lock}
+                        onClick={() => move(s.elder.id, route.id, "none", board.none.length)}
+                        aria-label={`${s.elder.name} 님 노선에서 빼기`}
+                        className="grid size-8 place-items-center rounded-control text-ink-3 hover:bg-surface hover:text-ink disabled:invisible"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                    {drag && over === i + 1 && i === stops.length - 1 ? <Gap /> : null}
+                  </li>
+                );
+              })}
+            </ol>
+            {stops.length ? null : (
+              <p className={`grid h-28 place-items-center rounded-control text-[14px] text-ink-3 ${drag ? "" : "border border-dashed border-line-strong"}`}>
+                왼쪽에서 어르신을 끌어다 놓아 주세요
+              </p>
+            )}
+          </section>
+
+          <RouteMap route={route} stops={stops} />
+        </div>
       </div>
 
       <p role="status" className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
@@ -170,70 +303,74 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
   );
 }
 
-/** 칸 머리: 호차 · 출발 · 차량 · 기사님 · 인원/정원. 정원을 넘으면 빨강 */
-function ColHead({ r, n, full }: { r: Route; n: number; full: boolean }) {
-  return (
-    <header className="mb-2.5">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-[16px] font-bold">{r.car}호차</h2>
-        <span className="text-[13px] text-ink-3 tabular-nums">{r.depart} 출발</span>
-        <span className={`ml-auto text-[13px] tabular-nums ${full ? "font-semibold text-caution" : "text-ink-2"}`}>
-          {full ? "정원 초과 · " : ""}
-          <b className={full ? "" : "text-ink"}>{n}</b> / {r.seats}명
-        </span>
-      </div>
-      <p className="mt-0.5 text-[13px] text-ink-3 tabular-nums">
-        {r.plate} · 기사님 {r.driver}
-      </p>
-    </header>
-  );
-}
-
 /** 놓일 자리 표시 */
 function Gap({ top }: { top?: boolean }) {
   return <i aria-hidden className={`absolute right-1 left-1 h-0.5 rounded-full bg-brand ${top ? "-top-px" : "-bottom-px"}`} />;
 }
 
-function Tile({ s, n, lock, dragging, onDragStart, onDragEnd, onKeyDown }: {
-  s: Stop;
-  n: number | null;
-  lock: boolean;
-  dragging: boolean;
-  onDragStart: () => void;
-  onDragEnd: () => void;
-  onKeyDown: (e: React.KeyboardEvent) => void;
-}) {
-  const x = s.elder;
-  const addr = s.spot.addr.replace("가람시 햇살구 ", "");
+// 동네 노선 그림: 길 이름 + 번지로 자리를 잡는다.
+// ponytail: 가짜 주소라 길마다 직선 하나. 정류장 위경도가 생기면 카카오 지도 + 실제 경로로 바꾼다.
+const W = 560;
+const H = 440;
+const STREETS: Record<string, { a: [number, number]; b: [number, number]; max: number; label: [number, number, number] }> = {
+  가람북로: { a: [30, 150], b: [530, 40], max: 100, label: [44, 136, -12.4] },
+  햇살로: { a: [30, 330], b: [530, 330], max: 170, label: [36, 320, 0] },
+  가람남로: { a: [200, 410], b: [530, 410], max: 30, label: [470, 400, 0] },
+  새봄길: { a: [400, 60], b: [400, 400], max: 50, label: [408, 100, 90] },
+  솔내길: { a: [130, 70], b: [130, 410], max: 85, label: [138, 100, 90] },
+};
+const CENTER_PT = { x: 300, y: 230 };
+const ptOf = (addr: string) => {
+  const m = addr.match(/(가람북로|햇살로|가람남로|새봄길|솔내길) (\d+)/);
+  if (!m) return { x: 250, y: 200 };
+  const s = STREETS[m[1]];
+  const t = Math.min(Number(m[2]) / s.max, 1);
+  return { x: s.a[0] + (s.b[0] - s.a[0]) * t, y: s.a[1] + (s.b[1] - s.a[1]) * t };
+};
+
+function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
+  const pts = stops.map((s) => ptOf(s.spot.addr));
+  const path = route.when === "등원" ? [...pts, CENTER_PT] : [CENTER_PT, ...pts];
+  const d = path.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
+  // 같은 자리(경로당 앞)에서 타시는 분은 번호를 옆으로 비킨다
+  const seen = new Map<string, number>();
+  const last = stops.length ? hm(route.when === "등원" ? stops[stops.length - 1].plan + 10 : stops[stops.length - 1].plan) : null;
   return (
-    <div
-      data-tile={x.id}
-      tabIndex={0}
-      draggable={!lock}
-      aria-roledescription="옮길 수 있는 어르신"
-      aria-label={`${n ? `${n}번 ` : ""}${x.name} 어르신 · ${s.spot.place}${lock ? " · 지금 차에 계심" : ""}`}
-      onDragStart={(e) => {
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", x.id);
-        onDragStart();
-      }}
-      onDragEnd={onDragEnd}
-      onKeyDown={onKeyDown}
-      className={`group flex h-12 items-center gap-2.5 rounded-control px-2 transition-[background-color,opacity] ${
-        n ? "bg-sunken" : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line)]"
-      } ${lock ? "cursor-default" : "cursor-grab hover:bg-line/60 active:cursor-grabbing"} ${dragging ? "opacity-40" : ""}`}
-    >
-      {n ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-surface text-[12px] font-semibold text-ink-2 tabular-nums">{n}</span> : null}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] leading-tight">
-          <b className="font-semibold">{x.name}</b> <span className="text-[12px] text-ink-3">{x.age}세</span>
+    <section aria-label={`${route.when} ${route.car}호차 노선 그림`} className="relative rounded-box bg-surface p-2">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full rounded-control bg-sunken" role="img" aria-label={`정류장 ${stops.length}곳을 지나 ${route.when === "등원" ? "센터로" : "집으로"}`}>
+        {Object.entries(STREETS).map(([name, s]) => (
+          <g key={name}>
+            <line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} stroke="var(--color-surface)" strokeWidth={14} strokeLinecap="round" />
+            <text x={s.label[0]} y={s.label[1]} transform={`rotate(${s.label[2]} ${s.label[0]} ${s.label[1]})`} fontSize={12} fill="var(--color-ink-3)">
+              {name}
+            </text>
+          </g>
+        ))}
+        {pts.length ? <path d={d} fill="none" stroke="var(--color-ink)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" /> : null}
+        {pts.map((p, i) => {
+          const k = `${Math.round(p.x)},${Math.round(p.y)}`;
+          const dup = seen.get(k) ?? 0;
+          seen.set(k, dup + 1);
+          const x = p.x + dup * 22;
+          return (
+            <g key={stops[i].elder.id}>
+              <circle cx={x} cy={p.y} r={11} fill="var(--color-ink)" stroke="var(--color-surface)" strokeWidth={2} />
+              <text x={x} y={p.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="white">
+                {i + 1}
+              </text>
+            </g>
+          );
+        })}
+        <rect x={CENTER_PT.x - 13} y={CENTER_PT.y - 13} width={26} height={26} rx={7} fill="var(--color-brand)" />
+        <text x={CENTER_PT.x} y={CENTER_PT.y + 30} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--color-ink)">
+          센터
+        </text>
+      </svg>
+      {last ? (
+        <p className="absolute top-4 left-4 rounded-control bg-surface px-2.5 py-1.5 text-[13px] tabular-nums shadow-float">
+          <b>{stops.length}곳</b> · {route.when === "등원" ? `${hm(stops[0].plan)} 첫 승차 → 센터 ${last}` : `${route.depart} 출발 → 마지막 하차 ${last}`}
         </p>
-        <p className="truncate text-[12px] leading-tight text-ink-3">
-          {n ? `${s.spot.place} · ${addr}` : s.spot.place}
-        </p>
-      </div>
-      {lock ? <Tag tone="brand">탑승 중</Tag> : n ? <span className="text-[13px] text-ink-2 tabular-nums">{hm(s.plan)}</span> : null}
-      {lock ? null : <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />}
-    </div>
+      ) : null}
+    </section>
   );
 }
