@@ -271,7 +271,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] leading-tight font-semibold">{s.elder.name}</p>
                         <p className="truncate text-[12px] leading-tight text-ink-3">
-                          {s.spot.addr ? `${s.spot.place} · ${short(s.spot.addr)}` : "경유지 없음"}
+                          {s.spot.addr || "경유지 없음"}
                         </p>
                       </div>
                       <span className="text-[13px] text-ink-2 tabular-nums">{hm(s.plan)}</span>
