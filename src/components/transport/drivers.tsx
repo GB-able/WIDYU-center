@@ -10,11 +10,11 @@ import { routeName, type Driver, type Route } from "@/lib/transport";
 
 const LICENSES: Driver["license"][] = ["1종 보통", "1종 대형", "2종 보통"];
 const STATES: Driver["state"][] = ["근무", "휴무", "퇴사"];
-const D_SORTS = { default: "등록순", name: "이름순", state: "근무 먼저", routes: "맡은 노선 많은 순", license: "운전면허순" } as const;
+const D_SORTS = { default: "등록순", name: "이름순", state: "근무 먼저", routes: "노선 많은 순", license: "운전면허순" } as const;
 
 /**
  * 기사님 (structure.md 6-4). 차량 탭과 같은 짜임(표 + 오른쪽 페이지).
- * 맡은 노선 = 노선 관리에서 이 기사님을 고른 노선. 퇴사한 분은 줄을 흐리게, 노선 관리에서 고를 수 없다.
+ * 노선 = 노선 관리에서 이 기사님을 고른 노선. 퇴사한 분은 줄을 흐리게, 노선 관리에서 고를 수 없다.
  */
 export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes }: {
   drivers: Driver[];
@@ -71,7 +71,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
               <th scope="col">연락처</th>
               <th scope="col">운전면허</th>
               <th scope="col">상태</th>
-              <th scope="col">맡은 노선</th>
+              <th scope="col">노선</th>
               <th scope="col">메모</th>
             </tr>
           </thead>
@@ -116,7 +116,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
           }}
           onSave={(d) => {
             setList(editing ? list.map((x) => (x.name === editing.name ? d : x)) : [...list, d]);
-            // 이름을 바꾸면 맡은 노선도 따라간다
+            // 이름을 바꾸면 노선도 따라간다
             if (editing && editing.name !== d.name) setRoutes(routes.map((r) => (r.driver === editing.name ? { ...r, driver: d.name, phone: d.phone } : r)));
             else if (editing) setRoutes(routes.map((r) => (r.driver === d.name ? { ...r, phone: d.phone } : r)));
             setToast(editing ? `${d.name} 기사님을 고쳤어요` : `${d.name} 기사님을 등록했어요`);
@@ -145,7 +145,7 @@ const LABEL = "w-20 shrink-0 text-[14px] font-semibold text-ink-2";
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors disabled:cursor-not-allowed disabled:text-ink-3/60 ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
-/** 기사님 창 (등록 · 수정). 이름 · 연락처 필요, 맡은 노선이 있으면 퇴사로 못 바꾼다(6-4) */
+/** 기사님 창 (등록 · 수정). 이름 · 연락처 필요, 노선이 있으면 퇴사로 못 바꾼다(6-4) */
 function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
   d?: Driver;
   taken: string[];
@@ -184,13 +184,13 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
               {st}
             </button>
           ))}
-          {assigned ? <span className="basis-full pl-[88px] text-[13px] text-ink-3">맡은 노선이 있어 퇴사로 바꿀 수 없어요</span> : null}
+          {assigned ? <span className="basis-full pl-[88px] text-[13px] text-ink-3">노선에 있어 퇴사로 바꿀 수 없어요</span> : null}
         </div>
         <label className="flex items-start gap-2">
           <span className={`${LABEL} pt-2.5`}>메모</span>
           <textarea value={f.memo} onChange={(e) => set({ memo: e.target.value })} rows={3} className={`${FIELD} h-auto min-w-0 flex-1 resize-none py-2.5`} />
         </label>
-        {d ? <RemoveButton label="기사님 지우기" blocked={assigned ? "맡은 노선이 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
+        {d ? <RemoveButton label="기사님 지우기" blocked={assigned ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
       </div>
       <footer className="flex justify-end px-5 py-4">
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, name, phone: f.phone.trim(), memo: f.memo.trim() })} className={SAVE}>

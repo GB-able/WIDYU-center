@@ -61,24 +61,29 @@ export function Tag({ tone = "plain", className = "", children }: { tone?: keyof
 }
 
 /** 가로로 넘기는 줄. 넘칠 때만 양쪽에 넘기기 버튼이 보인다. */
-export function Scroller({ label, children }: { label: string; children: React.ReactNode }) {
+export function Scroller({ label, children, className = "mb-2", gap = "gap-1" }: { label: string; children: React.ReactNode; className?: string; gap?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
   const check = () => {
     const el = ref.current;
-    if (el) setEdge({ l: el.scrollLeft > 1, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    if (!el) return;
+    const l = el.scrollLeft > 1;
+    const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdge((e) => (e.l === l && e.r === r ? e : { l, r }));
   };
   useEffect(() => {
     const ro = new ResizeObserver(check);
     ro.observe(ref.current!);
     return () => ro.disconnect();
   }, []);
+  // 안의 칸이 늘거나 줄어도(노선 추가 등) 다시 잰다
+  useEffect(check);
   const go = (d: number) => ref.current?.scrollBy({ left: d * 160, behavior: "smooth" });
-  const arrow = "absolute top-0 grid h-8 w-12 items-center from-canvas from-50% to-transparent";
+  const arrow = "absolute inset-y-0 grid w-12 items-center from-canvas from-50% to-transparent";
   const btn = "grid size-7 place-items-center rounded-full bg-surface text-ink-2 hover:text-ink";
   return (
-    <div className="relative mb-2">
-      <div ref={ref} onScroll={check} role="radiogroup" aria-label={label} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+    <div className={`relative min-w-0 ${className}`}>
+      <div ref={ref} onScroll={check} role="radiogroup" aria-label={label} className={`flex overflow-x-auto [scrollbar-width:none] ${gap}`}>
         {children}
       </div>
       {edge.l ? (

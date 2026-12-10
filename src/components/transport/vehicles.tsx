@@ -28,7 +28,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
     return () => clearTimeout(t);
   }, [toast]);
 
-  // 쓰는 노선 = 노선 관리에서 이 차량을 고른 노선
+  // 노선 = 노선 관리에서 이 차량을 고른 노선
   const routesOf = (car: number) => routes.filter((r) => r.car === car);
   // 지금 운행 중(오늘 노선에 차에 계신 분이 있음)인 차량
   const running = (car: number) => ROUTES.filter((r) => r.car === car).some((r) => stopsOf(r, att).some((s) => legOf(r, s.elder, att[s.elder.id], rides[s.elder.id]).riding));
@@ -72,7 +72,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
               <th scope="col">차종</th>
               <th scope="col">휠체어 리프트</th>
               <th scope="col">상태</th>
-              <th scope="col">쓰는 노선</th>
+              <th scope="col">노선</th>
             </tr>
           </thead>
           <tbody>
@@ -184,7 +184,7 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: 
           </button>
           {running ? <span className="basis-full pl-[104px] text-[13px] text-ink-3">지금 운행 중이라 정비 중으로 바꿀 수 없어요</span> : null}
         </div>
-        {v ? <RemoveButton label="차량 지우기" blocked={inUse ? "쓰는 노선이 있어 지울 수 없어요" : null} onRemove={() => onRemove(v)} /> : null}
+        {v ? <RemoveButton label="차량 지우기" blocked={inUse ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(v)} /> : null}
       </div>
       <footer className="flex justify-end px-5 py-4">
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, plate: f.plate.trim(), model: f.model.trim() })} className={SAVE}>
@@ -195,7 +195,7 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: 
   );
 }
 
-/** 쓰는 노선 · 맡은 노선: 노선마다 태그 하나 */
+/** 노선 · 노선: 노선마다 태그 하나 */
 export function RouteTags({ routes }: { routes: Route[] }) {
   return (
     <span className="flex flex-wrap gap-1">

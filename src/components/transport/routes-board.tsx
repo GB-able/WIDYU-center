@@ -6,6 +6,7 @@ import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
 import { HOMES, ROUTES, legOf, routeState, stopsOf, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
+import { Scroller } from "@/components/ui";
 
 type Board = Boards[When];
 type Drag = { id: string; from: string };
@@ -106,6 +107,8 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
     if (isNew) {
       setBoards({ ...boards, [when]: { ...board, [r.id]: [] } });
       setPick({ ...pick, [when]: r.id });
+      // 새 노선 칸이 줄 밖에 있으면 보이게 넘긴다
+      requestAnimationFrame(() => document.querySelector(`[data-route="${r.id}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" }));
     }
     setToast(isNew ? `${when} ${r.car}호차 노선을 만들었어요` : `${when} ${r.car}호차 노선을 고쳤어요`);
     setEdit(null);
@@ -208,18 +211,20 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {/* 노선 고르기 */}
-        <div role="radiogroup" aria-label={`${when} 노선`} className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-2">
+        <div className="flex gap-2">
+        <Scroller label={`${when} 노선`} className="flex-1" gap="gap-2">
           {routes.map((r) => {
             const n = board[r.id].length;
             const on = r.id === route?.id;
             return (
               <button
                 key={r.id}
+                data-route={r.id}
                 type="button"
                 role="radio"
                 aria-checked={on}
                 onClick={() => setPick({ ...pick, [when]: r.id })}
-                className={`flex h-14 flex-col justify-center rounded-box px-4 text-left transition-colors ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70"}`}
+                className={`flex h-14 w-[232px] shrink-0 flex-col justify-center rounded-box px-4 text-left transition-colors ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70"}`}
               >
                 <span className="flex items-baseline gap-2">
                   <b className="text-[16px]">{r.car}호차</b>
@@ -234,10 +239,11 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
               </button>
             );
           })}
+        </Scroller>
           <button
             type="button"
             onClick={() => setEdit("add")}
-            className="h-14 rounded-box border border-dashed border-line-strong text-[14px] text-ink-2 transition-colors hover:bg-surface hover:text-ink"
+            className="h-14 w-[112px] shrink-0 rounded-box border border-dashed border-line-strong text-[14px] text-ink-2 transition-colors hover:bg-surface hover:text-ink"
           >
             노선 추가
           </button>
