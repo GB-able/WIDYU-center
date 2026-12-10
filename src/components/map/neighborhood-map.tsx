@@ -254,7 +254,7 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
           selected ? "bg-plate text-on-plate" : "bg-surface text-ink"
         }`}
       >
-        <span className={`grid size-7 place-items-center rounded-full bg-brand text-white`}>
+        <span className={"grid size-7 place-items-center rounded-full bg-brand text-white"}>
           <Icon size={15} />
         </span>
         {x.name}
@@ -336,7 +336,7 @@ function PlaceMarker({
           show ? "bg-plate text-on-plate" : "bg-surface text-ink"
         }`}
       >
-        <span className={`grid size-7 place-items-center rounded-full bg-brand text-white`}>
+        <span className={"grid size-7 place-items-center rounded-full bg-brand text-white"}>
           <Icon size={15} />
         </span>
         {count}

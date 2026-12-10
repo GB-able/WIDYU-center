@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Phone, X } from "lucide-react";
+import { Armchair, Bus, ChevronDown, Phone, UserRound, Users, X } from "lucide-react";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
@@ -39,11 +39,20 @@ const rank = (l: Line, st: RouteState) => (l.leg.riding || waiting(l, st) ? 0 : 
 const waiting = (l: Line, st: RouteState) => st === "운행 중" && !l.leg.up && !l.leg.out && !l.leg.miss && !l.leg.upBlock;
 const STATE_TEXT = (r: Route, st: RouteState) => (st === "대기" ? `${r.depart} 출발` : st);
 const LABEL = { 등원: { up: "승차", down: "센터 하차" }, 귀가: { up: "센터 승차", down: "하차" } } as const;
+const SORTS = {
+  default: "기본순",
+  name: "이름순",
+  route: "노선 · 탑승 순서순",
+  up: "승차시간순",
+  down: "하차시간순",
+} as const;
+type SortKey = keyof typeof SORTS;
 
 function Today({ att, rides, onAtt, onRide }: Props) {
   const [pick, setPick] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [manager, setManager] = useState("");
+  const [sort, setSort] = useState<SortKey>("default");
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -69,10 +78,21 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   const keep = (l: Line) => (!manager || l.stop.elder.manager === manager) && (!q || l.stop.elder.name.includes(q));
   const scoped = all.flatMap((g) => g.lines).filter(keep);
   // 전체에서는 결석하신 분을 등원 줄에만 한 번 보인다 (귀가 노선을 고르면 그 노선에도 보임)
-  const listed = pick ? scoped.filter((l) => l.route.id === pick) : scoped.filter((l) => !(l.leg.out === "결석" && l.route.when === "귀가"));
-  const rows = pick ? listed : [...listed].sort((a, b) => rank(a, stOf[a.route.id]) - rank(b, stOf[b.route.id]));
+  const allListed = scoped.filter((l) => !(l.leg.out === "결석" && l.route.when === "귀가"));
+  const listed = pick ? scoped.filter((l) => l.route.id === pick) : allListed;
+  const byRoute = (a: Line, b: Line) => ROUTES.indexOf(a.route) - ROUTES.indexOf(b.route) || a.n - b.n;
+  const rows = [...listed].sort((a, b) => {
+    if (sort === "name") return a.stop.elder.name.localeCompare(b.stop.elder.name, "ko") || byRoute(a, b);
+    if (sort === "route") return byRoute(a, b);
+    if (sort === "up" || sort === "down") return a.plan[sort] - b.plan[sort] || byRoute(a, b);
+    return (pick ? 0 : rank(a, stOf[a.route.id]) - rank(b, stOf[b.route.id])) || byRoute(a, b);
+  });
   // 노선 카드: 고른 노선, 없으면 운행 중인 노선, 그것도 없으면 다음에 출발할 노선
   const side = all.find((g) => g.route.id === pick) ?? all.find((g) => g.st === "운행 중") ?? all.find((g) => g.st === "대기") ?? all[0];
+  const batchWhich: Which = side.route.when === "등원" ? "down" : "up";
+  const batchLines = pick ? rows.filter(({ leg }) =>
+    !leg.out && !leg.miss && !leg[batchWhich] && !(batchWhich === "up" ? leg.upBlock : leg.downBlock),
+  ) : [];
 
   /** 출결 · 송영 기록 바꾸기. 센터 하차 = 입실, 센터 승차 = 퇴실 (structure.md 6-1) */
   const apply = (l: Line, which: Which, m: number | undefined) => {
@@ -98,10 +118,10 @@ function Today({ att, rides, onAtt, onRide }: Props) {
     onRide(l.stop.elder.id, { ...rides[l.stop.elder.id], miss: on || undefined });
     say(l.stop.elder, on ? "미탑승으로 표시했어요 · 출결은 예정 그대로" : "미탑승을 풀었어요");
   };
-  const batch = (lines: Line[]) => {
-    lines.forEach((l) => apply(l, "down", NOW_MIN));
-    const morning = lines[0].route.when === "등원";
-    setToast(`${lines.length}명 ${morning ? `센터 하차 체크했어요 · 입실 ${NOW}` : "하차 체크했어요"}`);
+  const batch = (lines: Line[], which: Which) => {
+    if (!lines.length) return;
+    lines.forEach((l) => apply(l, which, NOW_MIN));
+    setToast(`${lines.length}명 일괄 ${which === "up" ? "승차" : "하차"} 처리했어요`);
   };
 
   return (
@@ -110,11 +130,11 @@ function Today({ att, rides, onAtt, onRide }: Props) {
       {/* 왼쪽: 노선 목록(등원 · 귀가 묶음) + 고른 노선 카드 */}
       <div className="sticky top-0 flex w-[264px] shrink-0 flex-col gap-2 pb-4">
         <nav aria-label="노선 고르기" className="rounded-box bg-surface p-2">
-          <RouteButton on={!pick} onClick={() => setPick(null)} name="전체 노선" sub={`${listed.length}명`} />
+          <RouteButton on={!pick} onClick={() => setPick(null)} name="전체 노선" sub={`${allListed.length}명`} />
           {(["등원", "귀가"] as When[]).map((w) => (
             <div key={w} className="mt-2">
               <p className="px-2.5 pb-1 text-[13px] text-ink-3">
-                {w} <span className="text-ink-3/80">· {w === "등원" ? "집 → 센터" : "센터 → 집"}</span>
+                {w}
               </p>
               {all
                 .filter((g) => g.route.when === w)
@@ -125,19 +145,32 @@ function Today({ att, rides, onAtt, onRide }: Props) {
                     onClick={() => setPick(pick === route.id ? null : route.id)}
                     st={st}
                     name={`${route.car}호차`}
-                    sub={`${STATE_TEXT(route, st)} · ${lines.filter((l) => !l.leg.out).length}명`}
+                    sub={`${lines.filter((l) => !l.leg.out).length}명`}
                   />
                 ))}
             </div>
           ))}
         </nav>
-        <RouteCard route={side.route} st={side.st} lines={side.lines} onBatch={batch} />
+        <RouteCard route={side.route} st={side.st} lines={side.lines} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 pr-4 pb-3">
           <NameSearch value={query} onChange={setQuery} />
           <ManagerSelect value={manager} onChange={setManager} />
+          <label className="relative flex h-10 shrink-0 items-center rounded-control bg-surface text-[14px] font-normal text-ink-2 -outline-offset-2 transition-colors hover:bg-sunken focus-within:outline-2 focus-within:outline-ink active:bg-line">
+            <span className="sr-only">정렬</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+              className="h-full cursor-pointer appearance-none rounded-control bg-transparent pr-8 pl-3 outline-none"
+            >
+              {Object.entries(SORTS).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+            <ChevronDown size={14} className="pointer-events-none absolute right-3 text-ink-3" />
+          </label>
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
             {TODAY} {NOW} 기준
           </p>
@@ -147,20 +180,26 @@ function Today({ att, rides, onAtt, onRide }: Props) {
           {/* overflow-clip: 모서리는 둥글게 자르되 머리글 줄은 화면 위에 붙도록 (hidden이면 sticky가 안 됨) */}
           <div className="overflow-clip rounded-box bg-surface">
             <table className={TABLE}>
+              <colgroup>
+                <col className="w-[124px]" />
+                <col className="w-[112px]" />
+                <col className="w-[84px]" />
+                <col />
+                <col className="w-[116px]" />
+                <col className="w-[168px]" />
+                <col className="w-[116px]" />
+                <col className="w-[132px]" />
+              </colgroup>
               <thead className="sticky top-0 z-10 bg-surface">
-                {/* 12/9: 승차 · 하차를 묶음 머리글로, 아래에 예정 | 체크 */}
                 <tr className={HEAD}>
-                  <th rowSpan={2} className="w-[124px]">어르신</th>
-                  <th rowSpan={2} className="w-[124px]">노선 · 순서</th>
-                  <th rowSpan={2}>타고 내리는 곳</th>
-                  <th colSpan={2} className="!h-8 !pb-0 font-semibold text-ink-2">승차</th>
-                  <th colSpan={2} className="!h-8 !pb-0 font-semibold text-ink-2">하차</th>
-                </tr>
-                <tr className={HEAD}>
-                  <th className="!h-8 w-[68px]">예정</th>
-                  <th className="!h-8 w-[168px]">체크</th>
-                  <th className="!h-8 w-[68px]">예정</th>
-                  <th className="!h-8 w-[132px]">체크</th>
+                  <th scope="col">어르신</th>
+                  <th scope="col">노선</th>
+                  <th scope="col" className="text-center">탑승 순서</th>
+                  <th scope="col">승하차지 주소</th>
+                  <th scope="col" className="border-l border-line">승차 예상 시간</th>
+                  <th scope="col">승차 시간</th>
+                  <th scope="col" className="border-l border-line">하차 예상 시간</th>
+                  <th scope="col">하차 시간</th>
                 </tr>
               </thead>
               <tbody>
@@ -185,6 +224,18 @@ function Today({ att, rides, onAtt, onRide }: Props) {
             </table>
             {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "이 노선에 타시는 분이 없어요"}</p>}
           </div>
+          {pick ? (
+            <div className="flex justify-end pt-3">
+              <button
+                type="button"
+                disabled={!batchLines.length}
+                onClick={() => batch(batchLines, batchWhich)}
+                className={`${BTN_MAIN} disabled:cursor-default disabled:bg-line disabled:text-ink-3 disabled:hover:bg-line`}
+              >
+                {batchWhich === "up" ? "일괄 승차" : "일괄 하차"}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -203,17 +254,11 @@ function RouteButton({ on, onClick, st, name, sub }: { on: boolean; onClick: () 
       onClick={onClick}
       className={`flex h-10 w-full items-center gap-2 rounded-control px-2.5 text-left text-[15px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
     >
-      {st ? <StateDot st={st} on={on} /> : null}
       {name}
+      {st === "운행 중" ? <Tag tone="brand">운행 중</Tag> : null}
       <span className={`ml-auto text-[13px] font-normal tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>{sub}</span>
     </button>
   );
-}
-
-/** 노선 상태 점: 운행 중은 주황, 완료는 검정, 대기는 옅게. 글(완료 · 운행 중 · 17:30 출발)이 늘 같이 붙는다 */
-function StateDot({ st, on }: { st: RouteState; on?: boolean }) {
-  const c = st === "운행 중" ? "bg-brand-strong" : st === "완료" ? (on ? "bg-on-plate" : "bg-ink") : "bg-line-strong";
-  return <i aria-hidden className={`size-2 shrink-0 rounded-full ${c}`} />;
 }
 
 const HEAD = "text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:shadow-[inset_0_-1px_0_var(--color-line)] [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap";
@@ -227,9 +272,8 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
   const { route, stop, n, leg } = l;
   const x = stop.elder;
   const label = LABEL[route.when];
-  const tone = leg.riding ? "bg-brand-tint" : "";
   const quiet = done || !!leg.out || !!leg.miss;
-  const cell = `h-12 px-3.5 whitespace-nowrap border-b border-line/70 ${tone}`;
+  const cell = TD;
   // 체크 풀기는 한 단계씩: 하차를 먼저 풀어야 승차를 풀 수 있다
   const undoBlock = (w: Which) => (w === "up" ? (leg.down ? "하차 체크를 먼저 풀어 주세요" : leg.up?.filled ? "입실로 채운 승차예요. 시각만 고칠 수 있어요" : undefined) : undefined);
   const open = (w: Which) => setEdit({ which: w });
@@ -239,7 +283,10 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
         <span className={`text-[15px] font-semibold ${quiet ? "text-ink-2" : ""}`}>{x.name}</span> <span className="text-[13px] text-ink-3">{x.age}세</span>
       </td>
       <td className={cell}>
-        {routeName(route)} <span className="text-ink-3">· {n}</span>
+        <Tag>{route.when} · {route.car}호차</Tag>
+      </td>
+      <td className={`${cell} text-center`}>
+        <Tag className="min-w-5 justify-center">{n}</Tag>
       </td>
       {leg.out ? (
         <td className={cell} colSpan={5}>
@@ -251,14 +298,14 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
             {stop.spot.place}
             <span className="block truncate text-[12px] text-ink-3">{stop.spot.addr}</span>
           </td>
-          <td className={`${cell} text-ink-2`}>{hm(l.plan.up)}</td>
+          <td className={`${cell} border-l border-l-line text-ink-2`}>{hm(l.plan.up)}</td>
           <td className={cell}>
             {leg.miss ? (
               <button type="button" onClick={() => setEdit({ which: "miss" })} title="미탑승 풀기" className="-mx-1.5 h-8 rounded-control px-1.5 hover:bg-sunken">
                 <Tag>미탑승</Tag>
               </button>
             ) : leg.up ? (
-              <Checked v={leg.up} quiet={quiet} label={label.up} onClick={() => open("up")} />
+              <Checked v={leg.up} label={label.up} onClick={() => open("up")} />
             ) : leg.upBlock ? (
               <Blocked why={leg.upBlock} onBlocked={onBlocked} />
             ) : (
@@ -274,14 +321,14 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
               </span>
             )}
           </td>
-          <td className={`${cell} text-ink-2`}>{hm(l.plan.down)}</td>
+          <td className={`${cell} border-l border-l-line text-ink-2`}>{hm(l.plan.down)}</td>
           <td className={`${cell} relative`}>
             {leg.down ? (
-              <Checked v={leg.down} quiet={quiet} label={label.down} onClick={() => open("down")} />
+              <Checked v={leg.down} label={label.down} onClick={() => open("down")} />
             ) : leg.downBlock ? (
               <Blocked why={leg.downBlock} onBlocked={onBlocked} />
             ) : (
-              <button type="button" onClick={() => onCheck("down")} className={leg.riding ? BTN_MAIN : BTN_SUB}>
+              <button type="button" onClick={() => onCheck("down")} className={leg.riding && route.when !== "등원" ? BTN_MAIN : BTN_SUB}>
                 {label.down}
               </button>
             )}
@@ -301,15 +348,11 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
   );
 }
 
-/** 체크한 칸: ✓ 시각. 누르면 시각 고치기 · 체크 풀기 */
-function Checked({ v, quiet, label, onClick }: { v: NonNullable<Leg["up"]>; quiet: boolean; label: string; onClick: () => void }) {
+/** 기록한 시각. 누르면 시각 고치기 · 체크 풀기 */
+function Checked({ v, label, onClick }: { v: NonNullable<Leg["up"]>; label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} title={`${label} 시각 고치기`} className="-mx-1.5 inline-flex h-8 items-center gap-1.5 rounded-control px-1.5 align-middle hover:bg-sunken">
-      <span className={`grid size-4 place-items-center rounded-[5px] text-white ${quiet ? "bg-ink-3" : "bg-ink"}`}>
-        <Check size={12} strokeWidth={3} />
-      </span>
       {hm(v.at)}
-      {v.filled ? <span className="text-[12px] text-ink-3">입실로 채움</span> : null}
       {v.auto ? <span className="text-[12px] text-ink-3">자동</span> : null}
     </button>
   );
@@ -380,37 +423,33 @@ function TimeEdit({ label, leg, a, which, morning, undoBlock, onClose, onSave }:
   );
 }
 
-/** 노선 카드: 상태 · 기사님 · 차량 · 인원 + 노선 그림 + 한꺼번에 하차 */
-function RouteCard({ route, st, lines, onBatch }: { route: Route; st: RouteState; lines: Line[]; onBatch: (lines: Line[]) => void }) {
+/** 노선 카드: 상태 · 기사님 · 차량 · 인원 + 노선 그림 */
+function RouteCard({ route, st, lines }: { route: Route; st: RouteState; lines: Line[] }) {
   const riding = lines.filter((l) => l.leg.riding);
   const going = lines.filter((l) => !l.leg.out);
   return (
     <section aria-label={`${routeName(route)} 노선`} className="flex flex-col gap-3 rounded-box bg-surface p-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-[16px] font-bold">{routeName(route)}</h2>
         <Tag tone={st === "운행 중" ? "brand" : "plain"}>{STATE_TEXT(route, st)}</Tag>
-        <span className="ml-auto text-[13px] text-ink-2 tabular-nums">{st === "운행 중" ? `탑승 ${riding.length}/${route.seats}명` : `${going.length}명 · 정원 ${route.seats}`}</span>
       </div>
-      <dl className="grid grid-cols-[48px_1fr] gap-y-1 text-[14px] tabular-nums">
-        <dt className="text-ink-3">기사님</dt>
-        <dd>
-          {route.driver}{" "}
-          <a href={`tel:${route.phone}`} className="inline-flex items-center gap-1 text-[13px] text-ink-2 hover:text-ink hover:underline">
-            <Phone size={12} />
+      <dl className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-2 gap-y-2 text-[14px] tabular-nums [&>dt]:flex [&>dt]:items-center [&>dt]:gap-1.5 [&>dt]:text-ink-3 [&>dt>svg]:size-3.5 [&>dt>svg]:shrink-0">
+        <dt><UserRound aria-hidden="true" />기사님</dt>
+        <dd>{route.driver}</dd>
+        <dt><Phone aria-hidden="true" />연락처</dt>
+        <dd className="min-w-0">
+          <a href={`tel:${route.phone}`} className="text-[13px] text-ink-2 hover:text-ink hover:underline">
             {route.phone}
           </a>
         </dd>
-        <dt className="text-ink-3">차량</dt>
-        <dd>
-          {route.car}호차 · {route.plate}
-        </dd>
+        <dt><Bus aria-hidden="true" />차량</dt>
+        <dd>{route.plate}</dd>
+        <dt><Users aria-hidden="true" />{st === "운행 중" ? "탑승 인원" : "이용 인원"}</dt>
+        <dd>{st === "운행 중" ? riding.length : going.length}명</dd>
+        <dt><Armchair aria-hidden="true" />정원</dt>
+        <dd>{route.seats}명</dd>
       </dl>
       <RouteSketch route={route} lines={lines} />
-      {riding.length ? (
-        <button type="button" onClick={() => onBatch(riding)} className={`${BTN_MAIN} h-10 text-[14px]`}>
-          {riding.length}명 모두 {LABEL[route.when].down}
-        </button>
-      ) : null}
     </section>
   );
 }
