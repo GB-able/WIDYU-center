@@ -5,10 +5,12 @@ import { SidePage } from "@/components/item-history";
 import { RemoveButton } from "@/components/transport/routes-board";
 import { TABLE, TD } from "@/components/ui";
 import { RouteTags } from "@/components/transport/vehicles";
-import { type Driver, type Route } from "@/lib/transport";
+import { NameSearch, SortSelect } from "@/components/records/toolbar";
+import { routeName, type Driver, type Route } from "@/lib/transport";
 
 const LICENSES: Driver["license"][] = ["1종 보통", "1종 대형", "2종 보통"];
 const STATES: Driver["state"][] = ["근무", "휴무", "퇴사"];
+const D_SORTS = { default: "등록순", name: "이름순", state: "근무 먼저", routes: "맡은 노선 많은 순", license: "운전면허순" } as const;
 
 /**
  * 기사님 (structure.md 6-4). 차량 탭과 같은 짜임(표 + 오른쪽 페이지).
@@ -30,11 +32,26 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
 
   const routesOf = (name: string) => routes.filter((r) => r.driver === name);
   const editing = open && open !== "add" ? list.find((d) => d.name === open) : undefined;
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<keyof typeof D_SORTS>("default");
+  const q = query.trim();
+  const qd = q.replace(/\D/g, "");
+  const rows = list
+    .filter((d) => !q || d.name.includes(q) || d.memo.includes(q) || (qd.length > 0 && d.phone.replace(/\D/g, "").includes(qd)) || routesOf(d.name).some((r) => routeName(r).includes(q)))
+    .sort((a, b) =>
+      sort === "name" ? a.name.localeCompare(b.name, "ko")
+      : sort === "state" ? STATES.indexOf(a.state) - STATES.indexOf(b.state) || a.name.localeCompare(b.name, "ko")
+      : sort === "routes" ? routesOf(b.name).length - routesOf(a.name).length || a.name.localeCompare(b.name, "ko")
+      : sort === "license" ? LICENSES.indexOf(a.license) - LICENSES.indexOf(b.license) || a.name.localeCompare(b.name, "ko")
+      : 0,
+    );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
-      <div className="mb-3 flex shrink-0 justify-end">
-        <button type="button" onClick={() => setOpen("add")} className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+      <div className="mb-3 flex shrink-0 items-center gap-2">
+        <NameSearch value={query} onChange={setQuery} placeholder="이름 · 연락처 · 노선" label="기사님 검색" />
+        <SortSelect value={sort} onChange={setSort} options={D_SORTS} />
+        <button type="button" onClick={() => setOpen("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
           기사님 등록
         </button>
       </div>
@@ -59,7 +76,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
             </tr>
           </thead>
           <tbody>
-            {list.map((d) => {
+            {rows.map((d) => {
               const rs = routesOf(d.name);
               return (
                 <tr
@@ -82,6 +99,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
             })}
           </tbody>
         </table>
+        {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">「{q}」 기사님을 찾지 못했어요</p>}
       </div>
 
       {open !== null ? (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
 import { RemoveButton } from "@/components/transport/routes-board";
+import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { TABLE, TD, Tag } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
 import { ROUTES, legOf, routeName, stopsOf, type Ride, type Route, type Vehicle } from "@/lib/transport";
@@ -32,11 +33,25 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
   // 지금 운행 중(오늘 노선에 차에 계신 분이 있음)인 차량
   const running = (car: number) => ROUTES.filter((r) => r.car === car).some((r) => stopsOf(r, att).some((s) => legOf(r, s.elder, att[s.elder.id], rides[s.elder.id]).riding));
   const editing = typeof open === "number" ? list.find((v) => v.car === open) : undefined;
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<keyof typeof V_SORTS>("car");
+  const q = query.trim();
+  const rows = list
+    .filter((v) => !q || [`${v.car}호차`, v.plate, v.model, ...routesOf(v.car).map(routeName)].some((t) => t.includes(q)))
+    .sort((a, b) =>
+      sort === "plate" ? a.plate.localeCompare(b.plate, "ko")
+      : sort === "model" ? a.model.localeCompare(b.model, "ko") || a.car - b.car
+      : sort === "seats" ? b.seats - a.seats || a.car - b.car
+      : sort === "state" ? Number(a.state === "정비 중") - Number(b.state === "정비 중") || a.car - b.car
+      : a.car - b.car,
+    );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
-      <div className="mb-3 flex shrink-0 justify-end">
-        <button type="button" onClick={() => setOpen("add")} className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+      <div className="mb-3 flex shrink-0 items-center gap-2">
+        <NameSearch value={query} onChange={setQuery} placeholder="호차 · 번호 · 차종" label="차량 검색" />
+        <SortSelect value={sort} onChange={setSort} options={V_SORTS} />
+        <button type="button" onClick={() => setOpen("add")} className="ml-auto h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
           차량 등록
         </button>
       </div>
@@ -61,7 +76,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
             </tr>
           </thead>
           <tbody>
-            {list.map((v) => {
+            {rows.map((v) => {
               const routes = routesOf(v.car);
               const on = open === v.car;
               return (
@@ -83,6 +98,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
             })}
           </tbody>
         </table>
+        {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">「{q}」 차량을 찾지 못했어요</p>}
       </div>
 
       {open !== null ? (
@@ -112,6 +128,8 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
     </div>
   );
 }
+
+const V_SORTS = { car: "호차순", plate: "차량 번호순", model: "차종순", seats: "인승 많은 순", state: "운행 가능 먼저" } as const;
 
 const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
 const LABEL = "w-24 shrink-0 text-[14px] font-semibold text-ink-2";

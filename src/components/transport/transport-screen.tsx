@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Armchair, Bus, ChevronDown, Phone, UserRound, Users, X } from "lucide-react";
+import { Armchair, Bus, Phone, UserRound, Users, X } from "lucide-react";
 import { RoutesBoard } from "@/components/transport/routes-board";
 import { Vehicles } from "@/components/transport/vehicles";
 import { Drivers } from "@/components/transport/drivers";
-import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
+import { ManagerSelect, NameSearch, SortSelect } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
 import { NOW_MIN, hm, type Att } from "@/lib/attendance";
@@ -177,19 +177,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
         <div className="flex shrink-0 flex-wrap items-center gap-2 pr-4 pb-3">
           <NameSearch value={query} onChange={setQuery} />
           <ManagerSelect value={manager} onChange={setManager} />
-          <label className="relative flex h-10 shrink-0 items-center rounded-control bg-surface text-[14px] font-normal text-ink-2 -outline-offset-2 transition-colors hover:bg-sunken focus-within:outline-2 focus-within:outline-ink active:bg-line">
-            <span className="sr-only">정렬</span>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
-              className="h-full cursor-pointer appearance-none rounded-control bg-transparent pr-8 pl-3 outline-none"
-            >
-              {Object.entries(SORTS).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
-            <ChevronDown size={14} className="pointer-events-none absolute right-3 text-ink-3" />
-          </label>
+          <SortSelect value={sort} onChange={setSort} options={SORTS} />
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
             {TODAY} {NOW} 기준
           </p>
