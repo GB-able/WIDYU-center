@@ -4,11 +4,10 @@ import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { HOMES, ROUTES, legOf, routeState, stopsOf, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import { HOMES, ROUTES, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
 import { Scroller } from "@/components/ui";
 
-type Board = Boards[When];
 type Drag = { id: string; from: string };
 
 /**
@@ -49,21 +48,22 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
   const routeOf = (col: string) => routes.find((r) => r.id === col);
   const colName = (col: string) => (col === "none" ? "노선 없음" : `${when} ${routeOf(col)!.car}호차`);
 
-  /** id를 from 칸에서 빼서 to 칸 at 자리에 넣는다. 예정 시각은 앞 정류장 + 7분(첫 정류장은 출발 + 5분). */
+  /** id를 from 칸에서 빼서 to 칸 at 자리에 넣는다. 예정 시각은 순서대로 맞춘다(reorder · takeOut · putIn, 첫 정류장은 출발 + 5분). */
   const move = (id: string, from: string, to: string, at: number) => {
     const src = board[from];
     const i = src.findIndex((s) => s.elder.id === id);
     const stop = src[i];
     if (from === "none" && to !== "none" && !homes.has(id)) return setToast(`${stop.elder.name} 님은 경유지가 없어 노선에 넣을 수 없어요`);
-    const next: Board = { ...board, [from]: src.filter((_, k) => k !== i) };
-    const dst = [...next[to]];
-    const pos = Math.max(0, Math.min(from === to && at > i ? at - 1 : at, dst.length));
+    const left = from === "none" ? src.filter((_, k) => k !== i) : takeOut(src, i);
+    const pos = Math.max(0, Math.min(from === to && at > i ? at - 1 : at, left.length));
     if (from === to && pos === i) return;
     const r = routeOf(to);
-    const prev = dst[pos - 1];
     const spot = from === "none" ? (homes.get(id) ?? NO_SPOT) : stop.spot;
-    dst.splice(pos, 0, { ...stop, spot, plan: !r ? 0 : prev ? prev.plan + 7 : toMin(r.depart) + 5 });
-    setBoards({ ...boards, [when]: { ...next, [to]: dst } });
+    const dst =
+      from === to ? reorder(src, i, pos)
+      : !r ? [...board.none, { ...stop, spot, plan: 0 }]
+      : putIn(board[to], pos, { ...stop, spot }, toMin(r.depart) + 5);
+    setBoards({ ...boards, [when]: { ...board, [from]: left, [to]: dst } });
     const name = `${stop.elder.name} 님`;
     setToast(
       to === "none" ? `${name}을 ${colName(from)}에서 뺐어요`
@@ -73,11 +73,16 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
     );
   };
 
-  /** 예정 시각은 고르면 바로 바뀐다(6-2). 뒤 정류장 시각은 그대로 둔다 */
+  /** 예정 시각은 바로 바뀌고 뒤 정류장도 같은 만큼 움직인다(6-2). 앞 정류장보다 이르게는 못 한다 */
   const setPlan = (s: Stop, plan: number) => {
-    if (!route) return;
-    setBoards({ ...boards, [when]: { ...board, [route.id]: board[route.id].map((x) => (x.elder.id === s.elder.id ? { ...x, plan } : x)) } });
-    setToast(`${s.elder.name} 님 예정 시각을 ${hm(plan)}로 바꿨어요`);
+    if (!route) return false;
+    const list = board[route.id];
+    const i = list.indexOf(s);
+    const next = retime(list, i, plan);
+    if (!next) return (setToast(`앞 정류장(${hm(list[i - 1].plan)})보다 이르게 할 수 없어요`), false);
+    setBoards({ ...boards, [when]: { ...board, [route.id]: next } });
+    setToast(`${s.elder.name} 님 예정 시각을 ${hm(plan)}로 바꿨어요${i < list.length - 1 ? " · 뒤 정류장도 같이" : ""}`);
+    return true;
   };
 
   const endDrag = () => {
@@ -553,12 +558,11 @@ export function RemoveButton({ label, blocked, onBlocked, onRemove }: { label: s
 }
 
 /** 예정 시각: 숫자만 받아 「08:35」로, Enter · 칸 밖을 누르면 바뀌고 Esc · 틀린 시각이면 되돌린다 */
-function PlanTime({ plan, label, onSave }: { plan: number; label: string; onSave: (m: number) => void }) {
+function PlanTime({ plan, label, onSave }: { plan: number; label: string; onSave: (m: number) => boolean }) {
   const [v, setV] = useState(hm(plan));
   const commit = () => {
     const ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-    if (ok && toMin(v) !== plan) onSave(toMin(v));
-    else setV(hm(plan));
+    if (!(ok && toMin(v) !== plan && onSave(toMin(v)))) setV(hm(plan));
   };
   return (
     <input

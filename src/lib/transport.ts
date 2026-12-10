@@ -167,3 +167,34 @@ export function routeState(legs: Leg[]): RouteState {
   if (legs.some((l) => l.riding)) return "운행 중";
   return legs.some((l) => l.up) ? "완료" : "대기";
 }
+
+/*
+ * 노선 정류장 예정 시각은 늘 순서대로 간다 (12/10). 정류장 사이 이동 시간은 그대로 지킨다.
+ * ponytail: 새 정류장은 앞 정류장 + 7분. 주소 사이 실제 거리로 이동 시간을 짜는 건 나중(카카오 길찾기).
+ */
+export const LEG = 7;
+const shift = (list: Stop[], from: number, d: number) => list.map((s, k) => (k >= from && d ? { ...s, plan: s.plan + d } : s));
+
+/** 같은 노선 안에서 i번을 pos로: 시각 자리는 그대로 두고 어르신만 옮긴다 */
+export const reorder = (list: Stop[], i: number, pos: number) => {
+  const rest = list.filter((_, k) => k !== i);
+  rest.splice(pos, 0, list[i]);
+  return rest.map((s, k) => ({ ...s, plan: list[k].plan }));
+};
+
+/** i번을 뺀다: 다음 정류장이 뺀 분 시각을 이어받고 뒤도 그만큼 당겨진다 */
+export const takeOut = (list: Stop[], i: number) => {
+  const d = list[i + 1] ? list[i].plan - list[i + 1].plan : 0;
+  return shift(list.filter((_, k) => k !== i), i, d);
+};
+
+/** pos에 넣는다: 그 자리 시각을 받고(끝이면 앞 + 7분, 빈 노선이면 first) 뒤는 7분씩 밀린다 */
+export const putIn = (list: Stop[], pos: number, stop: Stop, first: number) => {
+  const plan = list[pos]?.plan ?? (list[pos - 1] ? list[pos - 1].plan + LEG : first);
+  const out = shift(list, pos, list[pos] ? LEG : 0);
+  out.splice(pos, 0, { ...stop, plan });
+  return out;
+};
+
+/** i번 시각을 바꾸면 뒤 정류장도 같은 만큼 움직인다. 앞 정류장보다 이르면 null */
+export const retime = (list: Stop[], i: number, plan: number) => (i > 0 && plan < list[i - 1].plan ? null : shift(list, i, plan - list[i].plan));
