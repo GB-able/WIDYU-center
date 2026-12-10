@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
 import { TABLE, TD } from "@/components/ui";
-import { routeName, type Driver, type Route } from "@/lib/transport";
+import { RouteTags } from "@/components/transport/vehicles";
+import { type Driver, type Route } from "@/lib/transport";
 
 const LICENSES: Driver["license"][] = ["1종 보통", "1종 대형", "2종 보통"];
 const STATES: Driver["state"][] = ["근무", "휴무", "퇴사"];
@@ -73,7 +74,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
                   <td className={`${TD} tabular-nums`}>{d.phone}</td>
                   <td className={TD}>{d.license}</td>
                   <td className={TD}>{d.state}</td>
-                  <td className={`${TD} ${rs.length ? "text-ink-2" : "text-ink-3"}`}>{rs.length ? rs.map(routeName).join(" · ") : "없음"}</td>
+                  <td className={TD}>{rs.length ? <RouteTags routes={rs} /> : <span className="text-ink-3">없음</span>}</td>
                   <td className={`${TD} truncate text-ink-2`}>{d.memo}</td>
                 </tr>
               );

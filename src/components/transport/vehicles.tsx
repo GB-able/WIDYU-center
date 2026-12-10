@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
-import { TABLE, TD } from "@/components/ui";
+import { TABLE, TD, Tag } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
 import { ROUTES, legOf, routeName, stopsOf, type Ride, type Route, type Vehicle } from "@/lib/transport";
 
@@ -76,7 +76,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
                   </td>
                   <td className={`${TD} ${v.lift ? "" : "text-ink-3"}`}>{v.lift ? "있음" : "없음"}</td>
                   <td className={TD}>{v.state}</td>
-                  <td className={`${TD} ${routes.length ? "text-ink-2" : "text-ink-3"}`}>{routes.length ? routes.map(routeName).join(" · ") : "없음"}</td>
+                  <td className={TD}>{routes.length ? <RouteTags routes={routes} /> : <span className="text-ink-3">없음</span>}</td>
                 </tr>
               );
             })}
@@ -158,5 +158,16 @@ function VehiclePage({ v, nextCar, running, onClose, onSave }: { v?: Vehicle; ne
         </button>
       </footer>
     </SidePage>
+  );
+}
+
+/** 쓰는 노선 · 맡은 노선: 노선마다 태그 하나 */
+export function RouteTags({ routes }: { routes: Route[] }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {routes.map((r) => (
+        <Tag key={r.id}>{routeName(r)}</Tag>
+      ))}
+    </span>
   );
 }
