@@ -266,11 +266,11 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
             }}
             className={`flex flex-col rounded-box bg-surface p-3.5 transition-shadow ${drag && typeof over === "number" ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : ""}`}
           >
-            <header className="mb-2.5 flex items-baseline gap-2 px-0.5">
+            <header className="mb-2.5 flex items-center gap-2 px-0.5">
               <h2 className="text-[16px] font-bold">{colName(route.id)}</h2>
               {full ? <span className="ml-auto text-[13px] font-semibold text-caution">정원 {route.seats}명을 넘었어요</span> : null}
               <span className={`text-[13px] text-ink-3 tabular-nums ${full ? "" : "ml-auto"}`}>경유지 {stops.length}곳</span>
-              <button type="button" onClick={() => setEdit(route)} className="ml-1 h-8 self-center rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink">
+              <button type="button" onClick={() => setEdit(route)} className="ml-1 h-8 rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink">
                 노선 바꾸기
               </button>
             </header>
