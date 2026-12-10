@@ -108,10 +108,11 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
           d={editing}
           taken={list.map((d) => d.name).filter((n) => n !== editing?.name)}
           assigned={editing ? routesOf(editing.name).length > 0 : false}
+          onBlocked={setToast}
           onClose={() => setOpen(null)}
           onRemove={(d) => {
             setList(list.filter((x) => x.name !== d.name));
-            setToast(`${d.name} 기사를 지웠어요`);
+            setToast(`${d.name} 기사를 삭제했어요`);
             setOpen(null);
           }}
           onSave={(d) => {
@@ -146,13 +147,14 @@ const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transiti
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 기사님 창 (등록 · 수정). 이름 · 연락처 필요, 노선이 있으면 퇴사로 못 바꾼다(6-4) */
-function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
+function DriverPage({ d, taken, assigned, onClose, onSave, onRemove, onBlocked }: {
   d?: Driver;
   taken: string[];
   assigned: boolean;
   onClose: () => void;
   onSave: (d: Driver) => void;
   onRemove: (d: Driver) => void;
+  onBlocked: (why: string) => void;
 }) {
   const [f, setF] = useState<Driver>(d ?? { name: "", phone: "", license: "1종 보통", state: "근무", memo: "" });
   const set = (p: Partial<Driver>) => setF({ ...f, ...p });
@@ -192,7 +194,7 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
         </label>
       </div>
       <footer className="flex items-center gap-2 px-5 py-4">
-        {d ? <RemoveButton label="기사 지우기" blocked={assigned ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
+        {d ? <RemoveButton label="기사 삭제" blocked={assigned ? `${d.name} 기사는 노선에 있어 삭제할 수 없어요` : null} onBlocked={onBlocked} onRemove={() => onRemove(d)} /> : null}
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, name, phone: f.phone.trim(), memo: f.memo.trim() })} className={`${SAVE} ml-auto`}>
           {bad ?? "저장"}
         </button>

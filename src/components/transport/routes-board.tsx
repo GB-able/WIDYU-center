@@ -117,7 +117,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
     const { [r.id]: gone, ...rest } = board;
     setRoutes(allRoutes.filter((x) => x.id !== r.id));
     setBoards({ ...boards, [when]: { ...rest, none: [...rest.none, ...gone] } });
-    setToast(`${when} ${r.car}호차 노선을 지웠어요${gone.length ? ` · ${gone.length}분은 노선 없음으로` : ""}`);
+    setToast(`${when} ${r.car}호차 노선을 삭제했어요${gone.length ? ` · ${gone.length}분은 노선 없음으로` : ""}`);
     setEdit(null);
   };
 
@@ -361,6 +361,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
           onClose={() => setEdit(null)}
           onSave={saveRoute}
           onRemove={removeRoute}
+          onBlocked={setToast}
         />
       ) : null}
 
@@ -446,9 +447,9 @@ const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold te
 
 /**
  * 노선 추가 · 바꾸기 (6-2). 차량은 정비 중이거나 같은 용도의 다른 노선이 쓰면 못 고른다. 기사님은 퇴사한 분을 빼고, 같은 용도의 다른 노선이 맡으면 못 고른다.
- * 지우기는 오늘 운행한 노선이면 막고, 한 번 더 눌러야 지운다. 그 노선의 어르신은 노선 없음으로.
+ * 삭제는 오늘 운행한 노선이면 막고, 한 번 더 눌러야 삭제한다. 그 노선의 어르신은 노선 없음으로.
  */
-function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSave, onRemove }: {
+function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSave, onRemove, onBlocked }: {
   r?: Route;
   when: When;
   routes: Route[];
@@ -458,6 +459,7 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
   onClose: () => void;
   onSave: (r: Route) => void;
   onRemove: (r: Route) => void;
+  onBlocked: (why: string) => void;
 }) {
   const [car, setCar] = useState(r?.car ?? 0);
   const [driver, setDriver] = useState(r?.driver ?? "");
@@ -512,7 +514,7 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
         </label>
       </div>
       <footer className="flex items-center gap-2 px-5 py-4">
-        {r ? <RemoveButton label="노선 지우기" blocked={ranToday ? "오늘 운행한 노선이라 지울 수 없어요" : null} onRemove={() => onRemove(r)} /> : null}
+        {r ? <RemoveButton label="노선 삭제" blocked={ranToday ? "오늘 운행한 노선이라 삭제할 수 없어요" : null} onBlocked={onBlocked} onRemove={() => onRemove(r)} /> : null}
         <button type="button" disabled={!!bad} onClick={save} className={`${SAVE} ml-auto`}>
           {bad ?? (r ? "저장" : "만들기")}
         </button>
@@ -521,21 +523,21 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
   );
 }
 
-/** 지우기: 한 번 누르면 「한 번 더 누르면 지워요」, 다시 눌러야 지운다. blocked면 이유를 보이고 못 누른다. 오른쪽 페이지 맨 아래 줄 왼쪽(저장은 오른쪽)에 둔다 */
-export function RemoveButton({ label, blocked, onRemove }: { label: string; blocked: string | null; onRemove: () => void }) {
+/** 삭제: 한 번 누르면 「한 번 더 누르면 삭제돼요」, 다시 눌러야 삭제한다. 막혔으면 흐리게 두고, 누르면 이유를 토스트로. 오른쪽 페이지 맨 아래 줄 왼쪽(저장은 오른쪽) */
+export function RemoveButton({ label, blocked, onBlocked, onRemove }: { label: string; blocked: string | null; onBlocked: (why: string) => void; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <div className="flex items-center gap-1">
       <button
         type="button"
-        disabled={!!blocked}
-        onClick={() => (asking ? onRemove() : setAsking(true))}
-        className={`h-10 rounded-control px-3.5 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:text-ink-3 ${asking ? "bg-caution text-white hover:bg-caution/90" : "text-caution hover:bg-caution-tint"}`}
+        aria-disabled={!!blocked}
+        onClick={() => (blocked ? onBlocked(blocked) : asking ? onRemove() : setAsking(true))}
+        className={`h-12 rounded-control px-4 text-[15px] font-semibold transition-colors ${blocked ? "cursor-not-allowed text-ink-3" : asking ? "bg-caution text-white hover:bg-caution/90" : "text-caution hover:bg-caution-tint"}`}
       >
-        {blocked ?? (asking ? "한 번 더 누르면 지워요" : label)}
+        {asking ? "한 번 더 누르면 삭제돼요" : label}
       </button>
       {asking ? (
-        <button type="button" onClick={() => setAsking(false)} className="h-10 rounded-control px-3 text-[14px] text-ink-2 hover:bg-surface">
+        <button type="button" onClick={() => setAsking(false)} className="h-12 rounded-control px-3 text-[15px] text-ink-2 hover:bg-surface">
           그만두기
         </button>
       ) : null}

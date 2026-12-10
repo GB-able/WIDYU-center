@@ -109,9 +109,10 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
           running={editing ? running(editing.car) : false}
           onClose={() => setOpen(null)}
           inUse={editing ? routesOf(editing.car).length > 0 : false}
+          onBlocked={setToast}
           onRemove={(v) => {
             setList(list.filter((x) => x.car !== v.car));
-            setToast(`${v.car}호차를 지웠어요`);
+            setToast(`${v.car}호차를 삭제했어요`);
             setOpen(null);
           }}
           onSave={(v) => {
@@ -137,7 +138,7 @@ const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transiti
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 차량 창 (등록 · 수정). 번호 · 차종 필요, 운행 중인 차량은 정비 중으로 못 바꾼다(6-3). 새 차량은 다음 호차 번호 */
-function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: {
+function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove, onBlocked }: {
   v?: Vehicle;
   nextCar: number;
   running: boolean;
@@ -145,6 +146,7 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: 
   onClose: () => void;
   onSave: (v: Vehicle) => void;
   onRemove: (v: Vehicle) => void;
+  onBlocked: (why: string) => void;
 }) {
   const [f, setF] = useState<Vehicle>(v ?? { car: nextCar, plate: "", model: "", seats: 12, lift: false, state: "운행 가능" });
   const set = (p: Partial<Vehicle>) => setF({ ...f, ...p });
@@ -186,7 +188,7 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: 
         </div>
       </div>
       <footer className="flex items-center gap-2 px-5 py-4">
-        {v ? <RemoveButton label="차량 지우기" blocked={inUse ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(v)} /> : null}
+        {v ? <RemoveButton label="차량 삭제" blocked={inUse ? `${v.car}호차는 노선에 있어 삭제할 수 없어요` : null} onBlocked={onBlocked} onRemove={() => onRemove(v)} /> : null}
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, plate: f.plate.trim(), model: f.model.trim() })} className={`${SAVE} ml-auto`}>
           {bad ?? "저장"}
         </button>
