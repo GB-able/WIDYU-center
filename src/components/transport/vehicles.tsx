@@ -1,19 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { TABLE, TD, Tag } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
-import { TODAY_ISO } from "@/lib/programs";
 import { ROUTES, VEHICLES, legOf, routeName, stopsOf, type Ride, type Vehicle } from "@/lib/transport";
-
-/** 보험 만기까지 남은 날 */
-const daysLeft = (iso: string) => Math.round((Date.parse(iso) - Date.parse(TODAY_ISO)) / 86400000);
 
 /**
  * 차량 (structure.md 6-3, 12/10 시안 A 「차량 표 + 오른쪽 페이지」).
- * 줄을 누르면 수정, 「＋ 차량 등록」은 등록. 보험 만기 30일 안은 빨간 「N일 남음」.
+ * 줄을 누르면 수정, 「＋ 차량 등록」은 등록. 12/10: 보험 만기는 뺐다.
  * ponytail: 화면 안에서만 바뀐다(노선 정원 · 오늘 송영에는 안 이어짐). Supabase 연결 때 차량 테이블에 저장.
  */
 export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Record<string, Ride> }) {
@@ -34,8 +29,7 @@ export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Reco
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
       <div className="mb-3 flex shrink-0 justify-end">
-        <button type="button" onClick={() => setOpen("add")} className="flex h-10 items-center gap-1 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
-          <Plus size={16} strokeWidth={2.5} />
+        <button type="button" onClick={() => setOpen("add")} className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
           차량 등록
         </button>
       </div>
@@ -46,7 +40,6 @@ export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Reco
             <col className="w-[132px]" />
             <col className="w-[160px]" />
             <col className="w-[120px]" />
-            <col className="w-[220px]" />
             <col className="w-[120px]" />
             <col />
           </colgroup>
@@ -56,14 +49,12 @@ export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Reco
               <th scope="col">차량 번호</th>
               <th scope="col">차종</th>
               <th scope="col">휠체어 리프트</th>
-              <th scope="col">보험 만기</th>
               <th scope="col">상태</th>
               <th scope="col">쓰는 노선</th>
             </tr>
           </thead>
           <tbody>
             {list.map((v) => {
-              const left = daysLeft(v.insurance);
               const routes = routesOf(v.car);
               const on = open === v.car;
               return (
@@ -78,10 +69,6 @@ export function Vehicles({ att, rides }: { att: Record<string, Att>; rides: Reco
                     {v.model} <span className="text-ink-3">{v.seats}인승</span>
                   </td>
                   <td className={`${TD} ${v.lift ? "" : "text-ink-3"}`}>{v.lift ? "있음" : "없음"}</td>
-                  <td className={`${TD} ${v.insurance ? "" : "text-ink-3"}`}>
-                    {v.insurance || "—"}
-                    {!v.insurance ? null : left < 0 ? <span className="ml-1.5 text-[13px] font-semibold text-caution">지났어요</span> : left <= 30 ? <span className="ml-1.5 text-[13px] font-semibold text-caution">{left}일 남음</span> : null}
-                  </td>
                   <td className={TD}>{v.state === "정비 중" ? <Tag>정비 중</Tag> : running(v.car) ? <Tag tone="brand">운행 중</Tag> : <span className="text-ink-3">운행 가능</span>}</td>
                   <td className={`${TD} ${routes.length ? "text-ink-2" : "text-ink-3"}`}>{routes.length ? routes.map(routeName).join(" · ") : "없음"}</td>
                 </tr>
@@ -120,7 +107,7 @@ const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold te
 
 /** 차량 창 (등록 · 수정). 번호 · 차종 필요, 운행 중인 차량은 정비 중으로 못 바꾼다(6-3). 새 차량은 다음 호차 번호 */
 function VehiclePage({ v, nextCar, running, onClose, onSave }: { v?: Vehicle; nextCar: number; running: boolean; onClose: () => void; onSave: (v: Vehicle) => void }) {
-  const [f, setF] = useState<Vehicle>(v ?? { car: nextCar, plate: "", model: "", seats: 12, lift: false, insurance: "", state: "운행 가능" });
+  const [f, setF] = useState<Vehicle>(v ?? { car: nextCar, plate: "", model: "", seats: 12, lift: false, state: "운행 가능" });
   const set = (p: Partial<Vehicle>) => setF({ ...f, ...p });
   const bad = !f.plate.trim() ? "차량 번호를 넣어 주세요" : !f.model.trim() ? "차종을 넣어 주세요" : !(f.seats > 1) ? "인승을 넣어 주세요" : null;
   return (
@@ -138,10 +125,6 @@ function VehiclePage({ v, nextCar, running, onClose, onSave }: { v?: Vehicle; ne
           <span className={LABEL}>인승</span>
           <input type="number" min={2} max={45} value={f.seats || ""} onChange={(e) => set({ seats: Number(e.target.value) })} className={`${FIELD} w-24`} />
           <span className="text-[14px] text-ink-3">인승</span>
-        </label>
-        <label className="flex items-center gap-2">
-          <span className={LABEL}>보험 만기</span>
-          <input type="date" value={f.insurance} onChange={(e) => set({ insurance: e.target.value })} className={FIELD} />
         </label>
         <div role="radiogroup" aria-label="휠체어 리프트" className="flex items-center gap-1.5">
           <span className={`${LABEL} mr-0.5`}>휠체어 리프트</span>

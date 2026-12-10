@@ -19,12 +19,12 @@ export const ROUTES: Route[] = [
 export const routeName = (r: Route) => `${r.when} ${r.car}호차`;
 
 /** 차량 (structure.md 6-3). seats = 인승(기사님 자리 포함), 노선 정원은 Route.seats */
-export type Vehicle = { car: number; plate: string; model: string; seats: number; lift: boolean; insurance: string; state: "운행 가능" | "정비 중" };
+export type Vehicle = { car: number; plate: string; model: string; seats: number; lift: boolean; state: "운행 가능" | "정비 중" };
 export const VEHICLES: Vehicle[] = [
-  { car: 1, plate: "12가 4471", model: "스타리아", seats: 13, lift: false, insurance: "2027-03-14", state: "운행 가능" },
-  { car: 2, plate: "34나 7812", model: "쏠라티", seats: 9, lift: true, insurance: "2026-12-08", state: "운행 가능" },
-  { car: 3, plate: "56다 2093", model: "스타리아", seats: 13, lift: false, insurance: "2027-08-02", state: "운행 가능" },
-  { car: 4, plate: "78라 1156", model: "스타렉스", seats: 12, lift: false, insurance: "2027-05-20", state: "정비 중" },
+  { car: 1, plate: "12가 4471", model: "스타리아", seats: 13, lift: false, state: "운행 가능" },
+  { car: 2, plate: "34나 7812", model: "쏠라티", seats: 9, lift: true, state: "운행 가능" },
+  { car: 3, plate: "56다 2093", model: "스타리아", seats: 13, lift: false, state: "운행 가능" },
+  { car: 4, plate: "78라 1156", model: "스타렉스", seats: 12, lift: false, state: "정비 중" },
 ];
 
 /** 등원 노선의 정류장 순서 = 배열 순서. [이름, 승차지, 도로명 주소(가람시 햇살구 생략), 예정 시각] */
