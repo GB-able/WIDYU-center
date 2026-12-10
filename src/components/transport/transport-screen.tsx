@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Armchair, Bus, ChevronDown, Phone, UserRound, Users, X } from "lucide-react";
 import { RoutesBoard } from "@/components/transport/routes-board";
+import { Vehicles } from "@/components/transport/vehicles";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
@@ -21,14 +22,15 @@ type Props = {
  * 지금 차에 계신 분 → 노선에서 빠진 분 → 출발 전 → 끝난 줄(흐리게). 왼쪽 노선 목록(12/9)에서 고르면 그 노선만 정류장 순서대로.
  */
 export function TransportScreen(props: Props) {
-  const [tab, setTab] = useState<"today" | "routes">("today");
+  const [tab, setTab] = useState<"today" | "routes" | "cars">("today");
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <Tabs label="송영">
         <TabButton on={tab === "today"} onClick={() => setTab("today")} label="오늘 송영" />
         <TabButton on={tab === "routes"} onClick={() => setTab("routes")} label="노선 관리" />
+        <TabButton on={tab === "cars"} onClick={() => setTab("cars")} label="차량" />
       </Tabs>
-      {tab === "today" ? <Today {...props} /> : <RoutesBoard att={props.att} />}
+      {tab === "today" ? <Today {...props} /> : tab === "routes" ? <RoutesBoard att={props.att} /> : <Vehicles att={props.att} rides={props.rides} />}
     </main>
   );
 }
