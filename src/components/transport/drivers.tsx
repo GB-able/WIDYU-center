@@ -108,6 +108,14 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
   );
 }
 
+/** 숫자만 받아 하이픈을 넣는다: 010-1234-5678 · 02-123-4567 · 031-123-4567 */
+export const phoneFmt = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  const a = d.startsWith("02") ? 2 : 3;
+  const b = d.length - a > 7 ? 4 : 3;
+  return [d.slice(0, a), d.slice(a, a + b), d.slice(a + b)].filter(Boolean).join("-");
+};
+
 const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
 const LABEL = "w-20 shrink-0 text-[14px] font-semibold text-ink-2";
 const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors disabled:cursor-not-allowed disabled:text-ink-3/60 ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
@@ -118,7 +126,7 @@ function DriverPage({ d, taken, assigned, onClose, onSave }: { d?: Driver; taken
   const [f, setF] = useState<Driver>(d ?? { name: "", phone: "", license: "1종 보통", state: "근무", memo: "" });
   const set = (p: Partial<Driver>) => setF({ ...f, ...p });
   const name = f.name.trim();
-  const bad = !name ? "이름을 넣어 주세요" : taken.includes(name) ? "같은 이름의 기사님이 있어요" : !f.phone.trim() ? "연락처를 넣어 주세요" : null;
+  const bad = !name ? "이름을 넣어 주세요" : taken.includes(name) ? "같은 이름의 기사님이 있어요" : !f.phone ? "연락처를 넣어 주세요" : f.phone.replace(/\D/g, "").length < 9 ? "연락처를 끝까지 넣어 주세요" : null;
   return (
     <SidePage title={d ? `${d.name} 기사님 수정` : "기사님 등록"} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
@@ -128,7 +136,7 @@ function DriverPage({ d, taken, assigned, onClose, onSave }: { d?: Driver; taken
         </label>
         <label className="flex items-center gap-2">
           <span className={LABEL}>연락처</span>
-          <input type="tel" value={f.phone} onChange={(e) => set({ phone: e.target.value })} placeholder="예) 010-4417-2290" className={`${FIELD} min-w-0 flex-1`} />
+          <input type="tel" inputMode="numeric" value={f.phone} onChange={(e) => set({ phone: phoneFmt(e.target.value) })} placeholder="예) 010-4417-2290" className={`${FIELD} min-w-0 flex-1`} />
         </label>
         <div role="radiogroup" aria-label="운전면허" className="flex items-center gap-1.5">
           <span className={`${LABEL} mr-0.5`}>운전면허</span>
