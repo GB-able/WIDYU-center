@@ -141,7 +141,7 @@ export const phoneFmt = (v: string) => {
 
 const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
 const LABEL = "w-20 shrink-0 text-[14px] font-semibold text-ink-2";
-const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors disabled:cursor-not-allowed disabled:text-ink-3/60 ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
+const RADIO = (on: boolean, blocked = false) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : blocked ? "cursor-not-allowed bg-surface text-ink-3/60" : "bg-surface text-ink-2 hover:text-ink"}`;
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 기사님 창 (등록 · 수정). 이름 · 연락처 필요, 노선이 있으면 퇴사로 못 바꾼다(6-4) */
@@ -180,11 +180,10 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove, onBlocked }
         <div role="radiogroup" aria-label="상태" className="flex flex-wrap items-center gap-1.5">
           <span className={`${LABEL} mr-0.5`}>상태</span>
           {STATES.map((st) => (
-            <button key={st} type="button" role="radio" aria-checked={f.state === st} disabled={st === "퇴사" && assigned} onClick={() => set({ state: st })} className={RADIO(f.state === st)}>
+            <button key={st} type="button" role="radio" aria-checked={f.state === st} aria-disabled={st === "퇴사" && assigned} onClick={() => (st === "퇴사" && assigned ? onBlocked(`${d?.name} 기사는 노선에 있어 퇴사로 바꿀 수 없어요`) : set({ state: st }))} className={RADIO(f.state === st, st === "퇴사" && assigned)}>
               {st}
             </button>
           ))}
-          {assigned ? <span className="basis-full pl-[88px] text-[13px] text-ink-3">노선에 있어 퇴사로 바꿀 수 없어요</span> : null}
         </div>
         <label className="flex items-start gap-2">
           <span className={`${LABEL} pt-2.5`}>메모</span>

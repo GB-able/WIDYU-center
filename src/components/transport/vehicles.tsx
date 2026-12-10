@@ -132,7 +132,7 @@ const V_SORTS = { car: "호차순", plate: "차량 번호순", model: "차종순
 
 const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";
 const LABEL = "w-24 shrink-0 text-[14px] font-semibold text-ink-2";
-const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors disabled:cursor-not-allowed disabled:text-ink-3/60 ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
+const RADIO = (on: boolean, blocked = false) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : blocked ? "cursor-not-allowed bg-surface text-ink-3/60" : "bg-surface text-ink-2 hover:text-ink"}`;
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 차량 창 (등록 · 수정). 번호 · 차종 필요, 운행 중인 차량은 정비 중으로 못 바꾼다(6-3). 새 차량은 다음 호차 번호 */
@@ -179,10 +179,9 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove, on
           <button type="button" role="radio" aria-checked={f.state === "운행 가능"} onClick={() => set({ state: "운행 가능" })} className={RADIO(f.state === "운행 가능")}>
             운행 가능
           </button>
-          <button type="button" role="radio" aria-checked={f.state === "정비 중"} disabled={running} onClick={() => set({ state: "정비 중" })} className={RADIO(f.state === "정비 중")}>
+          <button type="button" role="radio" aria-checked={f.state === "정비 중"} aria-disabled={running} onClick={() => (running ? onBlocked(`${f.car}호차는 지금 운행 중이라 정비 중으로 바꿀 수 없어요`) : set({ state: "정비 중" }))} className={RADIO(f.state === "정비 중", running)}>
             정비 중
           </button>
-          {running ? <span className="basis-full pl-[104px] text-[13px] text-ink-3">지금 운행 중이라 정비 중으로 바꿀 수 없어요</span> : null}
         </div>
       </div>
       <footer className="flex items-center gap-2 px-5 py-4">

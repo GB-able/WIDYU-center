@@ -147,7 +147,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
     <div className="flex min-h-0 flex-1 items-start gap-4 overflow-y-auto">
       {/* 12/9: 스크롤은 화면 오른쪽 끝 하나. 왼쪽 노선 목록 · 카드는 제자리에 붙어 있고, 넘치면 표와 함께 내려간다 */}
       {/* 왼쪽: 노선 목록(등원 · 귀가 묶음) + 고른 노선 카드 */}
-      <div className="sticky top-0 flex w-[264px] shrink-0 flex-col gap-2 pb-4">
+      <div className="sticky top-0 flex w-[224px] min-[1400px]:w-[264px] shrink-0 flex-col gap-2 pb-4">
         <nav aria-label="노선 고르기" className="rounded-box bg-surface p-2">
           <RouteButton on={!pick} onClick={() => setPick(null)} name="전체 노선" sub={`${allListed.length}명`} />
           {(["등원", "귀가"] as When[]).map((w) => (
@@ -189,19 +189,17 @@ function Today({ att, rides, onAtt, onRide }: Props) {
             <table className={TABLE}>
               <colgroup>
                 <col className="w-[124px]" />
-                <col className="w-[112px]" />
-                <col className="w-[84px]" />
+                <col className="w-[148px]" />
                 <col />
+                <col className="w-[112px]" />
+                <col className="w-[144px]" />
+                <col className="w-[112px]" />
                 <col className="w-[116px]" />
-                <col className="w-[168px]" />
-                <col className="w-[116px]" />
-                <col className="w-[132px]" />
               </colgroup>
               <thead className="sticky top-0 z-10 bg-surface">
                 <tr className={HEAD}>
                   <th scope="col">어르신</th>
-                  <th scope="col">노선</th>
-                  <th scope="col" className="text-center">탑승 순서</th>
+                  <th scope="col">노선 · 탑승 순서</th>
                   <th scope="col">승하차지 주소</th>
                   <th scope="col" className="border-l border-line">승차 예상 시간</th>
                   <th scope="col">승차 시간</th>
@@ -288,10 +286,9 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
         <span className={`text-[15px] font-semibold ${quiet ? "text-ink-2" : ""}`}>{x.name}</span> <span className="text-[13px] text-ink-3">{x.age}세</span>
       </td>
       <td className={cell}>
-        <Tag>{route.when} · {route.car}호차</Tag>
-      </td>
-      <td className={`${cell} text-center`}>
-        <Tag className="min-w-5 justify-center">{n}</Tag>
+        <Tag>
+          {route.when} · {route.car}호차 · <span className="tabular-nums">{n}번</span>
+        </Tag>
       </td>
       {leg.out ? (
         <td className={cell} colSpan={5}>
@@ -438,7 +435,7 @@ function RouteCard({ route, st, lines }: { route: Route; st: RouteState; lines: 
         <h2 className="text-[16px] font-bold">{routeName(route)}</h2>
         <Tag tone={st === "운행 중" ? "brand" : "plain"}>{STATE_TEXT(route, st)}</Tag>
       </div>
-      <dl className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-2 gap-y-2 text-[14px] tabular-nums [&>dt]:flex [&>dt]:items-center [&>dt]:gap-1.5 [&>dt]:text-ink-3 [&>dt>svg]:size-3.5 [&>dt>svg]:shrink-0">
+      <dl className="grid grid-cols-[80px_minmax(0,1fr)] [&>dd]:whitespace-nowrap items-center gap-x-2 gap-y-2 text-[14px] tabular-nums [&>dt]:flex [&>dt]:items-center [&>dt]:gap-1.5 [&>dt]:text-ink-3 [&>dt>svg]:size-3.5 [&>dt>svg]:shrink-0">
         <dt><UserRound aria-hidden="true" />기사</dt>
         <dd>{route.driver}</dd>
         <dt><Phone aria-hidden="true" />연락처</dt>
