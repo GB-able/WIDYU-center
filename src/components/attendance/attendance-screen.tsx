@@ -6,7 +6,7 @@ import { MonthAttendance } from "@/components/attendance/month-attendance";
 import { ProgramWeek } from "@/components/attendance/program-week";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
-import { TabButton, Tag } from "@/components/ui";
+import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, elders, type Elder } from "@/lib/dummy";
 import { ABSENT_WHY, NOW_MIN, ORDER, band, dur, edgeHint, hm, toMin, usedMin, type Att } from "@/lib/attendance";
 
@@ -30,11 +30,11 @@ export function AttendanceScreen(props: Props) {
   const [tab, setTab] = useState<"today" | "program" | "month">("today");
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
-      <div role="tablist" aria-label="출결" className="mt-3 mr-4 mb-4 flex shrink-0 gap-7 border-b border-line-strong">
+      <Tabs label="출결">
         <TabButton on={tab === "today"} onClick={() => setTab("today")} label="오늘 출결" />
         <TabButton on={tab === "program"} onClick={() => setTab("program")} label="프로그램" />
         <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월간 출결" />
-      </div>
+      </Tabs>
       {tab === "today" ? (
         <Today {...props} />
       ) : tab === "month" ? (
@@ -82,7 +82,7 @@ function Today({ att, onChange }: Props) {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setView(on ? "all" : v)}
-                className={`flex h-[34px] items-center gap-1.5 rounded-[6px] px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
+                className={`flex h-[34px] items-center gap-1.5 rounded-control px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
               >
                 {label}
                 <span className={`text-[13px] tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>{v === "in" ? `${n}/${count("all")}` : n}</span>
@@ -97,9 +97,9 @@ function Today({ att, onChange }: Props) {
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-4 [scrollbar-gutter:stable]">
-        <div className="overflow-hidden rounded-xl bg-surface">
-          <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
+      <div className="flex min-h-0 flex-1 flex-col pr-4 pb-4">
+        <div className="min-h-0 overflow-y-auto rounded-box bg-surface">
+          <table className={TABLE}>
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium [&>th]:whitespace-nowrap">
                 <th className="w-[148px]">어르신</th>
@@ -135,15 +135,13 @@ function Today({ att, onChange }: Props) {
           elder={absentElder}
           onClose={() => setAbsentFor(null)}
           onSave={(why, memo) => {
-            act(absentElder, { ...att[absentElder.id], st: "결석", why, memo }, "오늘 결석으로 바꿨어요. 아침 · 저녁 송영 노선에서 뺐어요");
+            act(absentElder, { ...att[absentElder.id], st: "결석", why, memo }, "오늘 결석으로 바꿨어요. 등원 · 귀가 송영 노선에서 뺐어요");
             setAbsentFor(null);
           }}
         />
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }
@@ -191,7 +189,7 @@ function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
         ? EDGE_H.filter((h) => start + h * 60 < end).map((h) => (
             <span key={h} className="absolute top-3.5" style={{ left: at(start + h * 60) }}>
               <i className={`block h-4 w-0.5 -translate-x-1/2 ${cut}`} />
-              <span className={`absolute top-[17px] -translate-x-1/2 text-[10px] leading-none ${sub}`}>{h}h</span>
+              <span className={`absolute top-[17px] -translate-x-1/2 text-[11px] leading-none ${sub}`}>{h}h</span>
             </span>
           ))
         : null}
@@ -219,7 +217,7 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
   const quiet = a.st === "입실" || a.st === "퇴실" || a.st === "결석";
   const tone = picked ? "bg-plate text-on-plate" : "";
   const dim = picked ? "text-on-plate-2" : "text-ink-3";
-  const cell = `h-12 px-3.5 whitespace-nowrap border-b border-line/70 ${tone}`;
+  const cell = `${TD} ${tone}`;
   const used = usedMin(a);
   const expect = a.inn != null ? (a.out ?? a.plan) - a.inn : 0;
   const hint = a.st === "입실" ? edgeHint(expect) : null;
@@ -273,7 +271,7 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
           <>
             {dur(used)}
             {hint ? (
-              <span className={`block text-[12px] font-semibold ${picked ? "text-[#ffa45c]" : "text-brand-ink"}`}>{hint}</span>
+              <span className={`block text-[12px] font-semibold ${picked ? "text-brand-on-dark" : "text-brand-ink"}`}>{hint}</span>
             ) : (
               <span className={`block text-[12px] ${dim}`}>
                 {band(expect)} {a.st === "퇴실" ? "확정" : "예상"}
@@ -365,7 +363,7 @@ function TimeEdit({ a, edit, dark, onClose, onSave }: { a: Att; edit: Edit; dark
   );
 }
 
-/** 결석 처리 (structure.md 5-1): 사유 고르기 + 메모. 저장하면 오늘 아침 · 저녁 송영 노선에서 빠진다. */
+/** 결석 처리 (structure.md 5-1): 사유 고르기 + 메모. 저장하면 오늘 등원 · 귀가 송영 노선에서 빠진다. */
 function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () => void; onSave: (why: string, memo?: string) => void }) {
   const [why, setWhy] = useState("");
   const [memo, setMemo] = useState("");
@@ -397,7 +395,7 @@ function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () =
             onChange={(e) => setMemo(e.target.value)}
             rows={4}
             placeholder="예) 따님이 아침에 전화 주심. 내일은 오신다고 함"
-            className="mt-1.5 block w-full resize-none rounded-xl bg-surface px-3 py-2.5 text-[14px] outline-none placeholder:text-ink-3 focus:outline-2 focus:outline-ink"
+            className="mt-1.5 block w-full resize-none rounded-box bg-surface px-3 py-2.5 text-[14px] outline-none placeholder:text-ink-3 focus:outline-2 focus:outline-ink"
           />
         </label>
       </div>

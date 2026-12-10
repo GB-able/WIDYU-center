@@ -46,6 +46,7 @@
 ## Git 규칙 (위듀·위듀 케어와 동일)
 - 브랜치: `main`(배포) ← `develop`(기본·통합) ← 작업 브랜치. 작업 브랜치는 develop에서 따고 develop으로 PR.
 - 작업 브랜치 이름: `{feat|fix|chore}/#{이슈번호}-{영문-kebab}` 예) `feat/#3-map-screen`
+- 커밋 제목: `{feat|fix|chore}: 내용` (한국어, 커밋마다 하는 일에 맞는 종류) 예) `feat: 노선 관리: 노선 고르기를 가로 한 줄로`, `fix: 오늘 송영: 예정 시각 안 바뀌던 것`
 - 이슈: 작업 전에 먼저 만든다. 제목은 한국어로 무엇을 하는지(버그는 `[버그] ` 접두), 라벨 `enhancement` 또는 `bug`, 본문은 `.github/ISSUE_TEMPLATE/기본-이슈-템플릿.md`.
 - PR: 제목은 이슈 제목과 같게, 본문은 `.github/pull_request_template.md`, 「연관된 이슈」에 `Closed #번호`. 라벨은 이슈와 같게.
 - 작업 PR → develop은 squash 머지(커밋 제목 `PR 제목 (#번호)`).

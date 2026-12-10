@@ -3,7 +3,7 @@
 import { Fragment, useContext, useEffect, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { PanelWide, SidePage } from "@/components/item-history";
-import { Tag } from "@/components/ui";
+import { TABLE, Tag } from "@/components/ui";
 import type { Elder } from "@/lib/dummy";
 import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, startWeek, weekSpan, weekStart, type Field, type Rec } from "@/lib/records";
 
@@ -62,14 +62,14 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
   const now = weeks[0];
 
   const nowBox = now.rec ? (
-    <div className={`rounded-xl bg-surface px-3.5 py-3 text-[14px] ${wide ? "w-[200px] shrink-0" : ""}`}>
+    <div className={`rounded-box bg-surface px-3.5 py-3 text-[14px] ${wide ? "w-[200px] shrink-0" : ""}`}>
       <b className="block font-semibold">이번 주 작성함</b>
       <span className="text-[13px] text-ink-3 tabular-nums">
         {recDate(now.rec)} · {now.rec.by}
       </span>
     </div>
   ) : (
-    <div className={`flex justify-between gap-2.5 rounded-xl bg-caution-tint ${wide ? "w-[200px] shrink-0 flex-col items-start p-3.5" : "items-center py-2.5 pr-2.5 pl-3.5"}`}>
+    <div className={`flex justify-between gap-2.5 rounded-box bg-caution-tint ${wide ? "w-[200px] shrink-0 flex-col items-start p-3.5" : "items-center py-2.5 pr-2.5 pl-3.5"}`}>
       <div>
         <b className="block text-[14px] font-semibold text-caution">이번 주 미작성</b>
         <span className="text-[13px] text-ink-2 tabular-nums">{weekSpan(0)}</span>
@@ -97,7 +97,7 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
             role="radio"
             aria-checked={on}
             onClick={() => setView(v)}
-            className={`flex h-[30px] items-center justify-center gap-1.5 rounded-[6px] px-3 text-[13px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
+            className={`flex h-[30px] items-center justify-center gap-1.5 rounded-control px-3 text-[13px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
           >
             {label}
             {n !== null ? <span className={`tabular-nums ${v === "missing" && n ? `font-semibold ${on ? "text-caution-on-dark" : "text-caution"}` : on ? "text-on-plate-2" : "text-ink-3"}`}>{n}</span> : null}
@@ -127,7 +127,7 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
     sel !== null ? (
       <p className="flex items-center gap-2 text-[13px] text-ink-2 tabular-nums">
         {weekSpan(sel)} 주를 골랐어요
-        <button type="button" onClick={() => setSel(null)} className="flex h-7 items-center gap-1 rounded-[6px] bg-surface px-2 text-ink-2 hover:text-ink">
+        <button type="button" onClick={() => setSel(null)} className="flex h-7 items-center gap-1 rounded-control bg-surface px-2 text-ink-2 hover:text-ink">
           풀기 <X size={13} />
         </button>
       </p>
@@ -163,15 +163,15 @@ function Body({ weeks, pick, onEdit, since }: { weeks: Week[]; pick: number | nu
         )}
         {shown.length ? (
           wide ? (
-            <div className="overflow-hidden rounded-xl bg-surface">
+            <div className="overflow-hidden rounded-box bg-surface">
               <Table rows={shown} sel={sel} onEdit={onEdit} yearOf={yearOf} />
             </div>
           ) : (
             <List rows={shown} sel={sel} onEdit={onEdit} yearOf={yearOf} />
           )
-        ) : <p className="grid h-28 place-items-center rounded-xl bg-surface text-[14px] text-ink-3">{view === "bad" ? "관찰 필요한 주가 없어요" : "안 쓴 주가 없어요"}</p>}
+        ) : <p className="grid h-28 place-items-center rounded-box bg-surface text-[14px] text-ink-3">{view === "bad" ? "관찰 필요한 주가 없어요" : "안 쓴 주가 없어요"}</p>}
         {rows.length > more ? (
-          <button type="button" onClick={() => setMore((m) => m + 20)} className="mt-2 flex h-10 w-full items-center justify-center rounded-xl text-[14px] font-semibold text-ink-2 hover:bg-surface hover:text-ink">
+          <button type="button" onClick={() => setMore((m) => m + 20)} className="mt-2 flex h-10 w-full items-center justify-center rounded-box text-[14px] font-semibold text-ink-2 hover:bg-surface hover:text-ink">
             이전 기록 더 보기 <span className="ml-1 font-normal text-ink-3 tabular-nums">{rows.length - more}</span>
           </button>
         ) : null}
@@ -194,7 +194,7 @@ function Flow({ weeks, span, setSpan, sel, onPick, wide }: { weeks: Week[]; span
     return !p || p.getMonth() !== d.getMonth() ? `${d.getMonth() + 1}월` : "";
   };
   return (
-    <section aria-label="기록 흐름" className="min-w-0 flex-1 rounded-xl bg-surface px-3.5 py-3">
+    <section aria-label="기록 흐름" className="min-w-0 flex-1 rounded-box bg-surface px-3.5 py-3">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 className="text-[15px] font-bold">기록 흐름</h3>
         <div role="radiogroup" aria-label="기간" className={`flex gap-0.5 rounded-control bg-surface p-[3px] ring-1 ring-line ring-inset ${wide ? "" : "ml-auto"}`}>
@@ -205,7 +205,7 @@ function Flow({ weeks, span, setSpan, sel, onPick, wide }: { weeks: Week[]; span
               role="radio"
               aria-checked={span === n}
               onClick={() => setSpan(n)}
-              className={`h-7 rounded-[6px] px-2.5 text-[13px] transition-colors ${span === n ? "bg-plate font-semibold text-on-plate" : "text-ink hover:bg-sunken"}`}
+              className={`h-7 rounded-control px-2.5 text-[13px] transition-colors ${span === n ? "bg-plate font-semibold text-on-plate" : "text-ink hover:bg-sunken"}`}
             >
               {t}
             </button>
@@ -246,12 +246,12 @@ function Flow({ weeks, span, setSpan, sel, onPick, wide }: { weeks: Week[]; span
                   aria-pressed={on}
                   aria-label={`${weekSpan(r.w)} 주${r.rec ? (isBad(r.rec) ? ", 관찰 필요" : "") : ", 안 씀"}`}
                   title={`${weekSpan(r.w)}${r.rec ? "" : " · 기록을 안 썼어요"}`}
-                  className={`flex flex-col gap-[3px] rounded-[4px] ${on ? "outline-2 outline-offset-1 outline-ink" : "hover:opacity-70"}`}
+                  className={`flex flex-col gap-[3px] rounded-mark ${on ? "outline-2 outline-offset-1 outline-ink" : "hover:opacity-70"}`}
                 >
                   {FIELD_KEYS.map((f) => (
                     <span
                       key={f}
-                      className={`${cellH} rounded-[3px] ${
+                      className={`${cellH} rounded-mark ${
                         !r.rec ? (r.w === 0 ? "bg-caution-tint ring-1 ring-caution ring-inset" : "bg-surface ring-1 ring-line-strong ring-inset") : r.rec[f] === FIELDS[f].bad ? "bg-brand" : "bg-line-strong"
                       }`}
                     />
@@ -285,7 +285,7 @@ function Flow({ weeks, span, setSpan, sel, onPick, wide }: { weeks: Week[]; span
 }
 
 function Legend() {
-  const dot = "size-2.5 rounded-[3px]";
+  const dot = "size-2.5 rounded-mark";
   return (
     <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
       <span className={`${dot} bg-line-strong`} />
@@ -324,7 +324,7 @@ function List({ rows, sel, onEdit, yearOf }: RowsProps) {
         return (
           <Fragment key={w}>
             {yr}
-            <li id={`rec-week-${w}`} className={`scroll-mt-2 rounded-xl px-3.5 py-3 text-[14px] ${tone}`}>
+            <li id={`rec-week-${w}`} className={`scroll-mt-2 rounded-row px-3.5 py-3 text-[14px] ${tone}`}>
               <div className="flex items-center gap-2 tabular-nums">
                 <b className="font-semibold">{rec ? recDate(rec) : `${weekSpan(w).split(" ~ ")[0]} 주`}</b>
                 {rec ? (
@@ -360,7 +360,7 @@ function List({ rows, sel, onEdit, yearOf }: RowsProps) {
 /** 크게 볼 때: 센터 기록과 같은 표 */
 function Table({ rows, sel, onEdit, yearOf }: RowsProps) {
   return (
-    <table className="w-full table-fixed border-collapse text-[14px] tabular-nums">
+    <table className={TABLE}>
       <thead>
         <tr className="text-left text-[13px] text-ink-3 [&>th]:h-10 [&>th]:border-b [&>th]:border-line [&>th]:px-3.5 [&>th]:font-medium">
           <th className="w-[120px]">날짜</th>

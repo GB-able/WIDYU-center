@@ -28,7 +28,7 @@ export function WeekPicker({ week, onWeek, missingOf }: { week: number; onWeek: 
     };
   }, [open]);
 
-  const arrow = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
+  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
   return (
     <div ref={box} className="relative flex h-10 items-center rounded-control bg-surface px-1">
       <button type="button" onClick={() => onWeek(week + 1)} disabled={week >= OLDEST} aria-label="앞 주" className={arrow}>
@@ -39,7 +39,7 @@ export function WeekPicker({ week, onWeek, missingOf }: { week: number; onWeek: 
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex h-8 min-w-[196px] items-center justify-center gap-2 rounded-[6px] px-2.5 text-[14px] tabular-nums hover:bg-line"
+        className="flex h-8 min-w-[196px] items-center justify-center gap-2 rounded-control px-2.5 text-[14px] tabular-nums hover:bg-line"
       >
         <CalendarDays size={16} className="text-ink-2" />
         {week === 0 ? <b className="font-semibold">이번 주</b> : null}
@@ -72,10 +72,10 @@ function Calendar({ week, missingOf, onPick }: { week: number; missingOf: (w: nu
   for (let d = new Date(first.getTime() - ((first.getDay() + 6) % 7) * DAY); d <= last; d = new Date(d.getTime() + 7 * DAY)) rows.push(d);
   const go = (n: number) => setMonth(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
   const oldest = weekStart(OLDEST);
-  const nav = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
+  const nav = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
 
   return (
-    <div role="dialog" aria-label="주 고르기" className="absolute top-12 left-0 z-30 w-[360px] rounded-xl bg-surface p-3.5 shadow-float">
+    <div role="dialog" aria-label="주 고르기" className="absolute top-12 left-0 z-30 w-[360px] rounded-box bg-surface p-3.5 shadow-float">
       <div className="mb-2 flex items-center justify-between">
         <button type="button" onClick={() => go(-1)} disabled={first <= oldest} aria-label="앞 달" className={nav}>
           <ChevronLeft size={16} />

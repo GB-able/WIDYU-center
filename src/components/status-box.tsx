@@ -27,7 +27,7 @@ export function StatusBox({ elder: x, onStatus, className = "", children, footer
   const plate = it.status === "확인 필요";
 
   return (
-    <section className={`rounded-xl bg-sunken px-4 py-3 ${className}`} aria-label="지금 상황">
+    <section className={`rounded-box bg-sunken px-4 py-3 ${className}`} aria-label="지금 상황">
       {children}
 
       {!picking ? (
@@ -56,14 +56,14 @@ export function StatusBox({ elder: x, onStatus, className = "", children, footer
                   role="radio"
                   aria-checked={on}
                   onClick={() => setPick(s)}
-                  className={`flex items-center gap-2.5 rounded-control px-2.5 py-2 text-left transition-colors ${on ? "bg-brand-tint" : "hover:bg-sunken"}`}
+                  className={`flex items-center gap-2.5 rounded-control px-2.5 py-2 text-left transition-colors ${on ? "bg-plate text-on-plate" : "hover:bg-sunken"}`}
                 >
-                  <span className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${on ? "border-brand" : "border-line-strong"}`}>
-                    {on ? <span className="size-2 rounded-full bg-brand" /> : null}
+                  <span className={`grid size-4 shrink-0 place-items-center rounded-full border-2 ${on ? "border-on-plate" : "border-line-strong"}`}>
+                    {on ? <span className="size-2 rounded-full bg-on-plate" /> : null}
                   </span>
                   <span>
                     <span className="block text-[14px] font-semibold">{label(s)}</span>
-                    <span className="block text-[12px] text-ink-3">
+                    <span className={`block text-[12px] ${on ? "text-on-plate-2" : "text-ink-3"}`}>
                       {STATUS_MEANS[label(s)]}
                       {s === "무사하심" && it.kind === "heart" ? " · 주의가 풀려요" : ""}
                     </span>

@@ -50,7 +50,7 @@ const TAG_TONE = {
   picked: "bg-plate-2 text-on-plate",
   /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
   bad: "bg-brand-tint text-brand-ink",
-  pickedBad: "bg-plate-2 text-[#ffa45c]",
+  pickedBad: "bg-plate-2 text-brand-on-dark",
   /** 인수인계 글의 어르신 태그 (누르면 지도로) */
   brand: "bg-brand-tint text-brand-ink",
 } as const;
@@ -61,24 +61,29 @@ export function Tag({ tone = "plain", className = "", children }: { tone?: keyof
 }
 
 /** 가로로 넘기는 줄. 넘칠 때만 양쪽에 넘기기 버튼이 보인다. */
-export function Scroller({ label, children }: { label: string; children: React.ReactNode }) {
+export function Scroller({ label, children, className = "mb-2", gap = "gap-1" }: { label: string; children: React.ReactNode; className?: string; gap?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
   const check = () => {
     const el = ref.current;
-    if (el) setEdge({ l: el.scrollLeft > 1, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    if (!el) return;
+    const l = el.scrollLeft > 1;
+    const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdge((e) => (e.l === l && e.r === r ? e : { l, r }));
   };
   useEffect(() => {
     const ro = new ResizeObserver(check);
     ro.observe(ref.current!);
     return () => ro.disconnect();
   }, []);
+  // 안의 칸이 늘거나 줄어도(노선 추가 등) 다시 잰다
+  useEffect(check);
   const go = (d: number) => ref.current?.scrollBy({ left: d * 160, behavior: "smooth" });
-  const arrow = "absolute top-0 grid h-8 w-12 items-center from-canvas from-50% to-transparent";
+  const arrow = "absolute inset-y-0 grid w-12 items-center from-canvas from-50% to-transparent";
   const btn = "grid size-7 place-items-center rounded-full bg-surface text-ink-2 hover:text-ink";
   return (
-    <div className="relative mb-2">
-      <div ref={ref} onScroll={check} role="radiogroup" aria-label={label} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+    <div className={`relative min-w-0 ${className}`}>
+      <div ref={ref} onScroll={check} role="radiogroup" aria-label={label} className={`flex overflow-x-auto [scrollbar-width:none] ${gap}`}>
         {children}
       </div>
       {edge.l ? (
@@ -109,6 +114,19 @@ export function FilterButton({ label }: { label: string }) {
 }
 
 
+/** 밑줄 탭 줄: 화면 맨 위, 폭 전체에 옅은 선. 안에 TabButton을 넣는다. */
+export function Tabs({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="tablist" aria-label={label} className="mt-3 mr-4 mb-4 flex shrink-0 gap-7 border-b border-line-strong">
+      {children}
+    </div>
+  );
+}
+
+/** 표(DESIGN.md Table): 고정 칸 너비, 숫자 tabular. TD는 48px 줄 + 아래 옅은 선. */
+export const TABLE = "w-full table-fixed border-collapse text-[14px] tabular-nums";
+export const TD = "h-12 px-3.5 whitespace-nowrap border-b border-line/70";
+
 /** 밑줄 탭 (12/7 시안 A): 화면 폭 전체에 옅은 선, 고른 탭만 굵게 + 아래 검은 2px 줄. 개수는 작은 배지(미작성은 빨강). */
 export function TabButton({ on, onClick, label, count = 0, countLabel, caution }: { on: boolean; onClick: () => void; label: string; count?: number; countLabel?: string; caution?: boolean }) {
   return (
@@ -129,3 +147,22 @@ export function TabButton({ on, onClick, label, count = 0, countLabel, caution }
     </button>
   );
 }
+
+/** 아래 가운데 토스트. 사라지는 동안에도 마지막 글을 들고 있어 빈 알약이 보이지 않는다. fixed는 오른쪽 페이지 위에서도 보이게 */
+export function Toast({ msg, fixed = false }: { msg: string | null; fixed?: boolean }) {
+  const [last, setLast] = useState(msg);
+  if (msg && msg !== last) setLast(msg);
+  return (
+    <p role="status" className={`pointer-events-none ${fixed ? "fixed" : "absolute"} bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${msg ? "opacity-100" : "opacity-0"}`}>
+      {msg ?? last}
+    </p>
+  );
+}
+
+/** 오른쪽 페이지 맨 아래 저장 (오른쪽 정렬, 글자 너비만큼). 막혔으면 회색 + 이유를 글자로 */
+export const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
+/** 고르기 칸 (라디오). 고른 칸은 진한 판, blocked는 흐리게 두고 누르면 토스트로 이유 */
+export const RADIO = (on: boolean, blocked = false) =>
+  `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : blocked ? "cursor-not-allowed bg-surface text-ink-3/60" : "bg-surface text-ink-2 hover:text-ink"}`;
+/** 입력 칸 */
+export const FIELD = "h-10 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink";

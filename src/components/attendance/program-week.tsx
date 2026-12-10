@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, Plus, Repeat, UserRound } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { Tag } from "@/components/ui";
+import { RADIO, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
 import { DOW, NOW_HM, SEED_PROGRAMS, TODAY_ISO, addDays, dowOf, happens, isPast, md, monday, type Program } from "@/lib/programs";
 
@@ -36,7 +36,7 @@ export function ProgramWeek() {
 
   const mon = monday(week);
   const days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
-  const arrow = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink";
+  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink";
   const done = (next: Program[], msg: string) => (setList(next), setOpen(null), setToast(msg));
   const cur = open && open.kind !== "add" ? list.find((p) => p.id === open.id) : undefined;
 
@@ -96,7 +96,7 @@ export function ProgramWeek() {
           {days.map((day) => {
             const today = day === TODAY_ISO;
             return (
-              <div key={day} className={`relative rounded-xl bg-surface ${today ? "shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : ""}`}>
+              <div key={day} className={`relative rounded-box bg-surface ${today ? "shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : ""}`}>
                 {Array.from({ length: H1 - H0 - 1 }, (_, i) => (
                   <i key={i} className="absolute inset-x-0 h-px bg-line/70" style={{ top: top(`${H0 + i + 1}:00`) }} />
                 ))}
@@ -106,7 +106,7 @@ export function ProgramWeek() {
                   .map((p) => {
                     const past = isPast(day, p.time);
                     const picked = open && open.kind !== "add" && open.id === p.id && open.day === day;
-                    const tone = picked ? "bg-plate text-on-plate" : past ? "bg-sunken text-ink-3 hover:bg-line" : "bg-brand-tint text-brand-ink hover:bg-[#ffe6d2]";
+                    const tone = picked ? "bg-plate text-on-plate" : past ? "bg-sunken text-ink-3 hover:bg-line" : "bg-brand-tint text-brand-ink hover:bg-brand-tint-hover";
                     return (
                       <button
                         key={p.id}
@@ -143,16 +143,13 @@ export function ProgramWeek() {
         <FormPage key="add" day={days.find((d) => d >= TODAY_ISO) ?? days[0]} list={list} onClose={() => setOpen(null)} done={done} />
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }
 
 const SAVE = "h-12 w-full rounded-control bg-brand-strong px-4 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 const SUB = "h-12 flex-1 rounded-control bg-surface px-4 text-[15px] font-medium text-ink-2 transition-colors hover:text-ink";
-const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
 
 function Info({ icon, term, children }: { icon: React.ReactNode; term: string; children: React.ReactNode }) {
   return (
@@ -164,11 +161,11 @@ function Info({ icon, term, children }: { icon: React.ReactNode; term: string; c
   );
 }
 
-/** 프로그램 보기: 이름 · 날짜 · 시각 · 담당 · 반복. 아래 바꾸기 · 지우기. 매주 프로그램 지우기는 「그날만 쉬기 / 그날부터 이후 전부」 */
+/** 프로그램 보기: 이름 · 날짜 · 시각 · 담당 · 반복. 아래 바꾸기 · 삭제. 매주 프로그램 삭제는 「그날만 쉬기 / 그날부터 이후 전부」 */
 function ViewPage({ p, day, list, onClose, onEdit, done }: { p: Program; day: string; list: Program[]; onClose: () => void; onEdit: () => void; done: (l: Program[], msg: string) => void }) {
   const [asking, setAsking] = useState(false);
   const others = list.filter((q) => q.id !== p.id);
-  const removeAll = () => done(p.weekly && day > p.weekly.from ? list.map((q) => (q.id === p.id ? { ...q, weekly: { ...q.weekly!, until: addDays(day, -1) } } : q)) : others, `${p.name}을 ${md(day)}부터 지웠어요`);
+  const removeAll = () => done(p.weekly && day > p.weekly.from ? list.map((q) => (q.id === p.id ? { ...q, weekly: { ...q.weekly!, until: addDays(day, -1) } } : q)) : others, `${p.name}을 ${md(day)}부터 삭제했어요`);
   const skip = () => done(list.map((q) => (q.id === p.id ? { ...q, weekly: { ...q.weekly!, skip: [...q.weekly!.skip, day] } } : q)), `${md(day)} ${p.name}은 쉬어요`);
   return (
     <SidePage title={p.name} sub={dayLabel(day)} onClose={onClose} top="top-0">
@@ -198,7 +195,7 @@ function ViewPage({ p, day, list, onClose, onEdit, done }: { p: Program; day: st
       <footer className="flex flex-col gap-2 px-5 py-4">
         {asking && p.weekly ? (
           <>
-            <p className="text-[14px] font-semibold">어떻게 지울까요?</p>
+            <p className="text-[14px] font-semibold">어떻게 삭제할까요?</p>
             <div className="flex gap-2">
               <button type="button" onClick={skip} className={SUB}>
                 {md(day)}만 쉬기
@@ -209,13 +206,13 @@ function ViewPage({ p, day, list, onClose, onEdit, done }: { p: Program; day: st
             </div>
           </>
         ) : asking ? (
-          <button type="button" onClick={() => done(others, `${p.name}을 지웠어요`)} className={SUB}>
-            {md(day)} {p.name} 지우기
+          <button type="button" onClick={() => done(others, `${p.name}을 삭제했어요`)} className={SUB}>
+            {md(day)} {p.name} 삭제
           </button>
         ) : (
           <div className="flex gap-2">
             <button type="button" onClick={() => setAsking(true)} className={SUB}>
-              지우기
+              삭제
             </button>
             <button type="button" onClick={onEdit} className={`${SAVE} flex-[2]`}>
               프로그램 바꾸기

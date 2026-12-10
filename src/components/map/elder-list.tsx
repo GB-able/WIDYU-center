@@ -127,7 +127,7 @@ function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { f
           {rest.length ? (
             <Rows elders={rest} selectedId={selectedId} onSelect={onSelect} />
           ) : (
-            <p className="rounded-2xl bg-surface/70 px-4 py-6 text-center text-[14px] text-ink-3">지금 여기에 계신 어르신이 없어요</p>
+            <p className="rounded-box bg-surface/70 px-4 py-6 text-center text-[14px] text-ink-3">지금 여기에 계신 어르신이 없어요</p>
           )}
         </Group>
 
@@ -193,7 +193,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
         type="button"
         onClick={() => onSelect(x.id)}
         aria-pressed={selected}
-        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-xl px-3 py-2.5 text-left transition-colors ${look}`}
+        className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-3 rounded-row px-3 py-2.5 text-left transition-colors ${look}`}
       >
         {open ? (
           <span className="col-span-2 mb-1 flex min-w-0 items-baseline gap-1.5 tabular-nums">

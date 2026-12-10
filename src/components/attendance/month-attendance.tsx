@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, FileDown } from "lucide-react";
 import { SidePage, Timeline } from "@/components/item-history";
-import { Tag } from "@/components/ui";
+import { RADIO, SAVE, Tag, Toast } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { ME, NOW, elders, type Elder } from "@/lib/dummy";
 import {
@@ -73,7 +73,7 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
   const q = query.trim();
   const list = elders.map((x, i) => ({ x, i })).filter(({ x }) => (!manager || x.manager === manager) && (!q || x.name.includes(q)));
   const go = (n: number) => setMonth(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
-  const arrow = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
+  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
 
   const cellOf = (x: Elder, i: number, d: number): Cell => {
     const w = dow(month, d);
@@ -123,8 +123,8 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto pr-4 pb-2 [scrollbar-gutter:stable]">
-        <div className="w-max min-w-full rounded-xl bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col pr-4 pb-2">
+        <div className="min-h-0 overflow-auto rounded-box bg-surface">
           <table className="w-full border-collapse text-[12px] tabular-nums">
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="[&>th]:border-b [&>th]:border-line">
@@ -188,9 +188,7 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
         )
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }
@@ -231,7 +229,7 @@ function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
         onClick={onClick}
         title={title}
         aria-label={title}
-        className={`relative grid h-9 w-full place-items-center rounded-[6px] whitespace-nowrap transition-colors hover:bg-line ${tone} ${planned ? "shadow-[inset_0_0_0_1.5px_var(--color-line-strong)]" : ""}`}
+        className={`relative grid h-9 w-full place-items-center rounded-control whitespace-nowrap transition-colors hover:bg-line ${tone} ${planned ? "shadow-[inset_0_0_0_1.5px_var(--color-line-strong)]" : ""}`}
       >
         {text}
         {fixed ? <i className="absolute top-1 right-1 size-[5px] rounded-full bg-brand-strong" /> : null}
@@ -250,8 +248,6 @@ function changeText(rec: DayRec | undefined, kind: "in" | "absent" | "none", inn
 }
 
 const dateLabel = (mo: Month, d: number) => `${mo.m + 1}월 ${d}일 (${DOW[dow(mo, d)]})`;
-const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "bg-surface text-ink-2 hover:text-ink"}`;
-const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 결석 사유: 목록에서 고르고, 기타면 직접 적는다. 적은 글이 그대로 사유로 남는다 */
 function useWhy(init = "") {
