@@ -4,7 +4,7 @@ import type { Att } from "@/lib/attendance";
 
 /** 12/9: 등원 · 귀가 대신 용도로. 등원 = 집 → 센터, 귀가 = 센터 → 집 */
 export type When = "등원" | "귀가";
-export type Route = { id: string; when: When; car: 1 | 2 | 3; depart: string; driver: string; phone: string; plate: string; seats: number };
+export type Route = { id: string; when: When; car: number; depart: string; driver: string; phone: string; plate: string; seats: number };
 /** 승차지(등원) · 하차지(귀가). 12/9: 따로 정하지 않으면 같은 곳 */
 export type Spot = { place: string; addr: string };
 
@@ -17,6 +17,16 @@ export const ROUTES: Route[] = [
   { id: "e3", when: "귀가", car: 3, depart: "19:40", driver: "오세진", phone: "010-9902-1634", plate: "56다 2093", seats: 12 },
 ];
 export const routeName = (r: Route) => `${r.when} ${r.car}호차`;
+
+/** 기사님 (structure.md 6-4). 위듀 센터에 로그인하지 않는다. 퇴사한 분은 노선에 고를 수 없다 */
+export type Driver = { name: string; phone: string; license: "1종 보통" | "1종 대형" | "2종 보통"; state: "근무" | "휴무" | "퇴사"; memo: string };
+export const DRIVERS: Driver[] = [
+  { name: "김정호", phone: "010-3381-5520", license: "1종 대형", state: "근무", memo: "" },
+  { name: "장현수", phone: "010-4417-2290", license: "1종 보통", state: "근무", memo: "휠체어 리프트 교육 받음" },
+  { name: "오세진", phone: "010-9902-1634", license: "1종 보통", state: "근무", memo: "" },
+  { name: "박태섭", phone: "010-2275-8841", license: "1종 대형", state: "휴무", memo: "12월 말까지 휴무" },
+  { name: "이만복", phone: "010-6630-1907", license: "2종 보통", state: "퇴사", memo: "" },
+];
 
 /** 차량 (structure.md 6-3). seats = 인승(기사님 자리 포함), 노선 정원은 Route.seats */
 export type Vehicle = { car: number; plate: string; model: string; seats: number; lift: boolean; state: "운행 가능" | "정비 중" };
@@ -68,6 +78,8 @@ export type Stop = { elder: Elder; spot: Spot; plan: number };
 const morning: Record<string, Stop[]> = Object.fromEntries(
   Object.entries(MORNING).map(([id, list]) => [id, list.map(([n, place, addr, t]) => ({ elder: byName(n), spot: { place, addr: `가람시 햇살구 ${addr}` }, plan: toMin(t) }))]),
 );
+/** 어르신 경유지(승차지 · 하차지는 같다). 등원 노선 정류장에서 한 번 정한다. 없으면 「경유지 없음」 */
+export const HOMES = new Map(Object.values(morning).flatMap((list) => list.map((s) => [s.elder.id, s.spot] as const)));
 const morningOf = (elderId: string) => ROUTES.find((r) => r.when === "등원" && morning[r.id].some((s) => s.elder.id === elderId));
 
 /** 출결 표의 송영 칸 (등원 노선 호차). 노선이 없으면 가족이 모시고 오는 분 */
@@ -86,6 +98,9 @@ export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
   const mine = ROUTES.filter((m) => m.when === "등원").flatMap((m) => morning[m.id].filter((s) => eveningCar(m.car, att[s.elder.id].plan) === r.car));
   return mine.map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
 }
+
+/** 노선 관리 보드: 용도 → 노선 id → 정류장 순서 */
+export type Boards = Record<When, Record<string, Stop[]>>;
 
 /** 노선 관리 보드 시작 값: 노선 id → 정류장 순서, 「none」 = 그 용도에 노선이 없는 분 (가족이 모심) */
 export function boardOf(when: When, att: Record<string, Att>): Record<string, Stop[]> {

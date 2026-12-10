@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { ROUTES, boardOf, type Route, type Spot, type Stop, type When } from "@/lib/transport";
+import { DRIVERS, HOMES, ROUTES, legOf, routeState, stopsOf, type Boards, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import { SidePage } from "@/components/item-history";
 
-type Board = Record<string, Stop[]>;
+type Board = Boards[When];
 type Drag = { id: string; from: string };
 
 /**
@@ -16,16 +17,19 @@ type Drag = { id: string; from: string };
  * 12/10: 노선은 계획이라 고친 것은 다음 운행부터 반영(오늘 운행 · 탑승과 무관하게 옮길 수 있다).
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
-export function RoutesBoard({ att }: { att: Record<string, Att> }) {
+export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, setBoards, vehicles }: {
+  att: Record<string, Att>;
+  rides: Record<string, Ride>;
+  routes: Route[];
+  setRoutes: (r: Route[]) => void;
+  boards: Boards;
+  setBoards: (b: Boards) => void;
+  vehicles: Vehicle[];
+}) {
+  const homes = HOMES;
   const [when, setWhen] = useState<When>("등원");
-  const [boards, setBoards] = useState<Record<When, Board>>(() => ({ 등원: boardOf("등원", att), 귀가: boardOf("귀가", att) }));
-  // 경유지(승차지 · 하차지)는 등원 · 귀가가 같다. 노선 없는 분은 다른 용도 노선의 경유지를 쓰고, 어디에도 없으면 「경유지 없음」
-  const [homes] = useState(() => {
-    const m = new Map<string, Spot>();
-    for (const w of ["등원", "귀가"] as const) for (const [col, list] of Object.entries(boards[w])) if (col !== "none") for (const x of list) if (!m.has(x.elder.id)) m.set(x.elder.id, x.spot);
-    return m;
-  });
   const [pick, setPick] = useState<Record<When, string>>({ 등원: "m1", 귀가: "e1" });
+  const [edit, setEdit] = useState<Route | "add" | null>(null);
   const [query, setQuery] = useState("");
   const [drag, setDrag] = useState<Drag | null>(null);
   const [over, setOver] = useState<number | "out" | null>(null);
@@ -37,9 +41,9 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
   }, [toast]);
 
   const board = boards[when];
-  const routes = ROUTES.filter((r) => r.when === when);
-  const route = routes.find((r) => r.id === pick[when])!;
-  const stops = board[route.id];
+  const routes = allRoutes.filter((r) => r.when === when);
+  const route: Route | undefined = routes.find((r) => r.id === pick[when]) ?? routes[0];
+  const stops = route ? board[route.id] : [];
   const routeOf = (col: string) => routes.find((r) => r.id === col);
   const colName = (col: string) => (col === "none" ? "노선 없음" : `${when} ${routeOf(col)!.car}호차`);
 
@@ -72,7 +76,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
     setOver(null);
   };
   const dropIn = () => {
-    if (drag && typeof over === "number") move(drag.id, drag.from, route.id, over);
+    if (drag && route && typeof over === "number") move(drag.id, drag.from, route.id, over);
     endDrag();
   };
   const dropOut = () => {
@@ -89,7 +93,29 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
     ...routes.map((r) => ({ key: r.id, col: r.id, title: `${r.car}호차`, list: named(board[r.id]) })),
     { key: "noaddr", col: "none", title: "경유지 없음", list: named(board.none.filter((x) => !homes.has(x.elder.id))) },
   ].filter((g) => g.list.length);
-  const full = stops.length > route.seats;
+  const full = !!route && stops.length > route.seats;
+  // 오늘 이미 운행한(대기가 아닌) 노선은 지울 수 없다 (6-2)
+  const ranToday = (r: Route) => {
+    const today = ROUTES.find((x) => x.id === r.id);
+    return !!today && routeState(stopsOf(today, att).map((s) => legOf(today, s.elder, att[s.elder.id], rides[s.elder.id]))) !== "대기";
+  };
+  const saveRoute = (r: Route) => {
+    const isNew = !allRoutes.some((x) => x.id === r.id);
+    setRoutes(isNew ? [...allRoutes, r] : allRoutes.map((x) => (x.id === r.id ? r : x)));
+    if (isNew) {
+      setBoards({ ...boards, [when]: { ...board, [r.id]: [] } });
+      setPick({ ...pick, [when]: r.id });
+    }
+    setToast(isNew ? `${when} ${r.car}호차 노선을 만들었어요` : `${when} ${r.car}호차 노선을 고쳤어요`);
+    setEdit(null);
+  };
+  const removeRoute = (r: Route) => {
+    const { [r.id]: gone, ...rest } = board;
+    setRoutes(allRoutes.filter((x) => x.id !== r.id));
+    setBoards({ ...boards, [when]: { ...rest, none: [...rest.none, ...gone] } });
+    setToast(`${when} ${r.car}호차 노선을 지웠어요${gone.length ? ` · ${gone.length}분은 노선 없음으로` : ""}`);
+    setEdit(null);
+  };
 
   return (
     <div className="relative flex min-h-0 flex-1 items-start gap-4 overflow-y-auto pr-4 pb-6">
@@ -137,7 +163,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
               </h3>
               <ul className="flex flex-col gap-1">
                 {list.map((s) => {
-                  const here = col === route.id;
+                  const here = col === route?.id;
                   // 경유지가 없으면 아직 노선에 넣을 수 없다
                   const stuck = key === "noaddr";
                   const addr = (col === "none" ? homes.get(s.elder.id) : s.spot)?.addr;
@@ -155,7 +181,7 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
                         }}
                         onDragEnd={endDrag}
                         onKeyDown={(e) => {
-                          if (e.key !== "Enter" || here || stuck) return;
+                          if (e.key !== "Enter" || here || stuck || !route) return;
                           e.preventDefault();
                           move(s.elder.id, col, route.id, stops.length);
                         }}
@@ -181,10 +207,10 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {/* 노선 고르기 */}
-        <div role="radiogroup" aria-label={`${when} 노선`} className="grid grid-cols-3 gap-2">
+        <div role="radiogroup" aria-label={`${when} 노선`} className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-2">
           {routes.map((r) => {
             const n = board[r.id].length;
-            const on = r.id === route.id;
+            const on = r.id === route?.id;
             return (
               <button
                 key={r.id}
@@ -207,8 +233,16 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setEdit("add")}
+            className="h-14 rounded-box border border-dashed border-line-strong text-[14px] text-ink-2 transition-colors hover:bg-surface hover:text-ink"
+          >
+            노선 추가
+          </button>
         </div>
 
+        {route ? (
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-3">
           {/* 고른 노선의 정류장 순서: 여기에 끌어다 놓는다 */}
           <section
@@ -216,7 +250,8 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
             onDragOver={(e) => {
               if (!drag) return;
               e.preventDefault();
-              if (e.target === e.currentTarget) setOver(stops.length);
+              // 정류장 줄 사이가 아니면(빈 곳 · 머리 · 빈 노선 안내) 맨 끝에 놓는다
+              if (!(e.target as HTMLElement).closest("li")) setOver(stops.length);
             }}
             onDrop={(e) => {
               e.preventDefault();
@@ -228,6 +263,9 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
               <h2 className="text-[16px] font-bold">{colName(route.id)}</h2>
               {full ? <span className="ml-auto text-[13px] font-semibold text-caution">정원 {route.seats}명을 넘었어요</span> : null}
               <span className={`text-[13px] text-ink-3 tabular-nums ${full ? "" : "ml-auto"}`}>경유지 {stops.length}곳</span>
+              <button type="button" onClick={() => setEdit(route)} className="ml-1 h-8 self-center rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink">
+                노선 바꾸기
+              </button>
             </header>
             <ol className="flex flex-col">
               {stops.map((s, i) => {
@@ -299,7 +337,24 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
 
           <RouteMap route={route} stops={stops} />
         </div>
+        ) : (
+          <p className="grid h-40 place-items-center rounded-box bg-surface text-[15px] text-ink-3">{when} 노선이 없어요</p>
+        )}
       </div>
+
+      {edit ? (
+        <RoutePage
+          key={edit === "add" ? "add" : edit.id}
+          r={edit === "add" ? undefined : edit}
+          when={when}
+          routes={allRoutes}
+          vehicles={vehicles}
+          ranToday={edit !== "add" && ranToday(edit)}
+          onClose={() => setEdit(null)}
+          onSave={saveRoute}
+          onRemove={removeRoute}
+        />
+      ) : null}
 
       <p role="status" className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
         {toast}
@@ -374,5 +429,102 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
         </text>
       </svg>
     </section>
+  );
+}
+
+const PICK = (on: boolean) =>
+  `flex min-h-11 flex-col justify-center rounded-control px-3 text-left text-[14px] transition-colors disabled:cursor-not-allowed ${on ? "bg-plate text-on-plate" : "bg-surface text-ink hover:bg-surface/70 disabled:bg-transparent disabled:text-ink-3 disabled:shadow-[inset_0_0_0_1px_var(--color-line)]"}`;
+const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
+
+/**
+ * 노선 추가 · 바꾸기 (6-2). 차량은 정비 중이거나 같은 용도의 다른 노선이 쓰면 못 고른다. 기사님은 퇴사한 분을 빼고, 같은 용도의 다른 노선이 맡으면 못 고른다.
+ * 지우기는 오늘 운행한 노선이면 막고, 한 번 더 눌러야 지운다. 그 노선의 어르신은 노선 없음으로.
+ */
+function RoutePage({ r, when, routes, vehicles, ranToday, onClose, onSave, onRemove }: {
+  r?: Route;
+  when: When;
+  routes: Route[];
+  vehicles: Vehicle[];
+  ranToday: boolean;
+  onClose: () => void;
+  onSave: (r: Route) => void;
+  onRemove: (r: Route) => void;
+}) {
+  const [car, setCar] = useState(r?.car ?? 0);
+  const [driver, setDriver] = useState(r?.driver ?? "");
+  const [depart, setDepart] = useState(r?.depart ?? (when === "등원" ? "08:10" : "17:30"));
+  const [asking, setAsking] = useState(false);
+  const others = routes.filter((x) => x.when === when && x.id !== r?.id);
+  const carUser = (c: number) => others.find((x) => x.car === c);
+  const driverUser = (n: string) => others.find((x) => x.driver === n);
+  const bad = !car ? "차량을 골라 주세요" : !driver ? "기사님을 골라 주세요" : !depart ? "출발 시각을 넣어 주세요" : null;
+  const save = () => {
+    const v = vehicles.find((x) => x.car === car)!;
+    const d = DRIVERS.find((x) => x.name === driver)!;
+    onSave({ id: r?.id ?? `${when === "등원" ? "m" : "e"}${Date.now()}`, when, car, depart, driver, phone: d.phone, plate: v.plate, seats: v.seats - 1 });
+  };
+  const label = "mb-2 text-[14px] font-semibold text-ink-2";
+  return (
+    <SidePage title={r ? `${when} ${r.car}호차 바꾸기` : `${when} 노선 추가`} onClose={onClose} top="top-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4">
+        <fieldset>
+          <legend className={label}>차량</legend>
+          <div role="radiogroup" aria-label="차량" className="grid grid-cols-2 gap-1.5">
+            {vehicles.map((v) => {
+              const user = carUser(v.car);
+              const why = v.state === "정비 중" ? "정비 중" : user ? `${when} ${user.car}호차가 써요` : null;
+              return (
+                <button key={v.car} type="button" role="radio" aria-checked={car === v.car} disabled={!!why} onClick={() => setCar(v.car)} className={PICK(car === v.car)}>
+                  <span className="font-semibold tabular-nums">
+                    {v.car}호차 <span className="font-normal">{v.plate}</span>
+                  </span>
+                  <span className={`text-[12px] ${car === v.car ? "text-on-plate-2" : "text-ink-3"}`}>{why ?? `${v.model} ${v.seats}인승${v.lift ? " · 리프트" : ""}`}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className={label}>기사님</legend>
+          <div role="radiogroup" aria-label="기사님" className="grid grid-cols-2 gap-1.5">
+            {DRIVERS.filter((d) => d.state !== "퇴사").map((d) => {
+              const user = driverUser(d.name);
+              return (
+                <button key={d.name} type="button" role="radio" aria-checked={driver === d.name} disabled={!!user} onClick={() => setDriver(d.name)} className={PICK(driver === d.name)}>
+                  <span className="font-semibold">{d.name}</span>
+                  <span className={`text-[12px] tabular-nums ${driver === d.name ? "text-on-plate-2" : "text-ink-3"}`}>{user ? `${when} ${user.car}호차가 맡아요` : d.state === "휴무" ? "휴무" : d.phone}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <label className="flex flex-col">
+          <span className={label}>출발 시각</span>
+          <input type="time" value={depart} onChange={(e) => setDepart(e.target.value)} className="h-10 w-36 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink" />
+        </label>
+        {r ? (
+          <div className="mt-auto flex items-center gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              disabled={ranToday}
+              onClick={() => (asking ? onRemove(r) : setAsking(true))}
+              className={`h-10 rounded-control px-3.5 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:text-ink-3 ${asking ? "bg-caution text-white hover:bg-caution/90" : "text-caution hover:bg-caution-tint"}`}
+            >
+              {ranToday ? "오늘 운행한 노선이라 지울 수 없어요" : asking ? "한 번 더 누르면 지워요" : "노선 지우기"}
+            </button>
+            {asking ? (
+              <button type="button" onClick={() => setAsking(false)} className="h-10 rounded-control px-3 text-[14px] text-ink-2 hover:bg-surface">
+                그만두기
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <footer className="flex justify-end px-5 py-4">
+        <button type="button" disabled={!!bad} onClick={save} className={SAVE}>
+          {bad ?? (r ? "저장" : "만들기")}
+        </button>
+      </footer>
+    </SidePage>
   );
 }
