@@ -456,7 +456,6 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
   const [car, setCar] = useState(r?.car ?? 0);
   const [driver, setDriver] = useState(r?.driver ?? "");
   const [depart, setDepart] = useState(r?.depart ?? (when === "등원" ? "08:10" : "17:30"));
-  const [asking, setAsking] = useState(false);
   const others = routes.filter((x) => x.when === when && x.id !== r?.id);
   const carUser = (c: number) => others.find((x) => x.car === c);
   const driverUser = (n: string) => others.find((x) => x.driver === n);
@@ -506,21 +505,7 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
           <input type="time" value={depart} onChange={(e) => setDepart(e.target.value)} className="h-10 w-36 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink" />
         </label>
         {r ? (
-          <div className="mt-auto flex items-center gap-2 border-t border-line pt-4">
-            <button
-              type="button"
-              disabled={ranToday}
-              onClick={() => (asking ? onRemove(r) : setAsking(true))}
-              className={`h-10 rounded-control px-3.5 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:text-ink-3 ${asking ? "bg-caution text-white hover:bg-caution/90" : "text-caution hover:bg-caution-tint"}`}
-            >
-              {ranToday ? "오늘 운행한 노선이라 지울 수 없어요" : asking ? "한 번 더 누르면 지워요" : "노선 지우기"}
-            </button>
-            {asking ? (
-              <button type="button" onClick={() => setAsking(false)} className="h-10 rounded-control px-3 text-[14px] text-ink-2 hover:bg-surface">
-                그만두기
-              </button>
-            ) : null}
-          </div>
+          <RemoveButton label="노선 지우기" blocked={ranToday ? "오늘 운행한 노선이라 지울 수 없어요" : null} onRemove={() => onRemove(r)} />
         ) : null}
       </div>
       <footer className="flex justify-end px-5 py-4">
@@ -529,5 +514,27 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
         </button>
       </footer>
     </SidePage>
+  );
+}
+
+/** 지우기: 한 번 누르면 「한 번 더 누르면 지워요」, 다시 눌러야 지운다. blocked면 이유를 보이고 못 누른다. 오른쪽 페이지 내용 맨 아래에 둔다 */
+export function RemoveButton({ label, blocked, onRemove }: { label: string; blocked: string | null; onRemove: () => void }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="mt-auto flex items-center gap-2 border-t border-line pt-4">
+      <button
+        type="button"
+        disabled={!!blocked}
+        onClick={() => (asking ? onRemove() : setAsking(true))}
+        className={`h-10 rounded-control px-3.5 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:text-ink-3 ${asking ? "bg-caution text-white hover:bg-caution/90" : "text-caution hover:bg-caution-tint"}`}
+      >
+        {blocked ?? (asking ? "한 번 더 누르면 지워요" : label)}
+      </button>
+      {asking ? (
+        <button type="button" onClick={() => setAsking(false)} className="h-10 rounded-control px-3 text-[14px] text-ink-2 hover:bg-surface">
+          그만두기
+        </button>
+      ) : null}
+    </div>
   );
 }

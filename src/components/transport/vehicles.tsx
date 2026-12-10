@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
+import { RemoveButton } from "@/components/transport/routes-board";
 import { TABLE, TD, Tag } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
 import { ROUTES, legOf, routeName, stopsOf, type Ride, type Route, type Vehicle } from "@/lib/transport";
@@ -91,6 +92,12 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
           nextCar={Math.max(...list.map((v) => v.car)) + 1}
           running={editing ? running(editing.car) : false}
           onClose={() => setOpen(null)}
+          inUse={editing ? routesOf(editing.car).length > 0 : false}
+          onRemove={(v) => {
+            setList(list.filter((x) => x.car !== v.car));
+            setToast(`${v.car}호차를 지웠어요`);
+            setOpen(null);
+          }}
           onSave={(v) => {
             setList(editing ? list.map((x) => (x.car === v.car ? v : x)) : [...list, v]);
             setToast(editing ? `${v.car}호차를 고쳤어요` : `${v.car}호차로 등록했어요`);
@@ -112,7 +119,15 @@ const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transiti
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 차량 창 (등록 · 수정). 번호 · 차종 필요, 운행 중인 차량은 정비 중으로 못 바꾼다(6-3). 새 차량은 다음 호차 번호 */
-function VehiclePage({ v, nextCar, running, onClose, onSave }: { v?: Vehicle; nextCar: number; running: boolean; onClose: () => void; onSave: (v: Vehicle) => void }) {
+function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: {
+  v?: Vehicle;
+  nextCar: number;
+  running: boolean;
+  inUse: boolean;
+  onClose: () => void;
+  onSave: (v: Vehicle) => void;
+  onRemove: (v: Vehicle) => void;
+}) {
   const [f, setF] = useState<Vehicle>(v ?? { car: nextCar, plate: "", model: "", seats: 12, lift: false, state: "운행 가능" });
   const set = (p: Partial<Vehicle>) => setF({ ...f, ...p });
   const bad = !f.plate.trim() ? "차량 번호를 넣어 주세요" : !f.model.trim() ? "차종을 넣어 주세요" : !(f.seats > 1) ? "인승을 넣어 주세요" : null;
@@ -151,6 +166,7 @@ function VehiclePage({ v, nextCar, running, onClose, onSave }: { v?: Vehicle; ne
           </button>
           {running ? <span className="basis-full pl-[104px] text-[13px] text-ink-3">지금 운행 중이라 정비 중으로 바꿀 수 없어요</span> : null}
         </div>
+        {v ? <RemoveButton label="차량 지우기" blocked={inUse ? "쓰는 노선이 있어 지울 수 없어요" : null} onRemove={() => onRemove(v)} /> : null}
       </div>
       <footer className="flex justify-end px-5 py-4">
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, plate: f.plate.trim(), model: f.model.trim() })} className={SAVE}>

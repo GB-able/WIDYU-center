@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
+import { RemoveButton } from "@/components/transport/routes-board";
 import { TABLE, TD } from "@/components/ui";
 import { RouteTags } from "@/components/transport/vehicles";
 import { type Driver, type Route } from "@/lib/transport";
@@ -90,6 +91,11 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
           taken={list.map((d) => d.name).filter((n) => n !== editing?.name)}
           assigned={editing ? routesOf(editing.name).length > 0 : false}
           onClose={() => setOpen(null)}
+          onRemove={(d) => {
+            setList(list.filter((x) => x.name !== d.name));
+            setToast(`${d.name} 기사님을 지웠어요`);
+            setOpen(null);
+          }}
           onSave={(d) => {
             setList(editing ? list.map((x) => (x.name === editing.name ? d : x)) : [...list, d]);
             // 이름을 바꾸면 맡은 노선도 따라간다
@@ -122,7 +128,14 @@ const RADIO = (on: boolean) => `h-10 rounded-control px-3.5 text-[14px] transiti
 const SAVE = "h-12 rounded-control bg-brand-strong px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-line disabled:font-medium disabled:text-ink-3";
 
 /** 기사님 창 (등록 · 수정). 이름 · 연락처 필요, 맡은 노선이 있으면 퇴사로 못 바꾼다(6-4) */
-function DriverPage({ d, taken, assigned, onClose, onSave }: { d?: Driver; taken: string[]; assigned: boolean; onClose: () => void; onSave: (d: Driver) => void }) {
+function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
+  d?: Driver;
+  taken: string[];
+  assigned: boolean;
+  onClose: () => void;
+  onSave: (d: Driver) => void;
+  onRemove: (d: Driver) => void;
+}) {
   const [f, setF] = useState<Driver>(d ?? { name: "", phone: "", license: "1종 보통", state: "근무", memo: "" });
   const set = (p: Partial<Driver>) => setF({ ...f, ...p });
   const name = f.name.trim();
@@ -159,6 +172,7 @@ function DriverPage({ d, taken, assigned, onClose, onSave }: { d?: Driver; taken
           <span className={`${LABEL} pt-2.5`}>메모</span>
           <textarea value={f.memo} onChange={(e) => set({ memo: e.target.value })} rows={3} className={`${FIELD} h-auto min-w-0 flex-1 resize-none py-2.5`} />
         </label>
+        {d ? <RemoveButton label="기사님 지우기" blocked={assigned ? "맡은 노선이 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
       </div>
       <footer className="flex justify-end px-5 py-4">
         <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, name, phone: f.phone.trim(), memo: f.memo.trim() })} className={SAVE}>
