@@ -73,7 +73,7 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
   const q = query.trim();
   const list = elders.map((x, i) => ({ x, i })).filter(({ x }) => (!manager || x.manager === manager) && (!q || x.name.includes(q)));
   const go = (n: number) => setMonth(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
-  const arrow = "grid size-8 place-items-center rounded-[6px] text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
+  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
 
   const cellOf = (x: Elder, i: number, d: number): Cell => {
     const w = dow(month, d);
@@ -124,7 +124,7 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col pr-4 pb-2">
-        <div className="min-h-0 overflow-auto rounded-xl bg-surface">
+        <div className="min-h-0 overflow-auto rounded-box bg-surface">
           <table className="w-full border-collapse text-[12px] tabular-nums">
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="[&>th]:border-b [&>th]:border-line">
@@ -231,7 +231,7 @@ function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
         onClick={onClick}
         title={title}
         aria-label={title}
-        className={`relative grid h-9 w-full place-items-center rounded-[6px] whitespace-nowrap transition-colors hover:bg-line ${tone} ${planned ? "shadow-[inset_0_0_0_1.5px_var(--color-line-strong)]" : ""}`}
+        className={`relative grid h-9 w-full place-items-center rounded-control whitespace-nowrap transition-colors hover:bg-line ${tone} ${planned ? "shadow-[inset_0_0_0_1.5px_var(--color-line-strong)]" : ""}`}
       >
         {text}
         {fixed ? <i className="absolute top-1 right-1 size-[5px] rounded-full bg-brand-strong" /> : null}

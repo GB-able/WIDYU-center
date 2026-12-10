@@ -250,12 +250,12 @@ function PersonMarker({ elder: x, selected, onSelect }: { elder: Elder; selected
       className="group block"
     >
       <span
-        className={`relative flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
+        className={`relative flex h-9 items-center gap-1.5 rounded-full py-1 pr-3.5 pl-1 text-[15px] font-bold whitespace-nowrap shadow-float transition-transform group-hover:-translate-y-0.5 ${
           selected ? "bg-plate text-on-plate" : "bg-surface text-ink"
         }`}
       >
-        <span className={`grid size-6 place-items-center rounded-full ${selected ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
-          <Icon size={13} />
+        <span className={`grid size-7 place-items-center rounded-full bg-brand text-white`}>
+          <Icon size={15} />
         </span>
         {x.name}
         {wait ? <span className="absolute top-0 right-0 size-2.5 rounded-full bg-caution ring-2 ring-surface" /> : null}
@@ -300,7 +300,7 @@ function PlaceMarker({
     <div className="relative">
       {show ? (
         <div
-          className={`absolute bottom-[calc(100%+10px)] w-[212px] overflow-hidden rounded-[12px] bg-surface shadow-float ${
+          className={`absolute bottom-[calc(100%+10px)] w-[212px] overflow-hidden rounded-box bg-surface shadow-float ${
             align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"
           }`}
         >
@@ -332,12 +332,12 @@ function PlaceMarker({
         onClick={onToggle}
         aria-expanded={show}
         aria-label={`${title} ${count}명${alerts ? ` · 심박 주의 ${alerts}명` : ""}`}
-        className={`flex h-8 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[14px] font-bold tabular-nums shadow-float transition-transform hover:-translate-y-0.5 ${
+        className={`flex h-9 items-center gap-1.5 rounded-full py-1 pr-3.5 pl-1 text-[15px] font-bold tabular-nums shadow-float transition-transform hover:-translate-y-0.5 ${
           show ? "bg-plate text-on-plate" : "bg-surface text-ink"
         }`}
       >
-        <span className={`grid size-6 place-items-center rounded-full ${show ? "bg-plate-2" : "bg-sunken text-ink-2"}`}>
-          <Icon size={13} />
+        <span className={`grid size-7 place-items-center rounded-full bg-brand text-white`}>
+          <Icon size={15} />
         </span>
         {count}
         {alerts ? (
@@ -360,7 +360,7 @@ function MemberRow({ elder: x, selected, onSelect }: { elder: Elder; selected: b
       type="button"
       onClick={() => onSelect(x.id)}
       aria-pressed={selected}
-      className={`flex w-full items-center gap-1.5 rounded-[8px] px-2 py-1 text-left text-[13px] whitespace-nowrap ${
+      className={`flex w-full items-center gap-1.5 rounded-control px-2 py-1 text-left text-[13px] whitespace-nowrap ${
         selected ? "bg-plate text-on-plate" : wait ? "bg-caution-tint text-ink" : c ? "bg-sunken text-ink-2" : "text-ink-2 hover:bg-sunken"
       }`}
     >

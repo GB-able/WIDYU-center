@@ -50,7 +50,7 @@ const TAG_TONE = {
   picked: "bg-plate-2 text-on-plate",
   /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
   bad: "bg-brand-tint text-brand-ink",
-  pickedBad: "bg-plate-2 text-[#ffa45c]",
+  pickedBad: "bg-plate-2 text-brand-on-dark",
   /** 인수인계 글의 어르신 태그 (누르면 지도로) */
   brand: "bg-brand-tint text-brand-ink",
 } as const;
@@ -108,6 +108,19 @@ export function FilterButton({ label }: { label: string }) {
   );
 }
 
+
+/** 밑줄 탭 줄: 화면 맨 위, 폭 전체에 옅은 선. 안에 TabButton을 넣는다. */
+export function Tabs({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="tablist" aria-label={label} className="mt-3 mr-4 mb-4 flex shrink-0 gap-7 border-b border-line-strong">
+      {children}
+    </div>
+  );
+}
+
+/** 표(DESIGN.md Table): 고정 칸 너비, 숫자 tabular. TD는 48px 줄 + 아래 옅은 선. */
+export const TABLE = "w-full table-fixed border-collapse text-[14px] tabular-nums";
+export const TD = "h-12 px-3.5 whitespace-nowrap border-b border-line/70";
 
 /** 밑줄 탭 (12/7 시안 A): 화면 폭 전체에 옅은 선, 고른 탭만 굵게 + 아래 검은 2px 줄. 개수는 작은 배지(미작성은 빨강). */
 export function TabButton({ on, onClick, label, count = 0, countLabel, caution }: { on: boolean; onClick: () => void; label: string; count?: number; countLabel?: string; caution?: boolean }) {
