@@ -73,6 +73,13 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
     );
   };
 
+  /** 예정 시각은 고르면 바로 바뀐다(6-2). 뒤 정류장 시각은 그대로 둔다 */
+  const setPlan = (s: Stop, plan: number) => {
+    if (!route) return;
+    setBoards({ ...boards, [when]: { ...board, [route.id]: board[route.id].map((x) => (x.elder.id === s.elder.id ? { ...x, plan } : x)) } });
+    setToast(`${s.elder.name} 님 예정 시각을 ${hm(plan)}로 바꿨어요`);
+  };
+
   const endDrag = () => {
     setDrag(null);
     setOver(null);
@@ -319,7 +326,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
                           {s.spot.addr || "경유지 없음"}
                         </p>
                       </div>
-                      <span className="text-[13px] text-ink-2 tabular-nums">{hm(s.plan)}</span>
+                      <PlanTime key={s.plan} plan={s.plan} label={`${s.elder.name} 님 예정 시각`} onSave={(m) => setPlan(s, m)} />
                       <button
                         type="button"
                         tabIndex={-1}
@@ -542,5 +549,40 @@ export function RemoveButton({ label, blocked, onBlocked, onRemove }: { label: s
         </button>
       ) : null}
     </div>
+  );
+}
+
+/** 예정 시각: 숫자만 받아 「08:35」로, Enter · 칸 밖을 누르면 바뀌고 Esc · 틀린 시각이면 되돌린다 */
+function PlanTime({ plan, label, onSave }: { plan: number; label: string; onSave: (m: number) => void }) {
+  const [v, setV] = useState(hm(plan));
+  const commit = () => {
+    const ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+    if (ok && toMin(v) !== plan) onSave(toMin(v));
+    else setV(hm(plan));
+  };
+  return (
+    <input
+      inputMode="numeric"
+      value={v}
+      aria-label={label}
+      draggable
+      onDragStart={(e) => (e.preventDefault(), e.stopPropagation())}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        const d = e.target.value.replace(/\D/g, "").slice(0, 4);
+        setV(d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d);
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setV(hm(plan));
+          const el = e.currentTarget;
+          requestAnimationFrame(() => el.blur());
+        }
+      }}
+      className="h-8 w-[52px] cursor-text rounded-control bg-transparent text-center text-[13px] text-ink-2 tabular-nums outline-none transition-colors hover:bg-surface focus:bg-surface focus:text-ink focus:outline-2 focus:outline-ink"
+    />
   );
 }
