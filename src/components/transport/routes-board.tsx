@@ -532,7 +532,7 @@ export function RemoveButton({ label, blocked, onBlocked, onRemove }: { label: s
         type="button"
         aria-disabled={!!blocked}
         onClick={() => (blocked ? onBlocked(blocked) : asking ? onRemove() : setAsking(true))}
-        className={`h-12 rounded-control px-4 text-[15px] font-semibold transition-colors ${blocked ? "cursor-not-allowed text-ink-3" : asking ? "bg-caution text-white hover:bg-caution/90" : "text-caution hover:bg-caution-tint"}`}
+        className={`h-12 rounded-control px-4 text-[15px] font-semibold transition-colors ${blocked ? "cursor-not-allowed bg-surface text-ink-3" : asking ? "bg-caution text-white hover:bg-caution/90" : "bg-surface text-caution hover:bg-caution-tint"}`}
       >
         {asking ? "한 번 더 누르면 삭제돼요" : label}
       </button>
