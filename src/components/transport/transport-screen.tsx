@@ -28,7 +28,7 @@ export function TransportScreen(props: Props) {
         <TabButton on={tab === "today"} onClick={() => setTab("today")} label="오늘 송영" />
         <TabButton on={tab === "routes"} onClick={() => setTab("routes")} label="노선 관리" />
       </Tabs>
-      {tab === "today" ? <Today {...props} /> : <RoutesBoard att={props.att} rides={props.rides} />}
+      {tab === "today" ? <Today {...props} /> : <RoutesBoard att={props.att} />}
     </main>
   );
 }

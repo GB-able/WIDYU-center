@@ -5,7 +5,7 @@ import { GripVertical, Search, X } from "lucide-react";
 import { Tag } from "@/components/ui";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { ROUTES, boardOf, legOf, type Ride, type Route, type Stop, type When } from "@/lib/transport";
+import { ROUTES, boardOf, type Route, type Stop, type When } from "@/lib/transport";
 
 type Board = Record<string, Stop[]>;
 type Drag = { id: string; from: string };
@@ -14,9 +14,10 @@ type Drag = { id: string; from: string };
  * 노선 관리 (structure.md 6-2). 12/10: 왼쪽 어르신 타일 → 오른쪽에서 고른 노선의 정류장 순서로 끌어다 놓는다. 노선 그림이 같이 보인다.
  * 정류장 타일을 왼쪽으로 끌어 놓거나 ×를 누르면 노선에서 뺀다.
  * 키보드: 왼쪽 타일 Enter = 고른 노선 끝에 넣기, 정류장 타일 Alt + ↑↓ = 순서, Delete = 빼기.
+ * 12/10: 노선은 계획이라 고친 것은 다음 운행부터 반영(오늘 운행 · 탑승과 무관하게 옮길 수 있다).
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
-export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: Record<string, Ride> }) {
+export function RoutesBoard({ att }: { att: Record<string, Att> }) {
   const [when, setWhen] = useState<When>("등원");
   const [boards, setBoards] = useState<Record<When, Board>>(() => ({ 등원: boardOf("등원", att), 귀가: boardOf("귀가", att) }));
   const [pick, setPick] = useState<Record<When, string>>({ 등원: "m1", 귀가: "e1" });
@@ -36,19 +37,12 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
   const stops = board[route.id];
   const routeOf = (col: string) => routes.find((r) => r.id === col);
   const colName = (col: string) => (col === "none" ? "노선 없음" : `${when} ${routeOf(col)!.car}호차`);
-  const colOf = (id: string) => Object.keys(board).find((c) => board[c].some((s) => s.elder.id === id))!;
-  // 지금 차에 계신 분은 노선에서 뺄 수 없다 (6-2)
-  const riding = (col: string, s: Stop) => {
-    const r = routeOf(col);
-    return !!r && legOf(r, s.elder, att[s.elder.id], rides[s.elder.id]).riding;
-  };
 
   /** id를 from 칸에서 빼서 to 칸 at 자리에 넣는다. 예정 시각은 앞 정류장 + 7분(첫 정류장은 출발 + 5분). */
   const move = (id: string, from: string, to: string, at: number) => {
     const src = board[from];
     const i = src.findIndex((s) => s.elder.id === id);
     const stop = src[i];
-    if (to !== from && riding(from, stop)) return setToast(`${stop.elder.name} 님은 지금 ${colName(from)}에 계셔서 옮길 수 없어요`);
     const next: Board = { ...board, [from]: src.filter((_, k) => k !== i) };
     const dst = [...next[to]];
     const pos = Math.max(0, Math.min(from === to && at > i ? at - 1 : at, dst.length));
@@ -130,14 +124,13 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
         <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto px-3 pb-3">
           {people.map(({ s, col, n }) => {
             const here = col === route.id;
-            const lock = riding(col, s);
             return (
               <li key={s.elder.id}>
                 <div
                   tabIndex={0}
-                  draggable={!lock}
+                  draggable
                   aria-roledescription="끌어서 노선에 넣는 어르신"
-                  aria-label={`${s.elder.name} 어르신 · ${col === "none" ? "노선 없음" : `${colName(col)} ${n}번째`}${lock ? " · 지금 차에 계심" : ""}`}
+                  aria-label={`${s.elder.name} 어르신 · ${col === "none" ? "노선 없음" : `${colName(col)} ${n}번째`}`}
                   onDragStart={(e) => {
                     e.dataTransfer.effectAllowed = "move";
                     e.dataTransfer.setData("text/plain", s.elder.id);
@@ -149,9 +142,7 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
                     e.preventDefault();
                     move(s.elder.id, col, route.id, stops.length);
                   }}
-                  className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] ${
-                    lock ? "cursor-default" : "cursor-grab active:cursor-grabbing"
-                  } ${here ? "opacity-45" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
+                  className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 cursor-grab transition-[background-color,opacity] active:cursor-grabbing ${here ? "opacity-45" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] leading-tight">
@@ -159,8 +150,8 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
                     </p>
                     <p className="truncate text-[12px] leading-tight text-ink-3">{col === "none" ? "가족이 모심" : `${s.spot.place} · ${s.spot.addr.replace("가람시 햇살구 ", "")}`}</p>
                   </div>
-                  {col === "none" ? <Tag>노선 없음</Tag> : lock ? <Tag tone="brand">탑승 중</Tag> : <span className="text-[13px] text-ink-2 tabular-nums">{routeOf(col)!.car}호차 · {n}</span>}
-                  {lock ? null : <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />}
+                  {col === "none" ? <Tag>노선 없음</Tag> : <span className="text-[13px] text-ink-2 tabular-nums">{routeOf(col)!.car}호차 · {n}</span>}
+                  <GripVertical size={15} aria-hidden className="shrink-0 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
               </li>
             );
@@ -221,7 +212,6 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
             </header>
             <ol className="flex flex-col">
               {stops.map((s, i) => {
-                const lock = riding(route.id, s);
                 return (
                   <li
                     key={s.elder.id}
@@ -238,9 +228,9 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
                     <div
                       data-stop={s.elder.id}
                       tabIndex={0}
-                      draggable={!lock}
+                      draggable
                       aria-roledescription="옮길 수 있는 정류장"
-                      aria-label={`${i + 1}번 ${s.elder.name} 어르신 · ${s.spot.place} · ${hm(s.plan)}${lock ? " · 지금 차에 계심" : ""}`}
+                      aria-label={`${i + 1}번 ${s.elder.name} 어르신 · ${s.spot.place} · ${hm(s.plan)}`}
                       onDragStart={(e) => {
                         e.dataTransfer.effectAllowed = "move";
                         e.dataTransfer.setData("text/plain", s.elder.id);
@@ -256,9 +246,7 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
                         e.preventDefault();
                         refocus(id);
                       }}
-                      className={`group flex h-12 items-center gap-2.5 rounded-control bg-sunken pr-1 pl-2 transition-[background-color,opacity] ${
-                        lock ? "cursor-default" : "cursor-grab hover:bg-line/60 active:cursor-grabbing"
-                      } ${drag?.id === s.elder.id ? "opacity-40" : ""}`}
+                      className={`group flex h-12 items-center gap-2.5 rounded-control bg-sunken pr-1 pl-2 cursor-grab transition-[background-color,opacity] hover:bg-line/60 active:cursor-grabbing ${drag?.id === s.elder.id ? "opacity-40" : ""}`}
                     >
                       <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-surface text-[12px] font-semibold text-ink-2 tabular-nums">{i + 1}</span>
                       <div className="min-w-0 flex-1">
@@ -267,15 +255,13 @@ export function RoutesBoard({ att, rides }: { att: Record<string, Att>; rides: R
                           {s.spot.place} · {s.spot.addr.replace("가람시 햇살구 ", "")}
                         </p>
                       </div>
-                      {lock ? <Tag tone="brand">탑승 중</Tag> : null}
                       <span className="text-[13px] text-ink-2 tabular-nums">{hm(s.plan)}</span>
                       <button
                         type="button"
                         tabIndex={-1}
-                        disabled={lock}
                         onClick={() => move(s.elder.id, route.id, "none", board.none.length)}
                         aria-label={`${s.elder.name} 님 노선에서 빼기`}
-                        className="grid size-8 place-items-center rounded-control text-ink-3 hover:bg-surface hover:text-ink disabled:invisible"
+                        className="grid size-8 place-items-center rounded-control text-ink-3 hover:bg-surface hover:text-ink"
                       >
                         <X size={15} />
                       </button>
