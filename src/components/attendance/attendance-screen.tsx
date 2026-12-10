@@ -6,7 +6,7 @@ import { MonthAttendance } from "@/components/attendance/month-attendance";
 import { ProgramWeek } from "@/components/attendance/program-week";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
-import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
+import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, elders, type Elder } from "@/lib/dummy";
 import { ABSENT_WHY, NOW_MIN, ORDER, band, dur, edgeHint, hm, toMin, usedMin, type Att } from "@/lib/attendance";
 
@@ -141,9 +141,7 @@ function Today({ att, onChange }: Props) {
         />
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }

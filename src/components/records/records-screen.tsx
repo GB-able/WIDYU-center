@@ -7,7 +7,7 @@ import { HandoverList, type HandoverActions } from "@/components/records/handove
 import { RecordDetail } from "@/components/records/record-detail";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { WeekPicker } from "@/components/records/week-picker";
-import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
+import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
 import { isUnread, type Handover } from "@/lib/handover";
 import { FIELD_KEYS, FIELDS, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
@@ -164,9 +164,7 @@ function StateRecords({ records, onSave }: Props) {
         />
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }

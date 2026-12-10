@@ -6,7 +6,7 @@ import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
 import { HOMES, ROUTES, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
-import { Scroller } from "@/components/ui";
+import { Scroller, Toast } from "@/components/ui";
 
 type Drag = { id: string; from: string };
 
@@ -201,11 +201,11 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
                           e.preventDefault();
                           move(s.elder.id, col, route.id, stops.length);
                         }}
-                        className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] ${stuck ? "cursor-default" : "cursor-grab active:cursor-grabbing"} ${here ? "opacity-45" : stuck ? "" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
+                        className={`group flex h-12 items-center gap-2.5 rounded-control px-2.5 transition-[background-color,opacity] ${stuck ? "cursor-default" : "cursor-grab active:cursor-grabbing"} ${here || stuck ? "" : "hover:bg-sunken"} ${drag?.id === s.elder.id ? "opacity-30" : ""}`}
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[14px] leading-tight">
-                            <b className="font-semibold">{s.elder.name}</b> <span className="text-[12px] text-ink-3">{s.elder.age}세</span>
+                            <b className={`font-semibold ${here ? "text-ink-3" : ""}`}>{s.elder.name}</b> <span className="text-[12px] text-ink-3">{s.elder.age}세</span>
                           </p>
                           <p className="truncate text-[12px] leading-tight text-ink-3">{addr ? short(addr) : "경유지 없음"}</p>
                         </div>
@@ -377,9 +377,7 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
         />
       ) : null}
 
-      <p role="status" className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} fixed />
     </div>
   );
 }
@@ -479,7 +477,10 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
   const others = routes.filter((x) => x.when === when && x.id !== r?.id);
   const carUser = (c: number) => others.find((x) => x.car === c);
   const driverUser = (n: string) => others.find((x) => x.driver === n);
-  const bad = !car ? "차량을 골라 주세요" : !driver ? "기사를 골라 주세요" : !depart ? "출발 시각을 넣어 주세요" : null;
+  // 고를 수 있는 차량 · 기사가 하나도 없으면 「골라 주세요」 대신 없다고 알린다
+  const noCar = !vehicles.some((v) => v.state !== "정비 중" && !carUser(v.car));
+  const noDriver = !drivers.some((d) => d.state !== "퇴사" && !driverUser(d.name));
+  const bad = !car ? (noCar ? "쓸 수 있는 차량이 없어요" : "차량을 골라 주세요") : !driver ? (noDriver ? "맡을 수 있는 기사가 없어요" : "기사를 골라 주세요") : !depart ? "출발 시각을 넣어 주세요" : null;
   const save = () => {
     const v = vehicles.find((x) => x.car === car)!;
     const d = drivers.find((x) => x.name === driver)!;

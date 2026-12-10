@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, Plus, Repeat, UserRound } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { Tag } from "@/components/ui";
+import { Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
 import { DOW, NOW_HM, SEED_PROGRAMS, TODAY_ISO, addDays, dowOf, happens, isPast, md, monday, type Program } from "@/lib/programs";
 
@@ -143,9 +143,7 @@ export function ProgramWeek() {
         <FormPage key="add" day={days.find((d) => d >= TODAY_ISO) ?? days[0]} list={list} onClose={() => setOpen(null)} done={done} />
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }

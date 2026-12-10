@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
 import { RemoveButton } from "@/components/transport/routes-board";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
-import { TABLE, TD, Tag } from "@/components/ui";
+import { TABLE, TD, Tag, Toast } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
 import { ROUTES, legOf, routeName, stopsOf, type Ride, type Route, type Vehicle } from "@/lib/transport";
 
@@ -123,9 +123,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
         />
       ) : null}
 
-      <p role="status" className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} fixed />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { SidePage } from "@/components/item-history";
 import { RemoveButton } from "@/components/transport/routes-board";
-import { TABLE, TD } from "@/components/ui";
+import { TABLE, TD, Toast } from "@/components/ui";
 import { RouteTags } from "@/components/transport/vehicles";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { routeName, type Driver, type Route } from "@/lib/transport";
@@ -126,9 +126,7 @@ export function Drivers({ drivers: list, setDrivers: setList, routes, setRoutes 
         />
       ) : null}
 
-      <p role="status" className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} fixed />
     </div>
   );
 }

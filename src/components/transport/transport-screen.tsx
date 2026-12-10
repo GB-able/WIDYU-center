@@ -6,7 +6,7 @@ import { RoutesBoard } from "@/components/transport/routes-board";
 import { Vehicles } from "@/components/transport/vehicles";
 import { Drivers } from "@/components/transport/drivers";
 import { ManagerSelect, NameSearch, SortSelect } from "@/components/records/toolbar";
-import { TABLE, TD, TabButton, Tabs, Tag } from "@/components/ui";
+import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
 import { NOW_MIN, hm, type Att } from "@/lib/attendance";
 import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
@@ -246,9 +246,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
         </div>
       </div>
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </div>
   );
 }

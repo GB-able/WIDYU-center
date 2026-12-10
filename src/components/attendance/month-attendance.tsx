@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, FileDown } from "lucide-react";
 import { SidePage, Timeline } from "@/components/item-history";
-import { Tag } from "@/components/ui";
+import { Tag, Toast } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { ME, NOW, elders, type Elder } from "@/lib/dummy";
 import {
@@ -188,9 +188,7 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
         )
       ) : null}
 
-      <p role="status" className={`pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${toast ? "opacity-100" : "opacity-0"}`}>
-        {toast}
-      </p>
+      <Toast msg={toast} />
     </>
   );
 }

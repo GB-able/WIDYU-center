@@ -147,3 +147,14 @@ export function TabButton({ on, onClick, label, count = 0, countLabel, caution }
     </button>
   );
 }
+
+/** 아래 가운데 토스트. 사라지는 동안에도 마지막 글을 들고 있어 빈 알약이 보이지 않는다. fixed는 오른쪽 페이지 위에서도 보이게 */
+export function Toast({ msg, fixed = false }: { msg: string | null; fixed?: boolean }) {
+  const [last, setLast] = useState(msg);
+  if (msg && msg !== last) setLast(msg);
+  return (
+    <p role="status" className={`pointer-events-none ${fixed ? "fixed" : "absolute"} bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-plate px-4 py-2 text-[14px] text-on-plate transition-opacity duration-200 ${msg ? "opacity-100" : "opacity-0"}`}>
+      {msg ?? last}
+    </p>
+  );
+}
