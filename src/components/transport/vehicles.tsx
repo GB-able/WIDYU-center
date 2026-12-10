@@ -150,7 +150,7 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: 
   const set = (p: Partial<Vehicle>) => setF({ ...f, ...p });
   const bad = !f.plate.trim() ? "차량 번호를 넣어 주세요" : !f.model.trim() ? "차종을 넣어 주세요" : !(f.seats > 1) ? "인승을 넣어 주세요" : null;
   return (
-    <SidePage title={v ? `${v.car}호차 수정` : "차량 등록"} sub={v ? undefined : `${nextCar}호차로 등록해요`} onClose={onClose} top="top-0">
+    <SidePage title={v ? `${v.car}호차` : "차량 등록"} sub={v ? undefined : `${nextCar}호차로 등록해요`} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <label className="flex items-center gap-2">
           <span className={LABEL}>차량 번호</span>
@@ -184,10 +184,10 @@ function VehiclePage({ v, nextCar, running, inUse, onClose, onSave, onRemove }: 
           </button>
           {running ? <span className="basis-full pl-[104px] text-[13px] text-ink-3">지금 운행 중이라 정비 중으로 바꿀 수 없어요</span> : null}
         </div>
-        {v ? <RemoveButton label="차량 지우기" blocked={inUse ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(v)} /> : null}
       </div>
-      <footer className="flex justify-end px-5 py-4">
-        <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, plate: f.plate.trim(), model: f.model.trim() })} className={SAVE}>
+      <footer className="flex items-center gap-2 px-5 py-4">
+        {v ? <RemoveButton label="차량 지우기" blocked={inUse ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(v)} /> : null}
+        <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, plate: f.plate.trim(), model: f.model.trim() })} className={`${SAVE} ml-auto`}>
           {bad ?? "저장"}
         </button>
       </footer>

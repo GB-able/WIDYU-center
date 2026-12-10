@@ -159,7 +159,7 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
   const name = f.name.trim();
   const bad = !name ? "이름을 넣어 주세요" : taken.includes(name) ? "같은 이름의 기사님이 있어요" : !f.phone ? "연락처를 넣어 주세요" : f.phone.replace(/\D/g, "").length < 9 ? "연락처를 끝까지 넣어 주세요" : null;
   return (
-    <SidePage title={d ? `${d.name} 기사님 수정` : "기사님 등록"} onClose={onClose} top="top-0">
+    <SidePage title={d ? `${d.name} 기사` : "기사님 등록"} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <label className="flex items-center gap-2">
           <span className={LABEL}>이름</span>
@@ -190,10 +190,10 @@ function DriverPage({ d, taken, assigned, onClose, onSave, onRemove }: {
           <span className={`${LABEL} pt-2.5`}>메모</span>
           <textarea value={f.memo} onChange={(e) => set({ memo: e.target.value })} rows={3} className={`${FIELD} h-auto min-w-0 flex-1 resize-none py-2.5`} />
         </label>
-        {d ? <RemoveButton label="기사님 지우기" blocked={assigned ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
       </div>
-      <footer className="flex justify-end px-5 py-4">
-        <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, name, phone: f.phone.trim(), memo: f.memo.trim() })} className={SAVE}>
+      <footer className="flex items-center gap-2 px-5 py-4">
+        {d ? <RemoveButton label="기사님 지우기" blocked={assigned ? "노선에 있어 지울 수 없어요" : null} onRemove={() => onRemove(d)} /> : null}
+        <button type="button" disabled={!!bad} onClick={() => onSave({ ...f, name, phone: f.phone.trim(), memo: f.memo.trim() })} className={`${SAVE} ml-auto`}>
           {bad ?? "저장"}
         </button>
       </footer>

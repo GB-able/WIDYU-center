@@ -510,12 +510,10 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
           <span className={label}>출발 시각</span>
           <input type="time" value={depart} onChange={(e) => setDepart(e.target.value)} className="h-10 w-36 rounded-control bg-surface px-3 text-[14px] tabular-nums outline-none focus:outline-2 focus:outline-ink" />
         </label>
-        {r ? (
-          <RemoveButton label="노선 지우기" blocked={ranToday ? "오늘 운행한 노선이라 지울 수 없어요" : null} onRemove={() => onRemove(r)} />
-        ) : null}
       </div>
-      <footer className="flex justify-end px-5 py-4">
-        <button type="button" disabled={!!bad} onClick={save} className={SAVE}>
+      <footer className="flex items-center gap-2 px-5 py-4">
+        {r ? <RemoveButton label="노선 지우기" blocked={ranToday ? "오늘 운행한 노선이라 지울 수 없어요" : null} onRemove={() => onRemove(r)} /> : null}
+        <button type="button" disabled={!!bad} onClick={save} className={`${SAVE} ml-auto`}>
           {bad ?? (r ? "저장" : "만들기")}
         </button>
       </footer>
@@ -523,11 +521,11 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
   );
 }
 
-/** 지우기: 한 번 누르면 「한 번 더 누르면 지워요」, 다시 눌러야 지운다. blocked면 이유를 보이고 못 누른다. 오른쪽 페이지 내용 맨 아래에 둔다 */
+/** 지우기: 한 번 누르면 「한 번 더 누르면 지워요」, 다시 눌러야 지운다. blocked면 이유를 보이고 못 누른다. 오른쪽 페이지 맨 아래 줄 왼쪽(저장은 오른쪽)에 둔다 */
 export function RemoveButton({ label, blocked, onRemove }: { label: string; blocked: string | null; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
-    <div className="mt-auto flex items-center gap-2 border-t border-line pt-4">
+    <div className="flex items-center gap-1">
       <button
         type="button"
         disabled={!!blocked}
