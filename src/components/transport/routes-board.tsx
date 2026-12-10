@@ -207,8 +207,8 @@ export function RoutesBoard({ att }: { att: Record<string, Att> }) {
           >
             <header className="mb-2.5 flex items-baseline gap-2 px-0.5">
               <h2 className="text-[16px] font-bold">{colName(route.id)}</h2>
-              <span className="text-[13px] text-ink-3">정류장 {stops.length}곳</span>
               {full ? <span className="ml-auto text-[13px] font-semibold text-caution">정원 {route.seats}명을 넘었어요</span> : null}
+              <span className={`text-[13px] text-ink-3 tabular-nums ${full ? "" : "ml-auto"}`}>경유지 {stops.length}곳</span>
             </header>
             <ol className="flex flex-col">
               {stops.map((s, i) => {
@@ -320,9 +320,8 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
   const d = path.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
   // 같은 자리(경로당 앞)에서 타시는 분은 번호를 옆으로 비킨다
   const seen = new Map<string, number>();
-  const last = stops.length ? hm(route.when === "등원" ? stops[stops.length - 1].plan + 10 : stops[stops.length - 1].plan) : null;
   return (
-    <section aria-label={`${route.when} ${route.car}호차 노선 그림`} className="relative rounded-box bg-surface p-2">
+    <section aria-label={`${route.when} ${route.car}호차 노선 그림`} className="rounded-box bg-surface p-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full rounded-control bg-sunken" role="img" aria-label={`정류장 ${stops.length}곳을 지나 ${route.when === "등원" ? "센터로" : "집으로"}`}>
         {Object.entries(STREETS).map(([name, s]) => (
           <g key={name}>
@@ -352,11 +351,6 @@ function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
           센터
         </text>
       </svg>
-      {last ? (
-        <p className="absolute top-4 left-4 rounded-control bg-surface px-2.5 py-1.5 text-[13px] tabular-nums shadow-float">
-          <b>{stops.length}곳</b> · {route.when === "등원" ? `${hm(stops[0].plan)} 첫 승차 → 센터 ${last}` : `${route.depart} 출발 → 마지막 하차 ${last}`}
-        </p>
-      ) : null}
     </section>
   );
 }
