@@ -78,6 +78,15 @@ export function stopsOf(r: Route, att: Record<string, Att>): Stop[] {
   return mine.map((s, i) => ({ elder: s.elder, spot: s.spot, plan: toMin(r.depart) + 7 * (i + 1) }));
 }
 
+/** 노선 관리 보드 시작 값: 노선 id → 정류장 순서, 「none」 = 그 용도에 노선이 없는 분 (가족이 모심) */
+export function boardOf(when: When, att: Record<string, Att>): Record<string, Stop[]> {
+  const cols: Record<string, Stop[]> = {};
+  for (const r of ROUTES.filter((r) => r.when === when)) cols[r.id] = stopsOf(r, att);
+  const taken = new Set(Object.values(cols).flatMap((s) => s.map((x) => x.elder.id)));
+  cols.none = elders.filter((x) => !taken.has(x.id)).map((elder) => ({ elder, spot: { place: "가족이 모심", addr: elder.address }, plan: 0 }));
+  return cols;
+}
+
 /** 센터 시각: 등원은 마지막 정류장 + 10분에 도착, 귀가는 출발 시각 */
 export const centerAt = (r: Route, stops: Stop[]) => (r.when === "등원" ? Math.max(...stops.map((s) => s.plan)) + 10 : toMin(r.depart));
 
