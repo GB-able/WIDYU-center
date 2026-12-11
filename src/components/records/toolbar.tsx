@@ -36,11 +36,11 @@ export function ManagerSelect({ value, onChange }: { value: string; onChange: (v
   );
 }
 
-/** 도구 줄 정렬 고르기 (오늘 송영 · 차량 · 기사님) */
-export function SortSelect<K extends string>({ value, onChange, options }: { value: K; onChange: (v: K) => void; options: Record<K, string> }) {
+/** 도구 줄 고르기 상자 (정렬 · 어르신 명단 거르기). label은 화면 읽기용 이름 */
+export function SortSelect<K extends string>({ value, onChange, options, label = "정렬" }: { value: K; onChange: (v: K) => void; options: Record<K, string>; label?: string }) {
   return (
     <label className="relative flex h-10 shrink-0 items-center rounded-control bg-surface text-[14px] font-normal text-ink-2 -outline-offset-2 transition-colors hover:bg-sunken focus-within:outline-2 focus-within:outline-ink active:bg-line">
-      <span className="sr-only">정렬</span>
+      <span className="sr-only">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value as K)} className="h-full cursor-pointer appearance-none rounded-control bg-transparent pr-8 pl-3 outline-none">
         {(Object.entries(options) as [K, string][]).map(([key, label]) => (
           <option key={key} value={key}>

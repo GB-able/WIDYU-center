@@ -1,263 +1,203 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
-import { FIELD, RADIO, SAVE, TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
+import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
-import { GRADES, WEEK, daysText, seedEnded, seedMembers, seedPending, type Ended, type Grade, type Member, type Pending } from "@/lib/elders";
+import { GRADES, SERVICES, STATES, TODAY_DAY, TOMORROW, WEEK, daysText, isNew, seedPeople, type Grade, type Person } from "@/lib/elders";
+import { HOMES, vanOf } from "@/lib/transport";
 
 const MANAGERS = [...new Set(elders.map((x) => x.manager))];
-const SORTS = { name: "이름순", manager: "담당자순", age: "나이 많은 순" } as const;
-const HEAD = "text-left text-[13px] text-ink-3 [&_th]:h-10 [&_th]:border-b [&_th]:border-line [&_th]:px-3.5 [&_th]:font-medium";
-const ROW = (on: boolean) => `cursor-pointer transition-colors ${on ? "bg-sunken" : "hover:bg-sunken/60"}`;
+const opts = (all: string, list: readonly string[], fmt = (v: string) => v) => ({ "": all, ...Object.fromEntries(list.map((v) => [v, fmt(v)])) });
 
-type Open = { kind: "member" | "ended" | "pending"; id: string } | null;
+const SORTS = { state: "상태순", name: "이름순", old: "나이 많은 순", young: "나이 적은 순", grade: "등급순", manager: "담당자순", start: "최근 시작한 순" } as const;
+const rank = (p: Person) => STATES.indexOf(p.state);
+const gradeRank = (p: Person) => (p.grade ? GRADES.indexOf(p.grade) : 99);
+const compare: Record<keyof typeof SORTS, (a: Person, b: Person) => number> = {
+  state: (a, b) => rank(a) - rank(b),
+  name: () => 0,
+  old: (a, b) => b.age - a.age,
+  young: (a, b) => a.age - b.age,
+  grade: (a, b) => gradeRank(a) - gradeRank(b),
+  manager: (a, b) => (a.manager ?? "힣").localeCompare(b.manager ?? "힣", "ko"),
+  start: (a, b) => (b.startedOn ?? "").localeCompare(a.startedOn ?? ""),
+};
+
+type Filters = { state: string; manager: string; grade: string; service: string; day: string; tag: string };
+const NO_FILTER: Filters = { state: "", manager: "", grade: "", service: "", day: "", tag: "" };
+
+const HEAD = "text-left text-[13px] text-ink-3 [&_th]:h-10 [&_th]:border-b [&_th]:border-line [&_th]:px-3.5 [&_th]:font-medium";
 
 /**
- * 어르신 명단 (structure.md 10절, 12/12 사용자 결정: 평범한 표 + 오른쪽 세부 페이지).
- * 탭: 이용 중 · 이용 종료. 줄을 누르면 오른쪽 페이지에 그분 정보.
- * 센터 정보를 아직 안 넣은 분은 표 위에 따로(센터장만).
+ * 어르신 명단 (structure.md 10절).
+ * 12/12 사용자 결정: 평범한 표 + 오른쪽 세부 페이지. 이용 중 · 이용 종료 탭 대신 상태 태그 한 칸, 워치 · 심박은 보이지 않는다.
+ * 기본은 상태순(센터 정보 없음 → 이용 중 → 시작 전 → 이용 종료), 같은 상태 안은 가나다.
  */
 export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void }) {
-  const [tab, setTab] = useState<"in" | "out">("in");
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
-  const [members, setMembers] = useState(seedMembers);
-  const [pending, setPending] = useState(seedPending);
-  const [ended, setEnded] = useState(seedEnded);
-  const [open, setOpen] = useState<Open>(null);
+  const [people, setPeople] = useState(seedPeople);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(t);
   }, [toast]);
-  const show = (o: Open) => (setToast(null), setOpen(o));
 
-  const member = open?.kind === "member" ? members.find((m) => m.id === open.id) : undefined;
-  const gone = open?.kind === "ended" ? ended.find((m) => m.id === open.id) : undefined;
-  const newcomer = open?.kind === "pending" ? pending.find((m) => m.id === open.id) : undefined;
+  const [query, setQuery] = useState("");
+  const [f, setF] = useState(NO_FILTER);
+  const [sort, setSort] = useState<keyof typeof SORTS>("state");
+  const set = (k: keyof Filters) => (v: string) => setF({ ...f, [k]: v });
+  const filtered = Object.values(f).some(Boolean);
+  const tags = [...new Set(people.flatMap((p) => p.tags))].sort((a, b) => a.localeCompare(b, "ko"));
+  const q = query.trim();
+  const rows = people
+    .filter(
+      (p) =>
+        (!q || p.name.includes(q) || p.manager?.includes(q)) &&
+        (!f.state || p.state === f.state) &&
+        (!f.manager || p.manager === f.manager) &&
+        (!f.grade || p.grade === f.grade) &&
+        (!f.service || p.service === f.service) &&
+        (!f.day || p.days.includes(f.day)) &&
+        (!f.tag || p.tags.includes(f.tag)),
+    )
+    .sort((a, b) => compare[sort](a, b) || a.name.localeCompare(b.name, "ko"));
+
+  const open = people.find((p) => p.id === openId);
+  const update = (p: Person, msg: string) => {
+    setPeople(people.map((x) => (x.id === p.id ? p : x)));
+    setOpenId(null);
+    setToast(msg);
+  };
 
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
-      <Tabs label="어르신 명단">
-        <TabButton on={tab === "in"} onClick={() => (setTab("in"), setOpen(null))} label="이용 중" count={members.length} countLabel="이용 중" />
-        <TabButton on={tab === "out"} onClick={() => (setTab("out"), setOpen(null))} label="이용 종료" count={ended.length} countLabel="이용 종료" />
-      </Tabs>
-      {tab === "in" ? (
-        <InUse members={members} pending={pending} open={open} onOpen={show} />
-      ) : (
-        <EndedList ended={ended} open={open} onOpen={show} />
-      )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 pr-4 pb-6">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
+          <NameSearch value={query} onChange={setQuery} placeholder="이름 · 담당자" label="어르신 · 담당자 검색" />
+          <SortSelect label="상태" value={f.state} onChange={set("state")} options={opts("상태 전체", STATES)} />
+          <SortSelect label="담당자" value={f.manager} onChange={set("manager")} options={opts("담당자 전체", MANAGERS)} />
+          <SortSelect label="장기요양등급" value={f.grade} onChange={set("grade")} options={opts("등급 전체", GRADES)} />
+          <SortSelect label="서비스" value={f.service} onChange={set("service")} options={opts("서비스 전체", SERVICES)} />
+          <SortSelect label="이용 요일" value={f.day} onChange={set("day")} options={opts("요일 전체", WEEK, (d) => `${d}요일${d === TODAY_DAY ? " · 오늘" : ""}`)} />
+          <SortSelect label="특이사항" value={f.tag} onChange={set("tag")} options={opts("특이사항 전체", tags, (t) => `#${t}`)} />
+          {filtered ? (
+            <button type="button" onClick={() => setF(NO_FILTER)} className="h-10 rounded-control px-2.5 text-[14px] text-ink-2 underline underline-offset-4 hover:text-ink">
+              거르기 풀기
+            </button>
+          ) : null}
+          <span className="ml-auto flex items-center gap-3">
+            <span className="text-[14px] text-ink-3">{rows.length}명</span>
+            <SortSelect value={sort} onChange={setSort} options={SORTS} />
+          </span>
+        </div>
 
-      {member ? <MemberPage key={member.id} m={member} onClose={() => setOpen(null)} onOpenMap={member.from ? undefined : () => onOpenMap(member.id)} /> : null}
-      {gone ? (
+        <div className="overflow-clip rounded-box bg-surface">
+          <table className={TABLE}>
+            <colgroup>
+              <col className="w-[120px]" />
+              <col className="w-[104px]" />
+              <col className="w-[60px]" />
+              <col className="w-[112px]" />
+              <col className="w-[100px]" />
+              <col className="w-[104px]" />
+              <col className="w-[76px]" />
+              <col />
+              <col className="w-[128px]" />
+              <col className="w-[120px]" />
+            </colgroup>
+            <thead className={HEAD}>
+              <tr>
+                <th scope="col">상태</th>
+                <th scope="col">이름</th>
+                <th scope="col">나이</th>
+                <th scope="col">장기요양등급</th>
+                <th scope="col">서비스</th>
+                <th scope="col">이용 요일</th>
+                <th scope="col">담당자</th>
+                <th scope="col">특이사항</th>
+                <th scope="col">가족 대표</th>
+                <th scope="col">이용 시작일</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr
+                  key={p.id}
+                  onClick={() => (setToast(null), setOpenId(p.id))}
+                  className={`cursor-pointer transition-colors ${openId === p.id ? "bg-sunken" : "hover:bg-sunken/60"} ${p.state === "이용 종료" ? "text-ink-3" : ""}`}
+                >
+                  <td className={TD}>
+                    <StateTag p={p} />
+                  </td>
+                  <td className={TD}>
+                    <button type="button" onClick={() => setOpenId(p.id)} className="font-semibold outline-offset-4">
+                      {p.name}
+                    </button>
+                    {isNew(p) ? <Tag tone="brand" className="ml-1.5">새로 등록</Tag> : null}
+                  </td>
+                  <td className={TD}>{p.age}세</td>
+                  <td className={TD}>{p.grade ?? <Dash />}</td>
+                  <td className={TD}>{p.service ?? <Dash />}</td>
+                  <td className={TD}>{p.days.length ? daysText(p.days) : <Dash />}</td>
+                  <td className={TD}>{p.manager ?? <Dash />}</td>
+                  <td className={`${TD} truncate`}>
+                    {p.tags.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={(e) => (e.stopPropagation(), set("tag")(f.tag === t ? "" : t))}
+                        aria-pressed={f.tag === t}
+                        className="mr-1 rounded-full transition-opacity hover:opacity-75"
+                      >
+                        <Tag tone={f.tag === t ? "picked" : "plain"}>#{t}</Tag>
+                      </button>
+                    ))}
+                  </td>
+                  <td className={TD}>
+                    {p.family.name}
+                    <span className="text-ink-3">({p.family.relation})</span>
+                  </td>
+                  <td className={TD}>
+                    {p.state === "센터 정보 없음" ? (
+                      <span className="rounded-control bg-brand-strong px-2.5 py-1.5 text-[13px] font-bold text-white">센터 정보 넣기</span>
+                    ) : (
+                      p.startedOn
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "고른 조건에 맞는 분이 없어요"}</p>}
+        </div>
+      </div>
+
+      {open?.state === "센터 정보 없음" ? (
+        <CenterInfoPage key={open.id} p={open} onClose={() => setOpenId(null)} onSave={(p) => update(p, `${p.name} 님은 내일부터 출결 · 송영에 나와요`)} />
+      ) : open?.state === "이용 종료" ? (
         <EndedPage
-          key={gone.id}
-          m={gone}
-          onClose={() => setOpen(null)}
-          onBack={() => {
-            setEnded(ended.filter((x) => x.id !== gone.id));
-            setMembers([...members, { ...gone, tags: [], address: "", lastRx: "—", from: "내일부터" }]);
-            setOpen(null);
-            setToast(`${gone.name} 님은 내일부터 출결에 나와요. 송영 노선은 노선 관리에서 넣어 주세요`);
-          }}
+          key={open.id}
+          p={open}
+          onClose={() => setOpenId(null)}
+          onBack={() => update({ ...open, state: "시작 전", startedOn: TOMORROW, end: undefined }, `${open.name} 님은 내일부터 출결에 나와요. 송영 노선은 노선 관리에서 넣어 주세요`)}
         />
-      ) : null}
-      {newcomer ? (
-        <CenterInfoPage
-          key={newcomer.id}
-          p={newcomer}
-          onClose={() => setOpen(null)}
-          onSave={(m) => {
-            setPending(pending.filter((x) => x.id !== newcomer.id));
-            setMembers([...members, m]);
-            setOpen(null);
-            setToast(`${m.name} 님은 내일부터 출결 · 송영에 나와요`);
-          }}
-        />
+      ) : open ? (
+        <PersonPage key={open.id} p={open} onClose={() => setOpenId(null)} onOpenMap={open.state === "이용 중" ? () => onOpenMap(open.id) : undefined} />
       ) : null}
       <Toast msg={toast} fixed />
     </main>
   );
 }
 
-function InUse({ members, pending, open, onOpen }: { members: Member[]; pending: Pending[]; open: Open; onOpen: (o: Open) => void }) {
-  const [query, setQuery] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
-  const [sort, setSort] = useState<keyof typeof SORTS>("name");
-  const q = query.trim();
-  const rows = members
-    .filter((m) => (!q || m.name.includes(q) || m.manager.includes(q)) && (!tag || m.tags.includes(tag)))
-    .sort((a, b) => (sort === "age" ? b.age - a.age : sort === "manager" ? a.manager.localeCompare(b.manager, "ko") : 0) || a.name.localeCompare(b.name, "ko"));
+const Dash = () => <span className="text-ink-3">—</span>;
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
-      <div className="mb-3 flex shrink-0 items-center gap-2">
-        <NameSearch value={query} onChange={setQuery} placeholder="이름 · 담당자" label="어르신 · 담당자 검색" />
-        <SortSelect value={sort} onChange={setSort} options={SORTS} />
-        {tag ? (
-          <button type="button" onClick={() => setTag(null)} className="flex h-10 items-center gap-1 rounded-control bg-plate pr-2.5 pl-3.5 text-[14px] font-semibold text-on-plate">
-            #{tag}
-            <X size={15} aria-label="태그 거르기 풀기" className="text-on-plate-2" />
-          </button>
-        ) : null}
-        <span className="ml-auto text-[14px] text-ink-3">{rows.length}명</span>
-      </div>
-
-      {pending.map((p) => (
-        <div key={p.id} className="mb-2 flex shrink-0 items-center gap-3 rounded-box bg-surface py-2.5 pr-2.5 pl-3.5">
-          <Tag tone="brand">센터 정보 없음</Tag>
-          <span className="text-[15px] font-semibold">{p.name}</span>
-          <span className="min-w-0 truncate text-[13px] text-ink-3">
-            {p.age}세 · {p.address} · 가족 대표 {p.family.name}({p.family.relation})
-          </span>
-          <button type="button" onClick={() => onOpen({ kind: "pending", id: p.id })} className="ml-auto h-9 shrink-0 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
-            센터 정보 넣기
-          </button>
-        </div>
-      ))}
-
-      <div className="overflow-clip rounded-box bg-surface">
-        <table className={TABLE}>
-          <colgroup>
-            <col className="w-[136px]" />
-            <col className="w-[60px]" />
-            <col className="w-[96px]" />
-            <col className="w-[100px]" />
-            <col className="w-[104px]" />
-            <col className="w-[76px]" />
-            <col />
-            <col className="w-[128px]" />
-            <col className="w-[96px]" />
-            <col className="w-[96px]" />
-          </colgroup>
-          <thead className={HEAD}>
-            <tr>
-              <th scope="col">이름</th>
-              <th scope="col">나이</th>
-              <th scope="col">장기요양등급</th>
-              <th scope="col">서비스</th>
-              <th scope="col">이용 요일</th>
-              <th scope="col">담당자</th>
-              <th scope="col">특이사항</th>
-              <th scope="col">가족 대표</th>
-              <th scope="col">워치</th>
-              <th scope="col">마지막 수신</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => (
-              <tr key={m.id} onClick={() => onOpen({ kind: "member", id: m.id })} className={ROW(open?.id === m.id)}>
-                <td className={TD}>
-                  <button type="button" onClick={() => onOpen({ kind: "member", id: m.id })} className="font-semibold outline-offset-4">
-                    {m.name}
-                  </button>
-                  {m.isNew ? <Tag tone="brand" className="ml-1.5">새로 등록</Tag> : m.from ? <Tag className="ml-1.5">{m.from}</Tag> : null}
-                </td>
-                <td className={TD}>{m.age}세</td>
-                <td className={TD}>{m.grade}</td>
-                <td className={TD}>{m.service}</td>
-                <td className={TD}>{daysText(m.days)}</td>
-                <td className={TD}>{m.manager}</td>
-                <td className={`${TD} truncate`}>
-                  {m.tags.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={(e) => (e.stopPropagation(), setTag(tag === t ? null : t))}
-                      aria-pressed={tag === t}
-                      className="mr-1 rounded-full transition-opacity hover:opacity-75"
-                    >
-                      <Tag tone={tag === t ? "picked" : "plain"}>#{t}</Tag>
-                    </button>
-                  ))}
-                </td>
-                <td className={TD}>
-                  {m.family.name}
-                  <span className="text-ink-3">({m.family.relation})</span>
-                </td>
-                <td className={TD}>
-                  <Watch m={m} />
-                </td>
-                <td className={TD}>{m.lastRx}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {rows.length ? null : (
-          <p className="grid h-32 place-items-center text-[15px] text-ink-3">
-            {q ? `「${q}」 어르신을 찾지 못했어요` : `#${tag} 태그가 있는 분이 없어요`}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** 워치: 차고 계시면 옅게 「착용」, 아니면 미착용 태그(지도와 같은 말). 언제부터는 표에선 마지막 수신이 말해 주고, 세부 페이지에만 쓴다 */
-function Watch({ m, since = false }: { m: Member; since?: boolean }) {
-  if (m.from) return <span className="text-ink-3">—</span>;
-  if (!m.watchOffSince) return <span className="text-ink-3">착용</span>;
-  return (
-    <span className="flex items-center gap-1.5">
-      <Tag tone="off">미착용</Tag>
-      {since ? <span className="text-[14px] text-ink-2">{m.watchOffSince}부터</span> : null}
-    </span>
-  );
-}
-
-function EndedList({ ended, open, onOpen }: { ended: Ended[]; open: Open; onOpen: (o: Open) => void }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-4 pb-6">
-      <div className="overflow-clip rounded-box bg-surface">
-        <table className={TABLE}>
-          <colgroup>
-            <col className="w-[120px]" />
-            <col className="w-[60px]" />
-            <col className="w-[100px]" />
-            <col className="w-[110px]" />
-            <col className="w-[110px]" />
-            <col />
-            <col className="w-[110px]" />
-          </colgroup>
-          <thead className={HEAD}>
-            <tr>
-              <th scope="col">이름</th>
-              <th scope="col">나이</th>
-              <th scope="col">서비스</th>
-              <th scope="col">마지막 담당자</th>
-              <th scope="col">이용 종료일</th>
-              <th scope="col">사유</th>
-              <th scope="col">처리한 사람</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ended.map((m) => (
-              <tr key={m.id} onClick={() => onOpen({ kind: "ended", id: m.id })} className={ROW(open?.id === m.id)}>
-                <td className={TD}>
-                  <button type="button" onClick={() => onOpen({ kind: "ended", id: m.id })} className="font-semibold outline-offset-4">
-                    {m.name}
-                  </button>
-                </td>
-                <td className={TD}>{m.age}세</td>
-                <td className={TD}>{m.service}</td>
-                <td className={TD}>{m.manager}</td>
-                <td className={TD}>{m.endedOn}</td>
-                <td className={`${TD} truncate`}>
-                  {m.reason}
-                  {m.memo ? <span className="text-ink-3"> · {m.memo}</span> : null}
-                </td>
-                <td className={TD}>{m.by}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {ended.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">이용을 마치신 분이 없어요</p>}
-      </div>
-    </div>
-  );
+/** 상태 태그. 이용 중은 조용히(글만), 나머지만 캡슐 */
+function StateTag({ p }: { p: Person }) {
+  if (p.state === "이용 중") return <span className="text-ink-3">이용 중</span>;
+  return <Tag tone={p.state === "센터 정보 없음" ? "brand" : "plain"}>{p.state}</Tag>;
 }
 
 /** 오른쪽 페이지 안의 「이름표 | 값」 줄 */
@@ -281,38 +221,41 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </section>
 );
 
-/** 이용 중인 분의 세부 페이지 (structure.md 11-1의 프로필 · 지금) */
-function MemberPage({ m, onClose, onOpenMap }: { m: Member; onClose: () => void; onOpenMap?: () => void }) {
+const family = (p: Person) => (
+  <>
+    {p.family.name}({p.family.relation})<span className="block text-[14px] text-ink-2">{p.family.phone}</span>
+  </>
+);
+
+/** 이용 중 · 시작 전인 분의 세부 페이지 (structure.md 11-1 프로필) */
+function PersonPage({ p, onClose, onOpenMap }: { p: Person; onClose: () => void; onOpenMap?: () => void }) {
+  const van = vanOf(p.id);
+  const spot = HOMES.get(p.id);
   return (
-    <SidePage title={m.name} sub={`${m.age}세 · ${m.grade} · ${m.service}`} onClose={onClose} top="top-0">
+    <SidePage title={p.name} sub={`${p.age}세 · ${p.grade} · ${p.service}`} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
-        <Section title="프로필">
+        <Section title="이용">
           <Rows
             items={[
-              ["담당자", m.manager],
-              ["이용 요일", <Days key="d" days={m.days} />],
-              ["집 주소", m.address || <span className="text-ink-3">아직 없어요</span>],
-              [
-                "가족 대표",
-                <>
-                  {m.family.name}({m.family.relation})
-                  <span className="block text-[14px] text-ink-2">{m.family.phone}</span>
-                </>,
-              ],
-              ["특이사항", m.tags.length ? <span className="flex flex-wrap gap-1">{m.tags.map((t) => <Tag key={t}>#{t}</Tag>)}</span> : <span className="text-ink-3">없음</span>],
+              ["상태", <StateTag key="s" p={p} />],
+              ["이용 시작일", p.startedOn],
+              ["이용 요일", <Days key="d" days={p.days} />],
+              ["담당자", p.manager],
+              ["송영", van ? `등원 ${van}${spot ? ` · 승차 ${spot.place}` : ""}` : <span className="text-ink-3">노선 없음</span>],
             ]}
           />
         </Section>
-        {m.from ? null : (
-          <Section title="워치">
-            <Rows
-              items={[
-                ["착용", <Watch key="w" m={m} since />],
-                ["마지막 수신", m.lastRx],
-              ]}
-            />
-          </Section>
-        )}
+        <Section title="연락처">
+          <Rows
+            items={[
+              ["집 주소", p.address],
+              ["가족 대표", family(p)],
+            ]}
+          />
+        </Section>
+        <Section title="특이사항">
+          {p.tags.length ? <span className="flex flex-wrap gap-1">{p.tags.map((t) => <Tag key={t}>#{t}</Tag>)}</span> : <span className="text-[15px] text-ink-3">없음</span>}
+        </Section>
       </div>
       {onOpenMap ? (
         <footer className="flex px-5 py-4">
@@ -339,28 +282,29 @@ function Days({ days }: { days: string[] }) {
 }
 
 /** 이용 종료한 분 (structure.md 11-2). 센터장에게만 「다시 이용」 */
-function EndedPage({ m, onClose, onBack }: { m: Ended; onClose: () => void; onBack: () => void }) {
+function EndedPage({ p, onClose, onBack }: { p: Person; onClose: () => void; onBack: () => void }) {
   return (
-    <SidePage title={m.name} sub={`이용 종료 · 위치를 보지 않아요`} onClose={onClose} top="top-0">
+    <SidePage title={p.name} sub="이용 종료 · 위치를 보지 않아요" onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
         <Section title="이용 종료">
           <Rows
             items={[
-              ["이용 종료일", m.endedOn],
-              ["사유", m.reason],
-              ["메모", m.memo ?? <span className="text-ink-3">없음</span>],
-              ["처리한 사람", m.by],
+              ["이용 종료일", p.end?.on],
+              ["사유", p.end?.reason],
+              ["메모", p.end?.memo ?? <span className="text-ink-3">없음</span>],
+              ["처리한 사람", p.end?.by],
             ]}
           />
         </Section>
         <Section title="이용하시던 동안">
           <Rows
             items={[
-              ["마지막 담당자", m.manager],
-              ["장기요양등급", m.grade],
-              ["서비스", m.service],
-              ["이용 요일", daysText(m.days)],
-              ["가족 대표", `${m.family.name}(${m.family.relation}) · ${m.family.phone}`],
+              ["이용 시작일", p.startedOn],
+              ["마지막 담당자", p.manager],
+              ["장기요양등급", p.grade],
+              ["서비스", p.service],
+              ["이용 요일", daysText(p.days)],
+              ["가족 대표", family(p)],
             ]}
           />
         </Section>
@@ -377,9 +321,9 @@ function EndedPage({ m, onClose, onBack }: { m: Ended; onClose: () => void; onBa
 const LABEL = "w-24 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2";
 
 /** 센터 정보 넣기 (structure.md 11절 어르신 정보 창). 이름 · 나이는 위듀에서 오므로 제목에만. 송영은 노선 관리에서 */
-function CenterInfoPage({ p, onClose, onSave }: { p: Pending; onClose: () => void; onSave: (m: Member) => void }) {
+function CenterInfoPage({ p, onClose, onSave }: { p: Person; onClose: () => void; onSave: (p: Person) => void }) {
   const [grade, setGrade] = useState<Grade | null>(null);
-  const [service, setService] = useState<Member["service"]>("주간보호");
+  const [service, setService] = useState<(typeof SERVICES)[number]>("주간보호");
   const [days, setDays] = useState<string[]>([...WEEK]);
   const [manager, setManager] = useState(MANAGERS[0]);
   const [address, setAddress] = useState(p.address);
@@ -401,7 +345,7 @@ function CenterInfoPage({ p, onClose, onSave }: { p: Pending; onClose: () => voi
     <SidePage title="센터 정보 넣기" sub={`${p.name} · ${p.age}세`} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         {radios("장기요양등급", GRADES, (v) => grade === v, setGrade)}
-        {radios("서비스", ["주간보호", "주·야간보호"] as const, (v) => service === v, setService)}
+        {radios("서비스", SERVICES, (v) => service === v, setService)}
         <div role="group" aria-label="이용 요일" className="flex items-start gap-2">
           <span className={LABEL}>이용 요일</span>
           <div className="flex gap-1.5">
@@ -427,7 +371,7 @@ function CenterInfoPage({ p, onClose, onSave }: { p: Pending; onClose: () => voi
         <button
           type="button"
           disabled={!!bad}
-          onClick={() => onSave({ id: p.id, name: p.name, age: p.age, grade: grade!, service, days, manager, tags: [], family: fam, address: address.trim(), lastRx: "—", isNew: true, from: "내일부터" })}
+          onClick={() => onSave({ ...p, state: "시작 전", grade: grade!, service, days, manager, family: fam, address: address.trim(), startedOn: TOMORROW })}
           className={`${SAVE} ml-auto`}
         >
           {bad ?? "저장하고 출결에 넣기"}
