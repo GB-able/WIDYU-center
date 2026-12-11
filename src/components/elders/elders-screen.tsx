@@ -27,7 +27,7 @@ const compare: Record<keyof typeof SORTS, (a: Person, b: Person) => number> = {
 };
 const certSoon = (p: Person) => p.state !== "이용 종료" && !!p.cert && daysLeft(p.cert.until) <= CERT_SOON_DAYS;
 
-/** 거르기 종류. 노션처럼 「＋ 거르기」로 필요한 것만 더한다(12/12 사용자 결정) */
+/** 필터 종류. 노션처럼 「＋ 필터 추가」로 필요한 것만 더한다(12/12 사용자 결정) */
 type Kind = "state" | "manager" | "grade" | "service" | "day" | "tag" | "cert";
 const KIND_LABEL: Record<Kind, string> = { state: "상태", manager: "담당자", grade: "등급", service: "서비스", day: "이용 요일", tag: "특이사항", cert: "인정 기간" };
 const MATCH: Record<Kind, (p: Person, v: string) => boolean> = {
@@ -46,7 +46,7 @@ const HEAD = "text-left text-[13px] text-ink-3 [&_th]:h-10 [&_th]:border-b [&_th
 /**
  * 어르신 명단 (structure.md 10절).
  * 12/12 사용자 결정: 평범한 표 + 오른쪽 세부 페이지. 이용 중 · 이용 종료 탭 대신 상태 태그 한 칸, 워치 · 심박은 보이지 않는다.
- * 기본은 상태순(이용 중 → 시작 전 → 이용 종료), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 위듀 목록 중 골라 넣는다.
+ * 기본은 상태순(이용 중 → 시작 전 → 이용 종료, 이용 종료도 지우지 않고 보인다), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 위듀 목록 중 골라 넣는다.
  */
 export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void }) {
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
@@ -82,8 +82,6 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
   const rows = people
     .filter(
       (p) =>
-        // 이용 종료한 분은 상태 거르기로 고를 때만 보인다 (12/12: 지우지 않고 숨김, 기록은 남겨야 해서)
-        (f.state ? true : p.state !== "이용 종료") &&
         (!q || p.name.includes(q) || !!p.manager?.includes(q)) &&
         active.every((k) => MATCH[k](p, f[k]!)),
     )
@@ -105,12 +103,12 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
             <FilterChip key={k} label={KIND_LABEL[k]} value={f[k]!} options={choices[k]} onChange={set(k)} onRemove={() => drop(k)} />
           ))}
           {active.length < 7 ? (
-            <label className="relative flex h-10 shrink-0 items-center gap-1 rounded-control px-2.5 text-[14px] text-ink-2 transition-colors hover:bg-surface hover:text-ink focus-within:outline-2 focus-within:outline-ink">
+            <label className="relative flex h-10 shrink-0 items-center gap-1 rounded-control px-2.5 text-[14px] text-ink-2 outline-offset-2 transition-colors hover:bg-surface hover:text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
               <Plus size={16} aria-hidden />
-              거르기
-              <select value="" onChange={(e) => set(e.target.value as Kind)(firstOf(e.target.value as Kind))} aria-label="거르기 더하기" className="absolute inset-0 cursor-pointer opacity-0">
+              필터 추가
+              <select value="" onChange={(e) => set(e.target.value as Kind)(firstOf(e.target.value as Kind))} aria-label="필터 추가" className="absolute inset-0 cursor-pointer opacity-0 focus-visible:outline-none">
                 <option value="" disabled>
-                  거르기 더하기
+                  필터 추가
                 </option>
                 {(Object.keys(KIND_LABEL) as Kind[])
                   .filter((k) => !(k in f))
@@ -124,7 +122,7 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
           ) : null}
           {active.length > 1 ? (
             <button type="button" onClick={() => setF({})} className="h-10 rounded-control px-2.5 text-[14px] text-ink-3 hover:text-ink">
-              모두 풀기
+              필터 모두 지우기
             </button>
           ) : null}
           <span className="ml-auto flex items-center gap-3">
@@ -212,7 +210,7 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
               ))}
             </tbody>
           </table>
-          {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "고른 거르기에 맞는 분이 없어요"}</p>}
+          {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "고른 필터에 맞는 분이 없어요"}</p>}
         </div>
       </div>
 
@@ -256,10 +254,11 @@ function Cert({ p }: { p: Person }) {
   );
 }
 
-/** 상태 태그. 이용 중은 조용히(글만), 나머지만 캡슐 */
+/** 상태 태그 (12/12): 이용 중은 조용히(글만), 시작 전은 옅은 주황(안내), 이용 종료는 진한 회색 캡슐로 확실히 */
 function StateTag({ p }: { p: Person }) {
   if (p.state === "이용 중") return <span className="text-ink-3">이용 중</span>;
-  return <Tag>{p.state}</Tag>;
+  if (p.state === "시작 전") return <Tag tone="brand">시작 전</Tag>;
+  return <Tag tone="ended">이용 종료</Tag>;
 }
 
 /** 이용 요일 태그 (12/12 사용자 결정): 오는 날마다 하나, 다섯 날 다면 「매일」 하나 */
@@ -274,15 +273,15 @@ function DayTags({ days }: { days: string[] }) {
   );
 }
 
-/** 더한 거르기 하나: 「담당자 박지훈 ▾」 + 빼기. 고르기는 기본 select */
+/** 더한 필터 하나: 「담당자 박지훈 ▾」 + 빼기. 고르기는 기본 select, 키보드 테두리는 칩 전체 모양으로 */
 function FilterChip({ label, value, options, onChange, onRemove }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void; onRemove: () => void }) {
   return (
-    <span className="flex h-10 shrink-0 items-center rounded-control bg-plate text-[14px] text-on-plate">
-      <label className="relative flex h-full items-center gap-1.5 pr-7 pl-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+    <span className="flex h-10 shrink-0 items-center rounded-control bg-plate text-[14px] text-on-plate outline-offset-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+      <label className="relative flex h-full items-center gap-1.5 pr-7 pl-3">
         <span className="text-on-plate-2">{label}</span>
         <span className="font-semibold">{options[value]}</span>
         <ChevronDown size={14} className="absolute right-2 text-on-plate-2" aria-hidden />
-        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0">
+        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0 focus-visible:outline-none">
           {Object.entries(options).map(([v, t]) => (
             <option key={v} value={v}>
               {t}
@@ -290,7 +289,7 @@ function FilterChip({ label, value, options, onChange, onRemove }: { label: stri
           ))}
         </select>
       </label>
-      <button type="button" onClick={onRemove} aria-label={`${label} 거르기 빼기`} className="grid h-full w-8 place-items-center rounded-r-control text-on-plate-2 hover:text-on-plate">
+      <button type="button" onClick={onRemove} aria-label={`${label} 필터 빼기`} className="grid h-full w-8 place-items-center rounded-r-control text-on-plate-2 hover:text-on-plate focus-visible:outline-none">
         <X size={15} />
       </button>
     </span>

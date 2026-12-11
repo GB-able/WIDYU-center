@@ -51,6 +51,8 @@ const TAG_TONE = {
   /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
   bad: "bg-brand-tint text-brand-ink",
   pickedBad: "bg-plate-2 text-brand-on-dark",
+  /** 어르신 명단의 이용 종료 (12/12: 다른 상태와 확실히 다르게) */
+  ended: "bg-ink-3 text-surface",
   /** 인수인계 글의 어르신 태그 (누르면 지도로) */
   brand: "bg-brand-tint text-brand-ink",
 } as const;
