@@ -29,7 +29,41 @@ export type Person = {
   address: string;
   startedOn?: string; // 이용 시작일 「2026-11-17」
   end?: { on: string; reason: (typeof END_REASONS)[number]; memo?: string; by: string };
+  // 12/12 사용자 결정으로 더함 (기능정의서에 없던 것, 모두 [가짜])
+  sex: "남" | "여";
+  birth: string; // 「1943-05-14」
+  cert?: { no: string; until: string }; // 장기요양인정번호 · 인정 유효기간
+  copay?: Copay;
+  health: { ills: string[]; meds: string[]; meal: Meal; walk: Walk; hospital: string };
+  guardians: Elder["family"][]; // 가족 대표 말고 다른 보호자 (앞의 분이 급할 때 연락처)
 };
+
+export const COPAYS = ["일반 15%", "감경 9%", "감경 6%", "기초수급 0%"] as const;
+export type Copay = (typeof COPAYS)[number];
+export const MEALS = ["일반식", "다진식", "죽", "유동식"] as const;
+export type Meal = (typeof MEALS)[number];
+export const WALKS = ["혼자 걸으심", "지팡이", "보행기", "휠체어"] as const;
+export type Walk = (typeof WALKS)[number];
+
+const MEN = new Set(["권태수", "윤재길", "정길수", "이상호", "백남환", "홍기식", "박영길", "서만석", "안병철", "김덕배"]);
+const ILLS = [["고혈압"], ["당뇨", "고혈압"], ["경도 치매"], ["관절염"], [], ["뇌경색 후유증"], ["고혈압", "고지혈증"], ["파킨슨병"]];
+const MEDS = [["아모디핀"], ["메트포르민", "아모디핀"], ["아리셉트"], ["세레브렉스"], [], ["아스피린", "플라빅스"], ["리피토"], ["마도파"]];
+const HOSP = ["가람중앙병원 내과", "햇살내과의원", "가람대학교병원 신경과", "새봄정형외과", "가람중앙병원 신경과"];
+const OTHER = [["이정훈", "아들"], ["박수진", "딸"], ["최영호", "사위"], ["정다은", "손녀"], ["한미숙", "딸"]] as const;
+/** 인정 유효기간이 이만큼 안에 끝나면 표에 남은 날을 보인다(갱신 신청은 보통 90일 전부터) */
+export const CERT_SOON_DAYS = 90;
+const TODAY_ISO = "2026-11-19";
+export const daysLeft = (iso: string) => Math.round((Date.parse(iso) - Date.parse(TODAY_ISO)) / 86_400_000);
+const extra = (name: string, age: number, i: number, phone: string) => ({
+  sex: MEN.has(name) ? ("남" as const) : ("여" as const),
+  birth: `${2026 - age}-${String((i % 9) + 1).padStart(2, "0")}-${String(10 + (i % 18)).padStart(2, "0")}`,
+  cert: { no: `L${String(1700000000 + i * 7919313).slice(0, 10)}`, until: SOON[name] ?? `${2027 + (i % 2)}-${String((i % 12) + 1).padStart(2, "0")}-${String(1 + (i % 27)).padStart(2, "0")}` },
+  copay: COPAYS[[0, 0, 1, 0, 2, 0, 3][i % 7]],
+  health: { ills: ILLS[i % ILLS.length], meds: MEDS[i % MEDS.length], meal: MEALS[[0, 0, 0, 1, 0, 2][i % 6]], walk: WALKS[[0, 1, 0, 2, 0, 3, 1][i % 7]], hospital: HOSP[i % HOSP.length] },
+  guardians: i % 3 === 2 ? [] : [{ name: OTHER[i % OTHER.length][0], relation: OTHER[i % OTHER.length][1], phone: `010-${phone.slice(-4)}-${String(3000 + i * 377).slice(-4)}` }],
+});
+/** 시연: 인정 유효기간이 곧 끝나는 분 */
+const SOON: Record<string, string> = { 고옥희: "2026-12-31", 최말순: "2026-12-08", 황금자: "2027-02-10" };
 
 // ponytail: 등급 · 요일 · 태그 · 시작일은 순서대로 돌려 붙인 더미. Supabase 연결 때 어르신 센터 정보 테이블에서 읽는다.
 const G: Grade[] = ["3등급", "4등급", "인지지원", "2등급", "5등급", "4등급", "3등급"];
@@ -48,6 +82,10 @@ export const seedPeople = (): Person[] => [
     tags: [],
     address: "가람시 햇살구 솔내길 61",
     family: { name: "김민재", relation: "아들", phone: "010-3381-0472" },
+    sex: "여",
+    birth: "1946-03-22",
+    health: { ills: [], meds: [], meal: "일반식", walk: "혼자 걸으심", hospital: "" },
+    guardians: [],
   },
   ...elders.map((x, i): Person => ({
     id: x.id,
@@ -62,6 +100,7 @@ export const seedPeople = (): Person[] => [
     family: x.family,
     address: x.place === "home" || x.place === "out" ? x.address.replace(" 부근", "") : HOME[i % HOME.length],
     startedOn: x.name === "안병철" ? "2026-11-17" : START[i % START.length],
+    ...extra(x.name, x.age, i, x.family.phone),
   })),
   {
     id: "x01",
@@ -77,6 +116,7 @@ export const seedPeople = (): Person[] => [
     family: { name: "노현철", relation: "아들", phone: "010-7724-1180" },
     startedOn: "2022-04-11",
     end: { on: "2026-11-07", reason: "시설 입소", memo: "햇살요양원 입소. 짐은 아드님이 챙겨 가심", by: "이서윤" },
+    ...extra("노순례", 86, 40, "010-7724-1180"),
   },
   {
     id: "x02",
@@ -92,6 +132,7 @@ export const seedPeople = (): Person[] => [
     family: { name: "김은정", relation: "딸", phone: "010-2290-6631" },
     startedOn: "2024-02-05",
     end: { on: "2026-10-24", reason: "이사", memo: "따님 댁(대전) 근처로 옮기심", by: "이서윤" },
+    ...extra("김덕배", 88, 41, "010-2290-6631"),
   },
 ];
 
