@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
-import { CERT_SOON_DAYS, COPAYS, GRADES, SERVICES, STATES, TODAY_DAY, TOMORROW, WEEK, daysLeft, daysText, isNew, seedPeople, type Copay, type Grade, type Person } from "@/lib/elders";
+import { CERT_SOON_DAYS, COPAYS, GRADES, SERVICES, STATES, TODAY_DAY, TOMORROW, WEEK, daysLeft, daysText, seedPeople, seedWidyu, type Copay, type Grade, type Person } from "@/lib/elders";
 import { HOMES, vanOf } from "@/lib/transport";
 
 const MANAGERS = [...new Set(elders.map((x) => x.manager))];
@@ -26,19 +27,32 @@ const compare: Record<keyof typeof SORTS, (a: Person, b: Person) => number> = {
 };
 const certSoon = (p: Person) => p.state !== "이용 종료" && !!p.cert && daysLeft(p.cert.until) <= CERT_SOON_DAYS;
 
-type Filters = { state: string; manager: string; grade: string; service: string; day: string; tag: string; cert: string };
-const NO_FILTER: Filters = { state: "", manager: "", grade: "", service: "", day: "", tag: "", cert: "" };
+/** 거르기 종류. 노션처럼 「＋ 거르기」로 필요한 것만 더한다(12/12 사용자 결정) */
+type Kind = "state" | "manager" | "grade" | "service" | "day" | "tag" | "cert";
+const KIND_LABEL: Record<Kind, string> = { state: "상태", manager: "담당자", grade: "등급", service: "서비스", day: "이용 요일", tag: "특이사항", cert: "인정 기간" };
+const MATCH: Record<Kind, (p: Person, v: string) => boolean> = {
+  state: (p, v) => p.state === v,
+  manager: (p, v) => p.manager === v,
+  grade: (p, v) => p.grade === v,
+  service: (p, v) => p.service === v,
+  day: (p, v) => p.days.includes(v),
+  tag: (p, v) => p.tags.includes(v),
+  cert: (p) => certSoon(p),
+};
+type Filters = Partial<Record<Kind, string>>;
 
 const HEAD = "text-left text-[13px] text-ink-3 [&_th]:h-10 [&_th]:border-b [&_th]:border-line [&_th]:px-3.5 [&_th]:font-medium";
 
 /**
  * 어르신 명단 (structure.md 10절).
  * 12/12 사용자 결정: 평범한 표 + 오른쪽 세부 페이지. 이용 중 · 이용 종료 탭 대신 상태 태그 한 칸, 워치 · 심박은 보이지 않는다.
- * 기본은 상태순(센터 정보 없음 → 이용 중 → 시작 전 → 이용 종료), 같은 상태 안은 가나다.
+ * 기본은 상태순(이용 중 → 시작 전 → 이용 종료), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 위듀 목록 중 골라 넣는다.
  */
 export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void }) {
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
   const [people, setPeople] = useState(seedPeople);
+  const [widyu, setWidyu] = useState(seedWidyu);
+  const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -48,23 +62,30 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
   }, [toast]);
 
   const [query, setQuery] = useState("");
-  const [f, setF] = useState(NO_FILTER);
+  const [f, setF] = useState<Filters>({});
   const [sort, setSort] = useState<keyof typeof SORTS>("state");
-  const set = (k: keyof Filters) => (v: string) => setF({ ...f, [k]: v });
-  const filtered = Object.values(f).some(Boolean);
+  const set = (k: Kind) => (v: string) => setF({ ...f, [k]: v });
+  const drop = (k: Kind) => setF(Object.fromEntries(Object.entries(f).filter(([key]) => key !== k)));
+  const active = Object.keys(f) as Kind[];
   const tags = [...new Set(people.flatMap((p) => p.tags))].sort((a, b) => a.localeCompare(b, "ko"));
   const q = query.trim();
+  const choices: Record<Kind, Record<string, string>> = {
+    state: opts("", STATES),
+    manager: opts("", MANAGERS),
+    grade: opts("", GRADES),
+    service: opts("", SERVICES),
+    day: opts("", WEEK, (d) => `${d}요일${d === TODAY_DAY ? " · 오늘" : ""}`),
+    tag: opts("", tags, (t) => `#${t}`),
+    cert: { soon: `${CERT_SOON_DAYS}일 안에 끝남` },
+  };
+  const firstOf = (k: Kind) => Object.keys(choices[k]).find(Boolean)!;
   const rows = people
     .filter(
       (p) =>
-        (!q || p.name.includes(q) || p.manager?.includes(q)) &&
-        (!f.state || p.state === f.state) &&
-        (!f.manager || p.manager === f.manager) &&
-        (!f.grade || p.grade === f.grade) &&
-        (!f.service || p.service === f.service) &&
-        (!f.day || p.days.includes(f.day)) &&
-        (!f.tag || p.tags.includes(f.tag)) &&
-        (!f.cert || certSoon(p)),
+        // 이용 종료한 분은 상태 거르기로 고를 때만 보인다 (12/12: 지우지 않고 숨김, 기록은 남겨야 해서)
+        (f.state ? true : p.state !== "이용 종료") &&
+        (!q || p.name.includes(q) || !!p.manager?.includes(q)) &&
+        active.every((k) => MATCH[k](p, f[k]!)),
     )
     .sort((a, b) => compare[sort](a, b) || a.name.localeCompare(b.name, "ko"));
 
@@ -80,21 +101,38 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 pr-4 pb-6">
         <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
           <NameSearch value={query} onChange={setQuery} placeholder="이름 · 담당자" label="어르신 · 담당자 검색" />
-          <SortSelect label="상태" value={f.state} onChange={set("state")} options={opts("상태 전체", STATES)} />
-          <SortSelect label="담당자" value={f.manager} onChange={set("manager")} options={opts("담당자 전체", MANAGERS)} />
-          <SortSelect label="장기요양등급" value={f.grade} onChange={set("grade")} options={opts("등급 전체", GRADES)} />
-          <SortSelect label="서비스" value={f.service} onChange={set("service")} options={opts("서비스 전체", SERVICES)} />
-          <SortSelect label="이용 요일" value={f.day} onChange={set("day")} options={opts("요일 전체", WEEK, (d) => `${d}요일${d === TODAY_DAY ? " · 오늘" : ""}`)} />
-          <SortSelect label="특이사항" value={f.tag} onChange={set("tag")} options={opts("특이사항 전체", tags, (t) => `#${t}`)} />
-          <SortSelect label="인정 기간" value={f.cert} onChange={set("cert")} options={{ "": "인정 기간 전체", soon: `${CERT_SOON_DAYS}일 안에 끝남` }} />
-          {filtered ? (
-            <button type="button" onClick={() => setF(NO_FILTER)} className="h-10 rounded-control px-2.5 text-[14px] text-ink-2 underline underline-offset-4 hover:text-ink">
-              거르기 풀기
+          {active.map((k) => (
+            <FilterChip key={k} label={KIND_LABEL[k]} value={f[k]!} options={choices[k]} onChange={set(k)} onRemove={() => drop(k)} />
+          ))}
+          {active.length < 7 ? (
+            <label className="relative flex h-10 shrink-0 items-center gap-1 rounded-control px-2.5 text-[14px] text-ink-2 transition-colors hover:bg-surface hover:text-ink focus-within:outline-2 focus-within:outline-ink">
+              <Plus size={16} aria-hidden />
+              거르기
+              <select value="" onChange={(e) => set(e.target.value as Kind)(firstOf(e.target.value as Kind))} aria-label="거르기 더하기" className="absolute inset-0 cursor-pointer opacity-0">
+                <option value="" disabled>
+                  거르기 더하기
+                </option>
+                {(Object.keys(KIND_LABEL) as Kind[])
+                  .filter((k) => !(k in f))
+                  .map((k) => (
+                    <option key={k} value={k}>
+                      {KIND_LABEL[k]}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : null}
+          {active.length > 1 ? (
+            <button type="button" onClick={() => setF({})} className="h-10 rounded-control px-2.5 text-[14px] text-ink-3 hover:text-ink">
+              모두 풀기
             </button>
           ) : null}
           <span className="ml-auto flex items-center gap-3">
             <span className="text-[14px] text-ink-3">{rows.length}명</span>
             <SortSelect value={sort} onChange={setSort} options={SORTS} />
+            <button type="button" onClick={() => (setToast(null), setOpenId(null), setAdding(true))} className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+              어르신 등록
+            </button>
           </span>
         </div>
 
@@ -106,11 +144,10 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
               <col className="w-[80px]" />
               <col className="w-[76px]" />
               <col className="w-[100px]" />
-              <col className="w-[96px]" />
+              <col className="w-[150px]" />
               <col className="w-[72px]" />
               <col />
-              <col className="w-[124px]" />
-              <col className="w-[164px]" />
+              <col className="w-[132px]" />
               <col className="w-[108px]" />
             </colgroup>
             <thead className={HEAD}>
@@ -124,7 +161,6 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                 <th scope="col">담당자</th>
                 <th scope="col">특이사항</th>
                 <th scope="col">가족 대표</th>
-                <th scope="col">인정 유효기간</th>
                 <th scope="col">이용 시작일</th>
               </tr>
             </thead>
@@ -142,21 +178,22 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                     <button type="button" onClick={() => setOpenId(p.id)} className="font-semibold outline-offset-4">
                       {p.name}
                     </button>
-                    {isNew(p) ? <Tag tone="brand" className="ml-1.5">새로 등록</Tag> : null}
                   </td>
                   <td className={TD}>
                     {p.age}세<span className="text-ink-3"> · {p.sex}</span>
                   </td>
                   <td className={TD}>{p.grade ?? <Dash />}</td>
                   <td className={TD}>{p.service ?? <Dash />}</td>
-                  <td className={TD}>{p.days.length ? daysText(p.days) : <Dash />}</td>
+                  <td className={TD}>
+                    <DayTags days={p.days} />
+                  </td>
                   <td className={TD}>{p.manager ?? <Dash />}</td>
                   <td className={`${TD} truncate`}>
                     {p.tags.map((t) => (
                       <button
                         key={t}
                         type="button"
-                        onClick={(e) => (e.stopPropagation(), set("tag")(f.tag === t ? "" : t))}
+                        onClick={(e) => (e.stopPropagation(), f.tag === t ? drop("tag") : set("tag")(t))}
                         aria-pressed={f.tag === t}
                         className="mr-1 rounded-full transition-opacity hover:opacity-75"
                       >
@@ -168,24 +205,28 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                     {p.family.name}
                     <span className="text-ink-3">({p.family.relation})</span>
                   </td>
-                  <td className={TD}>{p.cert ? <Cert p={p} /> : <Dash />}</td>
                   <td className={TD}>
-                    {p.state === "센터 정보 없음" ? (
-                      <span className="rounded-control bg-brand-strong px-2.5 py-1.5 text-[13px] font-bold text-white">센터 정보 넣기</span>
-                    ) : (
-                      p.startedOn
-                    )}
+                    {p.startedOn}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "고른 조건에 맞는 분이 없어요"}</p>}
+          {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "고른 거르기에 맞는 분이 없어요"}</p>}
         </div>
       </div>
 
-      {open?.state === "센터 정보 없음" ? (
-        <CenterInfoPage key={open.id} p={open} onClose={() => setOpenId(null)} onSave={(p) => update(p, `${p.name} 님은 내일부터 출결 · 송영에 나와요`)} />
+      {adding ? (
+        <RegisterPage
+          list={widyu}
+          onClose={() => setAdding(false)}
+          onSave={(p) => {
+            setWidyu(widyu.filter((x) => x.id !== p.id));
+            setPeople([...people, p]);
+            setAdding(false);
+            setToast(`${p.name} 님은 내일부터 출결 · 송영에 나와요`);
+          }}
+        />
       ) : open?.state === "이용 종료" ? (
         <EndedPage
           key={open.id}
@@ -218,7 +259,42 @@ function Cert({ p }: { p: Person }) {
 /** 상태 태그. 이용 중은 조용히(글만), 나머지만 캡슐 */
 function StateTag({ p }: { p: Person }) {
   if (p.state === "이용 중") return <span className="text-ink-3">이용 중</span>;
-  return <Tag tone={p.state === "센터 정보 없음" ? "brand" : "plain"}>{p.state}</Tag>;
+  return <Tag>{p.state}</Tag>;
+}
+
+/** 이용 요일 태그 (12/12 사용자 결정): 오는 날마다 하나, 다섯 날 다면 「매일」 하나 */
+function DayTags({ days }: { days: string[] }) {
+  const list = days.length === 5 ? ["매일"] : WEEK.filter((d) => days.includes(d));
+  return (
+    <span className="flex gap-1" aria-label={daysText(days)}>
+      {list.map((d) => (
+        <Tag key={d}>{d}</Tag>
+      ))}
+    </span>
+  );
+}
+
+/** 더한 거르기 하나: 「담당자 박지훈 ▾」 + 빼기. 고르기는 기본 select */
+function FilterChip({ label, value, options, onChange, onRemove }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void; onRemove: () => void }) {
+  return (
+    <span className="flex h-10 shrink-0 items-center rounded-control bg-plate text-[14px] text-on-plate">
+      <label className="relative flex h-full items-center gap-1.5 pr-7 pl-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+        <span className="text-on-plate-2">{label}</span>
+        <span className="font-semibold">{options[value]}</span>
+        <ChevronDown size={14} className="absolute right-2 text-on-plate-2" aria-hidden />
+        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0">
+          {Object.entries(options).map(([v, t]) => (
+            <option key={v} value={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="button" onClick={onRemove} aria-label={`${label} 거르기 빼기`} className="grid h-full w-8 place-items-center rounded-r-control text-on-plate-2 hover:text-on-plate">
+        <X size={15} />
+      </button>
+    </span>
+  );
 }
 
 /** 오른쪽 페이지 안의 「이름표 | 값」 줄 */
@@ -377,8 +453,33 @@ function EndedPage({ p, onClose, onBack }: { p: Person; onClose: () => void; onB
 
 const LABEL = "w-24 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2";
 
-/** 센터 정보 넣기 (structure.md 11절 어르신 정보 창). 이름 · 나이는 위듀에서 오므로 제목에만. 송영은 노선 관리에서 */
-function CenterInfoPage({ p, onClose, onSave }: { p: Person; onClose: () => void; onSave: (p: Person) => void }) {
+/** 어르신 등록 (structure.md 11절 「센터 정보 넣기」, 12/12: 명단 줄 대신 위듀 목록에서 고른다). 이름 · 나이 · 성별은 위듀에서 오므로 고르기만. 송영은 노선 관리에서 */
+function RegisterPage({ list, onClose, onSave }: { list: Person[]; onClose: () => void; onSave: (p: Person) => void }) {
+  const [pickId, setPickId] = useState(list[0]?.id);
+  const p = list.find((x) => x.id === pickId);
+  return (
+    <SidePage title="어르신 등록" sub={p ? undefined : "위듀에서 새로 보인 분이 없어요"} onClose={onClose} top="top-0">
+      {p ? (
+        <>
+          <div role="radiogroup" aria-label="위듀 어르신" className="flex flex-col gap-1.5 px-5 pt-4">
+            <span className="text-[14px] font-semibold text-ink-2">위듀 어르신</span>
+            {list.map((x) => (
+              <button key={x.id} type="button" role="radio" aria-checked={x.id === pickId} onClick={() => setPickId(x.id)} className={`${RADIO(x.id === pickId)} flex h-auto items-center gap-2 py-2.5 text-left`}>
+                <span className="font-semibold">{x.name}</span>
+                <span className={x.id === pickId ? "text-on-plate-2" : "text-ink-3"}>
+                  {x.age}세 · {x.sex} · {x.address}
+                </span>
+              </button>
+            ))}
+          </div>
+          <RegisterForm key={p.id} p={p} onSave={onSave} />
+        </>
+      ) : null}
+    </SidePage>
+  );
+}
+
+function RegisterForm({ p, onSave }: { p: Person; onSave: (p: Person) => void }) {
   const [grade, setGrade] = useState<Grade | null>(null);
   const [service, setService] = useState<(typeof SERVICES)[number]>("주간보호");
   const [days, setDays] = useState<string[]>([...WEEK]);
@@ -402,7 +503,7 @@ function CenterInfoPage({ p, onClose, onSave }: { p: Person; onClose: () => void
     </div>
   );
   return (
-    <SidePage title="센터 정보 넣기" sub={`${p.name} · ${p.age}세`} onClose={onClose} top="top-0">
+    <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         {radios("장기요양등급", GRADES, (v) => grade === v, setGrade)}
         <label className="flex items-center gap-2">
@@ -447,6 +548,6 @@ function CenterInfoPage({ p, onClose, onSave }: { p: Person; onClose: () => void
           {bad ?? "저장하고 출결에 넣기"}
         </button>
       </footer>
-    </SidePage>
+    </>
   );
 }

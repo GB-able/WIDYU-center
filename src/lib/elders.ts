@@ -8,13 +8,13 @@ export const TODAY_DAY = "목"; // 기준일 11월 19일(목)
 export const TOMORROW = "2026-11-20";
 export const SERVICES = ["주간보호", "주·야간보호"] as const;
 
-/** 명단 상태 (12/12 사용자 결정: 이용 중 · 이용 종료 탭 대신 상태 태그 하나). 기능정의서 5절의 「시작 전」 포함 */
-export const STATES = ["센터 정보 없음", "이용 중", "시작 전", "이용 종료"] as const;
+/** 명단 상태 (12/12 사용자 결정: 탭 대신 상태 태그 하나, 「센터 정보 없음」은 명단에 두지 않고 어르신 등록에서). 기능정의서 5절의 「시작 전」 포함 */
+export const STATES = ["이용 중", "시작 전", "이용 종료"] as const;
 export type State = (typeof STATES)[number];
 
 export const END_REASONS = ["다른 기관으로 옮기심", "시설 입소", "건강이 나빠지심", "이사", "돌아가심", "기타"] as const;
 
-/** 명단 한 줄. 센터 정보 없음이면 등급 · 서비스 · 요일 · 담당자 · 시작일이 아직 없다 */
+/** 명단 한 줄. 위듀 목록에서 고른 분(아직 등록 전)은 등급 · 서비스 · 요일 · 담당자 · 시작일이 없다 */
 export type Person = {
   id: string;
   name: string;
@@ -73,20 +73,6 @@ const HOME = ["가람시 햇살구 솔내길 52", "가람시 햇살구 새봄길
 const START = ["2023-03-06", "2024-09-02", "2025-01-13", "2022-11-01", "2025-06-16", "2024-04-22", "2023-08-07", "2025-10-20", "2021-05-03"];
 
 export const seedPeople = (): Person[] => [
-  {
-    id: "p01",
-    name: "김하늘",
-    age: 80,
-    state: "센터 정보 없음",
-    days: [],
-    tags: [],
-    address: "가람시 햇살구 솔내길 61",
-    family: { name: "김민재", relation: "아들", phone: "010-3381-0472" },
-    sex: "여",
-    birth: "1946-03-22",
-    health: { ills: [], meds: [], meal: "일반식", walk: "혼자 걸으심", hospital: "" },
-    guardians: [],
-  },
   ...elders.map((x, i): Person => ({
     id: x.id,
     name: x.name,
@@ -136,7 +122,23 @@ export const seedPeople = (): Person[] => [
   },
 ];
 
+/** 위듀 목록에는 있지만 센터에 아직 등록하지 않은 분 (structure.md 15절: 김하늘). 「어르신 등록」에서 고른다 */
+export const seedWidyu = (): Person[] => [
+  {
+    id: "p01",
+    name: "김하늘",
+    age: 80,
+    state: "시작 전",
+    days: [],
+    tags: [],
+    address: "가람시 햇살구 솔내길 61",
+    family: { name: "김민재", relation: "아들", phone: "010-3381-0472" },
+    sex: "여",
+    birth: "1946-03-22",
+    health: { ills: [], meds: [], meal: "일반식", walk: "혼자 걸으심", hospital: "" },
+    guardians: [],
+  },
+];
+
 /** 「매일」 또는 「월 수 금」 */
 export const daysText = (days: string[]) => (days.length === 5 ? "매일" : WEEK.filter((d) => days.includes(d)).join(" "));
-/** 이번 주(11/16~) 안에 시작했으면 새로 등록 */
-export const isNew = (p: Person) => p.state === "이용 중" && !!p.startedOn && p.startedOn >= "2026-11-16";
