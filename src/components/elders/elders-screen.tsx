@@ -364,7 +364,7 @@ function Cert({ p }: { p: Person }) {
 
 /** 상태 태그 (12/12): 이용 중은 조용히(글만), 시작 전은 옅은 주황(안내), 이용 종료는 진한 회색 캡슐로 확실히 */
 function StateTag({ p }: { p: Person }) {
-  if (p.state === "이용 중") return <span className="text-ink-3">이용 중</span>;
+  if (p.state === "이용 중") return <Tag>이용 중</Tag>;
   if (p.state === "시작 전") return <Tag tone="brand">시작 전</Tag>;
   return <Tag tone="ended">이용 종료</Tag>;
 }
