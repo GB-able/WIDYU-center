@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock, Plus, Repeat, UserRound } from "lucide-react";
+import { Clock, Plus, Repeat, UserRound } from "lucide-react";
 import { SidePage } from "@/components/item-history";
+import { WeekPicker } from "@/components/week-picker";
 import { RADIO, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
 import { DOW, NOW_HM, SEED_PROGRAMS, TODAY_ISO, addDays, dowOf, happens, isPast, md, monday, type Program } from "@/lib/programs";
@@ -12,7 +13,6 @@ const STAFF = ["이서윤", ...new Set(elders.map((x) => x.manager))];
 const H0 = 9;
 const H1 = 17;
 const top = (t: string) => `${((Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60 - H0) / (H1 - H0)) * 100}%`;
-const weekName = (w: number) => (w === 0 ? "이번 주" : w === -1 ? "지난주" : w === 1 ? "다음 주" : w < 0 ? `${-w}주 전` : `${w}주 뒤`);
 const dayLabel = (day: string) => `${md(day)} (${DOW[dowOf(day)]})`;
 
 type Open = { kind: "view"; id: string; day: string } | { kind: "edit"; id: string; day: string } | { kind: "add" };
@@ -36,29 +36,13 @@ export function ProgramWeek() {
 
   const mon = monday(week);
   const days = [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
-  const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink";
   const done = (next: Program[], msg: string) => (setList(next), setOpen(null), setToast(msg));
   const cur = open && open.kind !== "add" ? list.find((p) => p.id === open.id) : undefined;
 
   return (
     <>
       <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
-        <div className="flex h-10 items-center rounded-control bg-surface px-1">
-          <button type="button" onClick={() => setWeek((w) => w - 1)} aria-label="앞 주" className={arrow}>
-            <ChevronLeft size={18} />
-          </button>
-          <b className="min-w-[164px] text-center text-[14px] font-semibold tabular-nums">
-            {weekName(week)} · {md(days[0])}~{md(days[4])}
-          </b>
-          <button type="button" onClick={() => setWeek((w) => w + 1)} aria-label="다음 주" className={arrow}>
-            <ChevronRight size={18} />
-          </button>
-        </div>
-        {week ? (
-          <button type="button" onClick={() => setWeek(0)} className="h-10 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 hover:text-ink">
-            이번 주
-          </button>
-        ) : null}
+        <WeekPicker week={week} onWeek={setWeek} min={-52} max={52} />
         <button
           type="button"
           onClick={() => setOpen({ kind: "add" })}
@@ -69,7 +53,7 @@ export function ProgramWeek() {
         </button>
       </div>
 
-      <div className="flex min-h-[460px] flex-1 flex-col pr-4 pb-4">
+      <div className="flex max-h-[780px] min-h-[460px] flex-1 flex-col pr-4 pb-4">
         <div className="grid shrink-0 grid-cols-[40px_repeat(5,minmax(0,1fr))] gap-2 pb-2">
           <span />
           {days.map((day) => (

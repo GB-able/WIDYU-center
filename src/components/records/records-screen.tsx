@@ -6,11 +6,11 @@ import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { HandoverList, type HandoverActions } from "@/components/records/handover-list";
 import { RecordDetail } from "@/components/records/record-detail";
 import { RecordSheet } from "@/components/records/record-sheet";
-import { WeekPicker } from "@/components/records/week-picker";
+import { WeekPicker } from "@/components/week-picker";
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
 import { isUnread, type Handover } from "@/lib/handover";
-import { FIELD_KEYS, FIELDS, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
 
 type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
 type View = "all" | "missing" | "bad";
@@ -78,7 +78,16 @@ function StateRecords({ records, onSave }: Props) {
     <>
       {/* 도구 줄 (12/7 시안 T1): 주 고르기 · 이름 검색 · 담당자 · 보기 거르기 … 작성 수 */}
       <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
-        <WeekPicker week={week} onWeek={setWeek} missingOf={(w) => weekCount(records, w).missing} />
+        <WeekPicker
+          week={-week}
+          onWeek={(w) => setWeek(-w)}
+          min={-OLDEST}
+          max={0}
+          note={(w) => {
+            const n = weekCount(records, -w).missing;
+            return n ? [`${w === 0 ? "미작성" : "안 씀"} ${n}`, true] : ["모두 씀", false];
+          }}
+        />
         <NameSearch value={query} onChange={setQuery} />
         <ManagerSelect value={manager} onChange={setManager} />
         <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
