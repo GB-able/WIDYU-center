@@ -28,6 +28,10 @@ export const END_REASONS = [
   "기타",
 ] as const;
 
+export type LL = { lat: number; lng: number };
+/** 이름 · 도로명 주소 · 핀 자리 (위듀 · 케어 안심구역 등록과 같은 흐름) */
+export type Place = { name: string; addr: string; at: LL };
+
 /** 명단 한 줄. 위듀 목록에서 고른 분(아직 등록 전)은 등급 · 서비스 · 요일 · 담당자 · 시작일이 없다 */
 export type Person = {
   id: string;
@@ -41,6 +45,10 @@ export type Person = {
   tags: string[];
   family: Elder["family"];
   address: string;
+  /** 12/12: 등록할 때 주소 검색 + 핀으로 정한 집(이름 · 핀)과 따로 정한 송영 주소. 더미 분들은 없음 */
+  homeName?: string;
+  homeAt?: LL;
+  ride?: Place;
   startedOn?: string; // 이용 시작일 「2026-11-17」
   end?: {
     on: string;

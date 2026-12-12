@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Plus, X } from "lucide-react";
+import { ChevronDown, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
+import { AddressPicker } from "@/components/elders/address-picker";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
@@ -25,6 +26,7 @@ import {
   seedPeople,
   type Copay,
   type Grade,
+  type LL,
   type Person,
 } from "@/lib/elders";
 import { HOMES, vanOf } from "@/lib/transport";
@@ -532,7 +534,10 @@ function PersonPage({
         <Section title="연락처">
           <Rows
             items={[
-              ["집 주소", p.address],
+              ["집 주소", <Spot key="h" name={p.homeName} addr={p.address} />],
+              ...(p.ride
+                ? [["송영 주소", <Spot key="r" name={p.ride.name} addr={p.ride.addr} />] as [string, React.ReactNode]]
+                : []),
               ["가족 대표", family(p)],
               ...p.guardians.map((g, i): [string, React.ReactNode] => [
                 i ? "보호자" : "급할 때 연락",
@@ -563,6 +568,17 @@ function PersonPage({
 }
 
 const None = () => <span className="text-ink-3">없음</span>;
+
+/** 이름이 있으면 이름 아래에 주소 */
+const Spot = ({ name, addr }: { name?: string; addr: string }) =>
+  name ? (
+    <>
+      {name}
+      <span className="block text-[14px] text-ink-2">{addr}</span>
+    </>
+  ) : (
+    addr
+  );
 
 /** 수급자 정보 (12/12 더함): 성별 · 생년월일도 등록할 때 센터가 넣는다 */
 function Recipient({ p }: { p: Person }) {
@@ -688,7 +704,10 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
   const [service, setService] = useState<(typeof SERVICES)[number]>("주간보호");
   const [days, setDays] = useState<string[]>([...WEEK]);
   const [manager, setManager] = useState(MANAGERS[0]);
-  const [address, setAddress] = useState("");
+  const [home, setHome] = useState<{ name: string; addr: string; at: LL | null }>({ name: "", addr: "", at: null });
+  const [rideSame, setRideSame] = useState(true);
+  const [ride, setRide] = useState<{ name: string; addr: string; at: LL | null }>({ name: "", addr: "", at: null });
+  const [picking, setPicking] = useState<"home" | "ride" | null>(null);
   const [fam, setFam] = useState({ name: "", relation: "", phone: "" });
   const [certNo, setCertNo] = useState("");
   const [until, setUntil] = useState("");
@@ -716,8 +735,14 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
             ? "인정 유효기간을 넣어 주세요"
             : !days.length
               ? "이용 요일을 하나 이상 골라 주세요"
-              : !address.trim()
-                ? "집 주소를 넣어 주세요"
+              : !home.name.trim()
+                ? "집 이름을 넣어 주세요"
+                : !home.at
+                  ? "집 주소를 찾아 주세요"
+                  : !rideSame && !ride.name.trim()
+                    ? "송영 주소 이름을 넣어 주세요"
+                    : !rideSame && !ride.at
+                      ? "송영 주소를 찾아 주세요"
                 : !fam.name.trim()
                   ? "가족 대표 이름을 넣어 주세요"
                   : !fam.relation
@@ -765,6 +790,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder="홍길동"
             className={`${FIELD} w-40`}
           />
         </label>
@@ -834,14 +860,30 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
           </div>
         </div>
         {radios("담당자", MANAGERS, (v) => manager === v, setManager)}
-        <label className="flex items-center gap-2">
-          <span className={LABEL}>집 주소</span>
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className={`${FIELD} min-w-0 flex-1`}
-          />
-        </label>
+        <PlaceFields
+          title="집 주소"
+          v={home}
+          set={setHome}
+          namePlaceholder="집"
+          onFind={() => setPicking("home")}
+        />
+        <div className="flex flex-col gap-4 border-t border-line pt-4">
+          <span className="text-[15px] font-bold text-ink">송영 주소</span>
+          {radios(
+            "타시는 곳",
+            ["집과 같아요", "따로 넣기"] as const,
+            (v) => rideSame === (v === "집과 같아요"),
+            (v) => setRideSame(v === "집과 같아요"),
+          )}
+          {rideSame ? null : (
+            <PlaceFields
+              v={ride}
+              set={setRide}
+              namePlaceholder="새봄경로당 앞"
+              onFind={() => setPicking("ride")}
+            />
+          )}
+        </div>
         <div
           role="group"
           aria-label="건강 · 돌봄"
@@ -916,6 +958,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
               value={fam.name}
               onChange={(e) => setFam({ ...fam, name: e.target.value })}
               aria-label="가족 대표 이름"
+              placeholder="홍길동"
               className={`${FIELD} w-40`}
             />
           </label>
@@ -964,7 +1007,12 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
               days,
               manager,
               family: fam,
-              address: address.trim(),
+              address: home.addr,
+              homeName: home.name.trim(),
+              homeAt: home.at!,
+              ride: rideSame
+                ? undefined
+                : { name: ride.name.trim(), addr: ride.addr, at: ride.at! },
               startedOn: TOMORROW,
               cert: { no: certNo.trim(), until },
               copay,
@@ -975,6 +1023,81 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
           {bad ?? "저장하고 출결에 넣기"}
         </button>
       </footer>
+      {picking ? (
+        <AddressPicker
+          title={picking === "home" ? "집 주소" : "송영 주소"}
+          zone={picking === "home"}
+          start={(() => {
+            const v = picking === "home" ? home : ride;
+            return v.at ? { addr: v.addr, at: v.at } : null;
+          })()}
+          onBack={() => setPicking(null)}
+          onPick={(x) => {
+            (picking === "home" ? setHome : setRide)((v) => ({ ...v, ...x }));
+            setPicking(null);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+type Draft = { name: string; addr: string; at: LL | null };
+
+/** 이름(20자) + 주소 찾기. 주소 칸을 누르면 검색 · 핀 맞추기가 열린다 */
+function PlaceFields({
+  title,
+  v,
+  set,
+  namePlaceholder,
+  onFind,
+}: {
+  title?: string;
+  v: Draft;
+  set: (f: (v: Draft) => Draft) => void;
+  namePlaceholder: string;
+  onFind: () => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={title}
+      className={`flex flex-col gap-4 ${title ? "border-t border-line pt-4" : ""}`}
+    >
+      {title ? (
+        <span className="text-[15px] font-bold text-ink">{title}</span>
+      ) : null}
+      <label className="flex items-center gap-2">
+        <span className={LABEL}>이름</span>
+        <input
+          value={v.name}
+          maxLength={20}
+          onChange={(e) => {
+            const name = e.target.value;
+            set((x) => ({ ...x, name }));
+          }}
+          placeholder={namePlaceholder}
+          className={`${FIELD} min-w-0 flex-1`}
+        />
+        <span className="w-12 shrink-0 text-right text-[13px] text-ink-3 tabular-nums">
+          {v.name.length}/20
+        </span>
+      </label>
+      <div className="flex items-center gap-2">
+        <span className={LABEL}>주소</span>
+        <button
+          type="button"
+          onClick={onFind}
+          className={`${FIELD} flex min-w-0 flex-1 items-center gap-2 text-left`}
+        >
+          <Search size={15} className="shrink-0 text-ink-3" />
+          {v.at ? (
+            <span className="truncate">{v.addr}</span>
+          ) : (
+            <span className="text-ink-3">주소 검색</span>
+          )}
+        </button>
+      </div>
+    </div>
   );
 }
