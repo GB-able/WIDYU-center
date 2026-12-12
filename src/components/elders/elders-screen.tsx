@@ -9,6 +9,7 @@ import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
 import {
   CERT_SOON_DAYS,
+  END_REASONS,
   COPAYS,
   MEALS,
   WALKS,
@@ -20,6 +21,7 @@ import {
   STATES,
   TODAY_DAY,
   TOMORROW,
+  TODAY_ISO,
   WEEK,
   daysLeft,
   daysText,
@@ -104,7 +106,7 @@ export function EldersScreen({
   const [people, setPeople] = useState(seedPeople);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"info" | "end" | false>(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -337,6 +339,21 @@ export function EldersScreen({
             )
           }
         />
+      ) : open && editing === "end" ? (
+        <EndPage
+          key={`end-${open.id}`}
+          p={open}
+          onClose={() => setEditing(false)}
+          onSave={(end) => {
+            setPeople(
+              people.map((x) =>
+                x.id === open.id ? { ...x, state: "이용 종료", end } : x,
+              ),
+            );
+            setEditing(false);
+            setToast(`${open.name} 님 이용을 종료했어요`);
+          }}
+        />
       ) : open && editing ? (
         <RegisterPage
           key={`edit-${open.id}`}
@@ -353,7 +370,8 @@ export function EldersScreen({
           key={open.id}
           p={open}
           onClose={() => setOpenId(null)}
-          onEdit={() => (setToast(null), setEditing(true))}
+          onEdit={() => (setToast(null), setEditing("info"))}
+          onEnd={() => (setToast(null), setEditing("end"))}
           onOpenMap={
             open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
           }
@@ -486,11 +504,13 @@ function PersonPage({
   p,
   onClose,
   onEdit,
+  onEnd,
   onOpenMap,
 }: {
   p: Person;
   onClose: () => void;
   onEdit: () => void;
+  onEnd: () => void;
   onOpenMap?: () => void;
 }) {
   const van = vanOf(p.id);
@@ -567,7 +587,14 @@ function PersonPage({
           />
         </Section>
       </div>
-      <footer className="flex justify-end gap-2 px-5 py-4">
+      <footer className="flex gap-2 px-5 py-4">
+        <button
+          type="button"
+          onClick={onEnd}
+          className="mr-auto h-12 rounded-control bg-surface px-4 text-[15px] font-semibold text-caution transition-colors hover:bg-caution-tint"
+        >
+          이용 종료
+        </button>
         <button
           type="button"
           onClick={onEdit}
@@ -676,6 +703,93 @@ function EndedPage({
       <footer className="flex px-5 py-4">
         <button type="button" onClick={onBack} className={`${SAVE} ml-auto`}>
           다시 이용
+        </button>
+      </footer>
+    </SidePage>
+  );
+}
+
+/** 이용 종료 창 (structure.md 11절, 센터장). 종료일은 오늘까지 */
+function EndPage({
+  p,
+  onClose,
+  onSave,
+}: {
+  p: Person;
+  onClose: () => void;
+  onSave: (end: NonNullable<Person["end"]>) => void;
+}) {
+  const [on, setOn] = useState(TODAY_ISO);
+  const [reason, setReason] = useState<(typeof END_REASONS)[number] | null>(
+    null,
+  );
+  const [memo, setMemo] = useState("");
+  const bad = !on
+    ? "이용 종료일을 넣어 주세요"
+    : !reason
+      ? "사유를 골라 주세요"
+      : null;
+  return (
+    <SidePage title="이용 종료" sub={p.name} onClose={onClose} top="top-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+        <label className="flex items-center gap-2">
+          <span className={LABEL}>이용 종료일</span>
+          <input
+            type="date"
+            value={on}
+            min={p.startedOn}
+            max={TODAY_ISO}
+            onChange={(e) => setOn(e.target.value)}
+            className={`${FIELD} w-44`}
+          />
+        </label>
+        <div
+          role="radiogroup"
+          aria-label="사유"
+          className="flex items-start gap-2"
+        >
+          <span className={LABEL}>사유</span>
+          <div className="flex flex-wrap gap-1.5">
+            {END_REASONS.map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={reason === v}
+                onClick={() => setReason(v)}
+                className={RADIO(reason === v)}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="flex items-start gap-2">
+          <span className={LABEL}>메모</span>
+          <textarea
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            rows={3}
+            placeholder="햇살요양원 입소"
+            className={`${FIELD} h-auto min-w-0 flex-1 resize-none py-2.5 leading-normal`}
+          />
+        </label>
+      </div>
+      <footer className="flex px-5 py-4">
+        <button
+          type="button"
+          disabled={!!bad}
+          onClick={() =>
+            onSave({
+              on,
+              reason: reason!,
+              memo: memo.trim() || undefined,
+              by: "이서윤",
+            })
+          }
+          className={`${SAVE} ml-auto`}
+        >
+          {bad ?? "이용 종료"}
         </button>
       </footer>
     </SidePage>

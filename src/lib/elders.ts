@@ -131,7 +131,7 @@ const OTHER = [
 ] as const;
 /** 인정 유효기간이 이만큼 안에 끝나면 표에 남은 날을 보인다(갱신 신청은 보통 90일 전부터) */
 export const CERT_SOON_DAYS = 90;
-const TODAY_ISO = "2026-11-19";
+export const TODAY_ISO = "2026-11-19";
 export const daysLeft = (iso: string) =>
   Math.round((Date.parse(iso) - Date.parse(TODAY_ISO)) / 86_400_000);
 const extra = (name: string, age: number, i: number, phone: string) => ({
