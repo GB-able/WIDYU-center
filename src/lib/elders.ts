@@ -193,6 +193,8 @@ const T = [
   ["틀니"],
   [],
 ];
+/** 센터에서 쓰는 특이사항 태그 */
+export const TAGS = [...new Set(T.flat())];
 const HOME = [
   "가람시 햇살구 솔내길 52",
   "가람시 햇살구 새봄길 41",

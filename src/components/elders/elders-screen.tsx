@@ -9,6 +9,11 @@ import { elders } from "@/lib/dummy";
 import {
   CERT_SOON_DAYS,
   COPAYS,
+  MEALS,
+  WALKS,
+  TAGS,
+  type Meal,
+  type Walk,
   GRADES,
   SERVICES,
   STATES,
@@ -653,7 +658,8 @@ const RELATIONS = [
   "배우자",
   "기타",
 ] as const;
-const LABEL = "flex h-10 w-24 shrink-0 items-center text-[14px] font-semibold text-ink-2";
+const LABEL =
+  "flex h-10 w-24 shrink-0 items-center text-[14px] font-semibold text-ink-2";
 
 /** 어르신 등록 (structure.md 11절 「센터 정보 넣기」). 12/12: 이 사이트에서 바로 넣는다(위듀와 잇는 방식은 사용자 인터뷰로 정함, 기능정의서 8절 33). 송영은 노선 관리에서 */
 function RegisterPage({
@@ -687,6 +693,17 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
   const [certNo, setCertNo] = useState("");
   const [until, setUntil] = useState("");
   const [copay, setCopay] = useState<Copay>("일반 15%");
+  const [tags, setTags] = useState<string[]>([]);
+  const [ills, setIlls] = useState("");
+  const [meds, setMeds] = useState("");
+  const [meal, setMeal] = useState<Meal | null>(null);
+  const [walk, setWalk] = useState<Walk | null>(null);
+  const [hospital, setHospital] = useState("");
+  const list = (v: string) =>
+    v
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
   const bad = !name.trim()
     ? "이름을 넣어 주세요"
     : !birth
@@ -707,7 +724,11 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
                     ? "가족 대표 관계를 골라 주세요"
                     : !fam.phone.trim()
                       ? "가족 대표 휴대폰을 넣어 주세요"
-                      : null;
+                      : !meal
+                        ? "식사를 골라 주세요"
+                        : !walk
+                          ? "거동을 골라 주세요"
+                          : null;
   const radios = <T extends string>(
     label: string,
     list: readonly T[],
@@ -823,6 +844,68 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
         </label>
         <div
           role="group"
+          aria-label="건강 · 돌봄"
+          className="flex flex-col gap-4 border-t border-line pt-4"
+        >
+          <span className="text-[15px] font-bold text-ink">건강 · 돌봄</span>
+          <div
+            role="group"
+            aria-label="특이사항"
+            className="flex items-start gap-2"
+          >
+            <span className={LABEL}>특이사항</span>
+            <div className="flex flex-wrap gap-1.5">
+              {TAGS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={tags.includes(t)}
+                  onClick={() =>
+                    setTags(
+                      tags.includes(t)
+                        ? tags.filter((x) => x !== t)
+                        : [...tags, t],
+                    )
+                  }
+                  className={RADIO(tags.includes(t))}
+                >
+                  #{t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex items-center gap-2">
+            <span className={LABEL}>앓는 병</span>
+            <input
+              value={ills}
+              onChange={(e) => setIlls(e.target.value)}
+              placeholder="고혈압, 당뇨"
+              className={`${FIELD} min-w-0 flex-1`}
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <span className={LABEL}>먹는 약</span>
+            <input
+              value={meds}
+              onChange={(e) => setMeds(e.target.value)}
+              placeholder="아모디핀"
+              className={`${FIELD} min-w-0 flex-1`}
+            />
+          </label>
+          {radios("식사", MEALS, (v) => meal === v, setMeal)}
+          {radios("거동", WALKS, (v) => walk === v, setWalk)}
+          <label className="flex items-center gap-2">
+            <span className={LABEL}>다니는 병원</span>
+            <input
+              value={hospital}
+              onChange={(e) => setHospital(e.target.value)}
+              placeholder="가람중앙병원 내과"
+              className={`${FIELD} min-w-0 flex-1`}
+            />
+          </label>
+        </div>
+        <div
+          role="group"
           aria-label="가족 대표"
           className="flex flex-col gap-4 border-t border-line pt-4"
         >
@@ -866,13 +949,13 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
               age: ageOf(birth),
               sex,
               birth,
-              tags: [],
+              tags,
               health: {
-                ills: [],
-                meds: [],
-                meal: "일반식",
-                walk: "혼자 걸으심",
-                hospital: "",
+                ills: list(ills),
+                meds: list(meds),
+                meal: meal!,
+                walk: walk!,
+                hospital: hospital.trim(),
               },
               guardians: [],
               state: "시작 전",
