@@ -69,8 +69,10 @@ function Today({ att, onChange }: Props) {
 
   return (
     <>
-      {/* 도구 줄: 요약 숫자가 곧 거르기 (다시 누르면 전체) · 이름 · 담당자 … 기준 시각 */}
+      {/* 도구 줄: 이름 · 담당자 · 요약 숫자가 곧 거르기 (다시 누르면 전체) … 기준 시각 */}
       <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
+        <NameSearch value={query} onChange={setQuery} />
+        <ManagerSelect value={manager} onChange={setManager} />
         <div role="radiogroup" aria-label="오늘 출결 거르기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
           {VIEWS.map(({ v, label }) => {
             const on = view === v;
@@ -85,13 +87,11 @@ function Today({ att, onChange }: Props) {
                 className={`flex h-[34px] items-center gap-1.5 rounded-control px-3 text-[14px] transition-colors ${on ? "bg-plate font-semibold text-on-plate" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}
               >
                 {label}
-                <span className={`text-[13px] tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>{v === "in" ? `${n}/${count("all")}` : n}</span>
+                <span className={`text-[13px] tabular-nums ${on ? "text-on-plate-2" : "text-ink-3"}`}>{n}</span>
               </button>
             );
           })}
         </div>
-        <NameSearch value={query} onChange={setQuery} />
-        <ManagerSelect value={manager} onChange={setManager} />
         <p className="ml-auto text-[13px] text-ink-3 tabular-nums">
           {TODAY} {NOW} 기준
         </p>
