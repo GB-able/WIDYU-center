@@ -18,7 +18,7 @@ const ADDRS = [
 ].sort(([a], [b]) => a.localeCompare(b, "ko", { numeric: true }));
 
 /** 가짜 주소 → 위경도: 노선 그림 자리를 센터 기준으로 옮긴다(그림 1칸 ≈ 4m) */
-const llOf = (addr: string): LL => {
+export const llOf = (addr: string): LL => {
   const p = ptOf(addr);
   return {
     lat: BASE.lat - ((p.y - CENTER_PT.y) * 4) / 111320,

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { AddressPicker } from "@/components/elders/address-picker";
+import { AddressPicker, llOf } from "@/components/elders/address-picker";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
@@ -104,6 +104,7 @@ export function EldersScreen({
   const [people, setPeople] = useState(seedPeople);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -251,7 +252,7 @@ export function EldersScreen({
               {rows.map((p) => (
                 <tr
                   key={p.id}
-                  onClick={() => (setToast(null), setOpenId(p.id))}
+                  onClick={() => (setToast(null), setEditing(false), setOpenId(p.id))}
                   className={`cursor-pointer transition-colors ${openId === p.id ? "bg-sunken" : "hover:bg-sunken/60"} ${p.state === "이용 종료" ? "text-ink-3" : ""}`}
                 >
                   <td className={TD}>
@@ -260,7 +261,7 @@ export function EldersScreen({
                   <td className={TD}>
                     <button
                       type="button"
-                      onClick={() => setOpenId(p.id)}
+                      onClick={() => (setEditing(false), setOpenId(p.id))}
                       className="font-semibold outline-offset-4"
                     >
                       {p.name}
@@ -336,11 +337,23 @@ export function EldersScreen({
             )
           }
         />
+      ) : open && editing ? (
+        <RegisterPage
+          key={`edit-${open.id}`}
+          init={open}
+          onClose={() => setEditing(false)}
+          onSave={(p) => {
+            setPeople(people.map((x) => (x.id === p.id ? p : x)));
+            setEditing(false);
+            setToast(`${p.name} 님 정보를 고쳤어요`);
+          }}
+        />
       ) : open ? (
         <PersonPage
           key={open.id}
           p={open}
           onClose={() => setOpenId(null)}
+          onEdit={() => (setToast(null), setEditing(true))}
           onOpenMap={
             open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
           }
@@ -472,10 +485,12 @@ const family = (p: Person) => (
 function PersonPage({
   p,
   onClose,
+  onEdit,
   onOpenMap,
 }: {
   p: Person;
   onClose: () => void;
+  onEdit: () => void;
   onOpenMap?: () => void;
 }) {
   const van = vanOf(p.id);
@@ -552,17 +567,20 @@ function PersonPage({
           />
         </Section>
       </div>
-      {onOpenMap ? (
-        <footer className="flex px-5 py-4">
-          <button
-            type="button"
-            onClick={onOpenMap}
-            className={`${SAVE} ml-auto`}
-          >
+      <footer className="flex justify-end gap-2 px-5 py-4">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="h-12 rounded-control bg-surface px-6 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
+        >
+          정보 수정
+        </button>
+        {onOpenMap ? (
+          <button type="button" onClick={onOpenMap} className={SAVE}>
             지도에서 보기
           </button>
-        </footer>
-      ) : null}
+        ) : null}
+      </footer>
     </SidePage>
   );
 }
@@ -679,15 +697,23 @@ const LABEL =
 
 /** 어르신 등록 (structure.md 11절 「센터 정보 넣기」). 12/12: 이 사이트에서 바로 넣는다(위듀와 잇는 방식은 사용자 인터뷰로 정함, 기능정의서 8절 33). 송영은 노선 관리에서 */
 function RegisterPage({
+  init,
   onClose,
   onSave,
 }: {
+  /** 있으면 정보 수정(structure.md 11절 「어르신 정보 창」): 그분 값으로 채워 열고, 칸에 없는 정보(상태 · 시작일 · 보호자)는 그대로 둔다 */
+  init?: Person;
   onClose: () => void;
   onSave: (p: Person) => void;
 }) {
   return (
-    <SidePage title="어르신 등록" onClose={onClose} top="top-0">
-      <RegisterForm onSave={onSave} />
+    <SidePage
+      title={init ? "정보 수정" : "어르신 등록"}
+      sub={init?.name}
+      onClose={onClose}
+      top="top-0"
+    >
+      <RegisterForm init={init} onSave={onSave} />
     </SidePage>
   );
 }
@@ -696,28 +722,49 @@ function RegisterPage({
 const ageOf = (birth: string) =>
   2026 - Number(birth.slice(0, 4)) - (birth.slice(5) > "11-19" ? 1 : 0);
 
-function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
-  const [name, setName] = useState("");
-  const [sex, setSex] = useState<Person["sex"]>("여");
-  const [birth, setBirth] = useState("");
-  const [grade, setGrade] = useState<Grade | null>(null);
-  const [service, setService] = useState<(typeof SERVICES)[number]>("주간보호");
-  const [days, setDays] = useState<string[]>([...WEEK]);
-  const [manager, setManager] = useState(MANAGERS[0]);
-  const [home, setHome] = useState<{ name: string; addr: string; at: LL | null }>({ name: "", addr: "", at: null });
-  const [rideSame, setRideSame] = useState(true);
-  const [ride, setRide] = useState<{ name: string; addr: string; at: LL | null }>({ name: "", addr: "", at: null });
+function RegisterForm({
+  init: o,
+  onSave,
+}: {
+  init?: Person;
+  onSave: (p: Person) => void;
+}) {
+  const [name, setName] = useState(o?.name ?? "");
+  const [sex, setSex] = useState<Person["sex"]>(o?.sex ?? "여");
+  const [birth, setBirth] = useState(o?.birth ?? "");
+  const [grade, setGrade] = useState<Grade | null>(o?.grade ?? null);
+  const [service, setService] = useState<(typeof SERVICES)[number]>(
+    o?.service ?? "주간보호",
+  );
+  const [days, setDays] = useState<string[]>(o?.days ?? [...WEEK]);
+  const [manager, setManager] = useState(o?.manager ?? MANAGERS[0]);
+  // 더미 분들은 집 이름 · 핀이 없어 「집」 · 주소 자리로 채운다
+  const [home, setHome] = useState<Draft>(
+    o
+      ? {
+          name: o.homeName ?? "집",
+          addr: o.address,
+          at: o.homeAt ?? llOf(o.address),
+        }
+      : { name: "", addr: "", at: null },
+  );
+  const [rideSame, setRideSame] = useState(!o?.ride);
+  const [ride, setRide] = useState<Draft>(
+    o?.ride ?? { name: "", addr: "", at: null },
+  );
   const [picking, setPicking] = useState<"home" | "ride" | null>(null);
-  const [fam, setFam] = useState({ name: "", relation: "", phone: "" });
-  const [certNo, setCertNo] = useState("");
-  const [until, setUntil] = useState("");
-  const [copay, setCopay] = useState<Copay>("일반 15%");
-  const [tags, setTags] = useState<string[]>([]);
-  const [ills, setIlls] = useState("");
-  const [meds, setMeds] = useState("");
-  const [meal, setMeal] = useState<Meal | null>(null);
-  const [walk, setWalk] = useState<Walk | null>(null);
-  const [hospital, setHospital] = useState("");
+  const [fam, setFam] = useState(
+    o?.family ?? { name: "", relation: "", phone: "" },
+  );
+  const [certNo, setCertNo] = useState(o?.cert?.no ?? "");
+  const [until, setUntil] = useState(o?.cert?.until ?? "");
+  const [copay, setCopay] = useState<Copay>(o?.copay ?? "일반 15%");
+  const [tags, setTags] = useState<string[]>(o?.tags ?? []);
+  const [ills, setIlls] = useState(o?.health.ills.join(", ") ?? "");
+  const [meds, setMeds] = useState(o?.health.meds.join(", ") ?? "");
+  const [meal, setMeal] = useState<Meal | null>(o?.health.meal ?? null);
+  const [walk, setWalk] = useState<Walk | null>(o?.health.walk ?? null);
+  const [hospital, setHospital] = useState(o?.health.hospital ?? "");
   const list = (v: string) =>
     v
       .split(",")
@@ -988,6 +1035,10 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
           onClick={() =>
             onSave({
               id: `n${Date.now()}`,
+              guardians: [],
+              state: "시작 전",
+              startedOn: TOMORROW,
+              ...o,
               name: name.trim(),
               age: ageOf(birth),
               sex,
@@ -1000,8 +1051,6 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
                 walk: walk!,
                 hospital: hospital.trim(),
               },
-              guardians: [],
-              state: "시작 전",
               grade: grade!,
               service,
               days,
@@ -1013,14 +1062,13 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
               ride: rideSame
                 ? undefined
                 : { name: ride.name.trim(), addr: ride.addr, at: ride.at! },
-              startedOn: TOMORROW,
               cert: { no: certNo.trim(), until },
               copay,
             })
           }
           className={`${SAVE} ml-auto`}
         >
-          {bad ?? "저장하고 출결에 넣기"}
+          {bad ?? (o ? "저장" : "저장하고 출결에 넣기")}
         </button>
       </footer>
       {picking ? (
