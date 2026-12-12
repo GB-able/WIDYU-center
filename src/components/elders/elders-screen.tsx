@@ -18,7 +18,6 @@ import {
   daysLeft,
   daysText,
   seedPeople,
-  seedWidyu,
   type Copay,
   type Grade,
   type Person,
@@ -87,7 +86,7 @@ const HEAD =
 /**
  * 어르신 명단 (structure.md 10절).
  * 12/12 사용자 결정: 평범한 표 + 오른쪽 세부 페이지. 이용 중 · 이용 종료 탭 대신 상태 태그 한 칸, 워치 · 심박은 보이지 않는다.
- * 기본은 상태순(이용 중 → 시작 전 → 이용 종료, 이용 종료도 지우지 않고 보인다), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 위듀 목록 중 골라 넣는다.
+ * 기본은 상태순(이용 중 → 시작 전 → 이용 종료, 이용 종료도 지우지 않고 보인다), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 바로 넣는다.
  */
 export function EldersScreen({
   onOpenMap,
@@ -96,7 +95,6 @@ export function EldersScreen({
 }) {
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
   const [people, setPeople] = useState(seedPeople);
-  const [widyu, setWidyu] = useState(seedWidyu);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -307,10 +305,8 @@ export function EldersScreen({
 
       {adding ? (
         <RegisterPage
-          list={widyu}
           onClose={() => setAdding(false)}
           onSave={(p) => {
-            setWidyu(widyu.filter((x) => x.id !== p.id));
             setPeople([...people, p]);
             setAdding(false);
             setToast(`${p.name} 님은 내일부터 출결 · 송영에 나와요`);
@@ -563,7 +559,7 @@ function PersonPage({
 
 const None = () => <span className="text-ink-3">없음</span>;
 
-/** 수급자 정보 (12/12 더함): 성별 · 생년월일은 위듀에서, 나머지는 센터가 넣는다 */
+/** 수급자 정보 (12/12 더함): 성별 · 생년월일도 등록할 때 센터가 넣는다 */
 function Recipient({ p }: { p: Person }) {
   return (
     <Section title="수급자 정보">
@@ -649,89 +645,55 @@ function EndedPage({
 
 const LABEL = "w-24 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2";
 
-/** 어르신 등록 (structure.md 11절 「센터 정보 넣기」, 12/12: 명단 줄 대신 위듀 목록에서 고른다). 이름 · 나이 · 성별은 위듀에서 오므로 고르기만. 송영은 노선 관리에서 */
+/** 어르신 등록 (structure.md 11절 「센터 정보 넣기」). 12/12: 이 사이트에서 바로 넣는다(위듀와 잇는 방식은 사용자 인터뷰로 정함, 기능정의서 8절 33). 송영은 노선 관리에서 */
 function RegisterPage({
-  list,
   onClose,
   onSave,
 }: {
-  list: Person[];
   onClose: () => void;
   onSave: (p: Person) => void;
 }) {
-  const [pickId, setPickId] = useState(list[0]?.id);
-  const p = list.find((x) => x.id === pickId);
   return (
-    <SidePage
-      title="어르신 등록"
-      sub={p ? undefined : "위듀에서 새로 보인 분이 없어요"}
-      onClose={onClose}
-      top="top-0"
-    >
-      {p ? (
-        <>
-          <div
-            role="radiogroup"
-            aria-label="위듀 어르신"
-            className="flex flex-col gap-1.5 px-5 pt-4"
-          >
-            <span className="text-[14px] font-semibold text-ink-2">
-              위듀 어르신
-            </span>
-            {list.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="radio"
-                aria-checked={x.id === pickId}
-                onClick={() => setPickId(x.id)}
-                className={`${RADIO(x.id === pickId)} flex h-auto items-center gap-2 py-2.5 text-left`}
-              >
-                <span className="font-semibold">{x.name}</span>
-                <span
-                  className={x.id === pickId ? "text-on-plate-2" : "text-ink-3"}
-                >
-                  {x.age}세 · {x.sex} · {x.address}
-                </span>
-              </button>
-            ))}
-          </div>
-          <RegisterForm key={p.id} p={p} onSave={onSave} />
-        </>
-      ) : null}
+    <SidePage title="어르신 등록" onClose={onClose} top="top-0">
+      <RegisterForm onSave={onSave} />
     </SidePage>
   );
 }
 
-function RegisterForm({
-  p,
-  onSave,
-}: {
-  p: Person;
-  onSave: (p: Person) => void;
-}) {
+/** 기준일(11/19) 나이 */
+const ageOf = (birth: string) =>
+  2026 - Number(birth.slice(0, 4)) - (birth.slice(5) > "11-19" ? 1 : 0);
+
+function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
+  const [name, setName] = useState("");
+  const [sex, setSex] = useState<Person["sex"]>("여");
+  const [birth, setBirth] = useState("");
   const [grade, setGrade] = useState<Grade | null>(null);
   const [service, setService] = useState<(typeof SERVICES)[number]>("주간보호");
   const [days, setDays] = useState<string[]>([...WEEK]);
   const [manager, setManager] = useState(MANAGERS[0]);
-  const [address, setAddress] = useState(p.address);
-  const [fam, setFam] = useState(p.family);
+  const [address, setAddress] = useState("");
+  const [fam, setFam] = useState({ name: "", relation: "가족", phone: "" });
   const [certNo, setCertNo] = useState("");
   const [until, setUntil] = useState("");
   const [copay, setCopay] = useState<Copay>("일반 15%");
-  const bad = !grade
-    ? "장기요양등급을 골라 주세요"
-    : !/^L\d{10}$/.test(certNo.trim())
-      ? "인정번호를 L과 숫자 10자리로 넣어 주세요"
-      : !until
-        ? "인정 유효기간을 넣어 주세요"
-        : !days.length
-          ? "이용 요일을 하나 이상 골라 주세요"
-          : !address.trim()
-            ? "집 주소를 넣어 주세요"
-            : !fam.name.trim() || !fam.phone.trim()
-              ? "가족 대표 이름 · 휴대폰을 넣어 주세요"
-              : null;
+  const bad = !name.trim()
+    ? "이름을 넣어 주세요"
+    : !birth
+      ? "생년월일을 넣어 주세요"
+      : !grade
+        ? "장기요양등급을 골라 주세요"
+        : !/^L\d{10}$/.test(certNo.trim())
+          ? "인정번호를 L과 숫자 10자리로 넣어 주세요"
+          : !until
+            ? "인정 유효기간을 넣어 주세요"
+            : !days.length
+              ? "이용 요일을 하나 이상 골라 주세요"
+              : !address.trim()
+                ? "집 주소를 넣어 주세요"
+                : !fam.name.trim() || !fam.phone.trim()
+                  ? "가족 대표 이름 · 휴대폰을 넣어 주세요"
+                  : null;
   const radios = <T extends string>(
     label: string,
     list: readonly T[],
@@ -763,6 +725,30 @@ function RegisterForm({
   return (
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+        <label className="flex items-center gap-2">
+          <span className={`${LABEL} pt-0`}>이름</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={`${FIELD} w-40`}
+          />
+        </label>
+        {radios("성별", ["여", "남"] as const, (v) => sex === v, setSex)}
+        <label className="flex items-center gap-2">
+          <span className={`${LABEL} pt-0`}>생년월일</span>
+          <input
+            type="date"
+            value={birth}
+            max="1976-12-31"
+            onChange={(e) => setBirth(e.target.value)}
+            className={`${FIELD} w-44`}
+          />
+          {birth ? (
+            <span className="text-[14px] text-ink-3 tabular-nums">
+              {ageOf(birth)}세
+            </span>
+          ) : null}
+        </label>
         {radios("장기요양등급", GRADES, (v) => grade === v, setGrade)}
         <label className="flex items-center gap-2">
           <span className={`${LABEL} pt-0`}>인정번호</span>
@@ -844,7 +830,20 @@ function RegisterForm({
           disabled={!!bad}
           onClick={() =>
             onSave({
-              ...p,
+              id: `n${Date.now()}`,
+              name: name.trim(),
+              age: ageOf(birth),
+              sex,
+              birth,
+              tags: [],
+              health: {
+                ills: [],
+                meds: [],
+                meal: "일반식",
+                walk: "혼자 걸으심",
+                hospital: "",
+              },
+              guardians: [],
               state: "시작 전",
               grade: grade!,
               service,
