@@ -6,13 +6,42 @@ import { SidePage } from "@/components/item-history";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
-import { CERT_SOON_DAYS, COPAYS, GRADES, SERVICES, STATES, TODAY_DAY, TOMORROW, WEEK, daysLeft, daysText, seedPeople, seedWidyu, type Copay, type Grade, type Person } from "@/lib/elders";
+import {
+  CERT_SOON_DAYS,
+  COPAYS,
+  GRADES,
+  SERVICES,
+  STATES,
+  TODAY_DAY,
+  TOMORROW,
+  WEEK,
+  daysLeft,
+  daysText,
+  seedPeople,
+  seedWidyu,
+  type Copay,
+  type Grade,
+  type Person,
+} from "@/lib/elders";
 import { HOMES, vanOf } from "@/lib/transport";
 
 const MANAGERS = [...new Set(elders.map((x) => x.manager))];
-const opts = (all: string, list: readonly string[], fmt = (v: string) => v) => ({ "": all, ...Object.fromEntries(list.map((v) => [v, fmt(v)])) });
+const opts = (
+  all: string,
+  list: readonly string[],
+  fmt = (v: string) => v,
+) => ({ "": all, ...Object.fromEntries(list.map((v) => [v, fmt(v)])) });
 
-const SORTS = { state: "상태순", name: "이름순", old: "나이 많은 순", young: "나이 적은 순", grade: "등급순", manager: "담당자순", start: "최근 시작한 순", cert: "인정 만료 빠른 순" } as const;
+const SORTS = {
+  state: "상태순",
+  name: "이름순",
+  old: "나이 많은 순",
+  young: "나이 적은 순",
+  grade: "등급순",
+  manager: "담당자순",
+  start: "최근 시작한 순",
+  cert: "인정 만료 빠른 순",
+} as const;
 const rank = (p: Person) => STATES.indexOf(p.state);
 const gradeRank = (p: Person) => (p.grade ? GRADES.indexOf(p.grade) : 99);
 const compare: Record<keyof typeof SORTS, (a: Person, b: Person) => number> = {
@@ -25,11 +54,22 @@ const compare: Record<keyof typeof SORTS, (a: Person, b: Person) => number> = {
   start: (a, b) => (b.startedOn ?? "").localeCompare(a.startedOn ?? ""),
   cert: (a, b) => (a.cert?.until ?? "9").localeCompare(b.cert?.until ?? "9"),
 };
-const certSoon = (p: Person) => p.state !== "이용 종료" && !!p.cert && daysLeft(p.cert.until) <= CERT_SOON_DAYS;
+const certSoon = (p: Person) =>
+  p.state !== "이용 종료" &&
+  !!p.cert &&
+  daysLeft(p.cert.until) <= CERT_SOON_DAYS;
 
 /** 필터 종류. 노션처럼 「＋ 필터 추가」로 필요한 것만 더한다(12/12 사용자 결정) */
 type Kind = "state" | "manager" | "grade" | "service" | "day" | "tag" | "cert";
-const KIND_LABEL: Record<Kind, string> = { state: "상태", manager: "담당자", grade: "등급", service: "서비스", day: "이용 요일", tag: "특이사항", cert: "인정 기간" };
+const KIND_LABEL: Record<Kind, string> = {
+  state: "상태",
+  manager: "담당자",
+  grade: "등급",
+  service: "서비스",
+  day: "이용 요일",
+  tag: "특이사항",
+  cert: "인정 기간",
+};
 const MATCH: Record<Kind, (p: Person, v: string) => boolean> = {
   state: (p, v) => p.state === v,
   manager: (p, v) => p.manager === v,
@@ -41,14 +81,19 @@ const MATCH: Record<Kind, (p: Person, v: string) => boolean> = {
 };
 type Filters = Partial<Record<Kind, string>>;
 
-const HEAD = "text-left text-[13px] text-ink-3 [&_th]:h-10 [&_th]:border-b [&_th]:border-line [&_th]:px-3.5 [&_th]:font-medium";
+const HEAD =
+  "text-left text-[13px] text-ink-3 [&_th]:h-10 [&_th]:border-b [&_th]:border-line [&_th]:px-3.5 [&_th]:font-medium";
 
 /**
  * 어르신 명단 (structure.md 10절).
  * 12/12 사용자 결정: 평범한 표 + 오른쪽 세부 페이지. 이용 중 · 이용 종료 탭 대신 상태 태그 한 칸, 워치 · 심박은 보이지 않는다.
  * 기본은 상태순(이용 중 → 시작 전 → 이용 종료, 이용 종료도 지우지 않고 보인다), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 위듀 목록 중 골라 넣는다.
  */
-export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void }) {
+export function EldersScreen({
+  onOpenMap,
+}: {
+  onOpenMap: (id: string) => void;
+}) {
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
   const [people, setPeople] = useState(seedPeople);
   const [widyu, setWidyu] = useState(seedWidyu);
@@ -65,9 +110,12 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
   const [f, setF] = useState<Filters>({});
   const [sort, setSort] = useState<keyof typeof SORTS>("state");
   const set = (k: Kind) => (v: string) => setF({ ...f, [k]: v });
-  const drop = (k: Kind) => setF(Object.fromEntries(Object.entries(f).filter(([key]) => key !== k)));
+  const drop = (k: Kind) =>
+    setF(Object.fromEntries(Object.entries(f).filter(([key]) => key !== k)));
   const active = Object.keys(f) as Kind[];
-  const tags = [...new Set(people.flatMap((p) => p.tags))].sort((a, b) => a.localeCompare(b, "ko"));
+  const tags = [...new Set(people.flatMap((p) => p.tags))].sort((a, b) =>
+    a.localeCompare(b, "ko"),
+  );
   const q = query.trim();
   const choices: Record<Kind, Record<string, string>> = {
     state: opts("", STATES),
@@ -97,38 +145,68 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 pr-4 pb-6">
-        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
-          <NameSearch value={query} onChange={setQuery} placeholder="이름 · 담당자" label="어르신 · 담당자 검색" />
-          {active.map((k) => (
-            <FilterChip key={k} label={KIND_LABEL[k]} value={f[k]!} options={choices[k]} onChange={set(k)} onRemove={() => drop(k)} />
-          ))}
-          {active.length < 7 ? (
-            <label className="relative flex h-10 shrink-0 items-center gap-1 rounded-control px-2.5 text-[14px] text-ink-2 outline-offset-2 transition-colors hover:bg-surface hover:text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
-              <Plus size={16} aria-hidden />
-              필터 추가
-              <select value="" onChange={(e) => set(e.target.value as Kind)(firstOf(e.target.value as Kind))} aria-label="필터 추가" className="absolute inset-0 cursor-pointer opacity-0 focus-visible:outline-none">
-                <option value="" disabled>
-                  필터 추가
-                </option>
-                {(Object.keys(KIND_LABEL) as Kind[])
-                  .filter((k) => !(k in f))
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {KIND_LABEL[k]}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ) : null}
-          {active.length > 1 ? (
-            <button type="button" onClick={() => setF({})} className="h-10 rounded-control px-2.5 text-[14px] text-ink-3 hover:text-ink">
-              필터 모두 지우기
-            </button>
-          ) : null}
-          <span className="ml-auto flex items-center gap-3">
+        <div className="mb-3 flex shrink-0 items-center gap-2">
+          <NameSearch
+            value={query}
+            onChange={setQuery}
+            placeholder="이름 · 담당자"
+            label="어르신 · 담당자 검색"
+          />
+          {/* 필터가 많아지면 가로로 넘긴다(12/12 사용자 결정). p-1 -m-1은 포커스 테두리가 잘리지 않게 */}
+          <div className="-m-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-1 [scrollbar-width:thin]">
+            {active.map((k) => (
+              <FilterChip
+                key={k}
+                label={KIND_LABEL[k]}
+                value={f[k]!}
+                options={choices[k]}
+                onChange={set(k)}
+                onRemove={() => drop(k)}
+              />
+            ))}
+            {active.length < 7 ? (
+              <label className="relative flex h-10 shrink-0 items-center gap-1 rounded-control px-2.5 text-[14px] text-ink-2 outline-offset-2 transition-colors hover:bg-surface hover:text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+                <Plus size={16} aria-hidden />
+                필터 추가
+                <select
+                  value=""
+                  onChange={(e) =>
+                    set(e.target.value as Kind)(firstOf(e.target.value as Kind))
+                  }
+                  aria-label="필터 추가"
+                  className="absolute inset-0 cursor-pointer opacity-0 focus-visible:outline-none"
+                >
+                  <option value="" disabled>
+                    필터 추가
+                  </option>
+                  {(Object.keys(KIND_LABEL) as Kind[])
+                    .filter((k) => !(k in f))
+                    .map((k) => (
+                      <option key={k} value={k}>
+                        {KIND_LABEL[k]}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            ) : null}
+            {active.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => setF({})}
+                className="h-10 shrink-0 whitespace-nowrap rounded-control px-2.5 text-[14px] text-ink-3 hover:text-ink"
+              >
+                필터 모두 지우기
+              </button>
+            ) : null}
+          </div>
+          <span className="flex shrink-0 items-center gap-3">
             <span className="text-[14px] text-ink-3">{rows.length}명</span>
             <SortSelect value={sort} onChange={setSort} options={SORTS} />
-            <button type="button" onClick={() => (setToast(null), setOpenId(null), setAdding(true))} className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover">
+            <button
+              type="button"
+              onClick={() => (setToast(null), setOpenId(null), setAdding(true))}
+              className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover"
+            >
               어르신 등록
             </button>
           </span>
@@ -153,7 +231,9 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                 <th scope="col">상태</th>
                 <th scope="col">이름</th>
                 <th scope="col">나이</th>
-                <th scope="col" title="장기요양등급">등급</th>
+                <th scope="col" title="장기요양등급">
+                  등급
+                </th>
                 <th scope="col">서비스</th>
                 <th scope="col">이용 요일</th>
                 <th scope="col">담당자</th>
@@ -173,7 +253,11 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                     <StateTag p={p} />
                   </td>
                   <td className={TD}>
-                    <button type="button" onClick={() => setOpenId(p.id)} className="font-semibold outline-offset-4">
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(p.id)}
+                      className="font-semibold outline-offset-4"
+                    >
                       {p.name}
                     </button>
                   </td>
@@ -191,7 +275,10 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                       <button
                         key={t}
                         type="button"
-                        onClick={(e) => (e.stopPropagation(), f.tag === t ? drop("tag") : set("tag")(t))}
+                        onClick={(e) => (
+                          e.stopPropagation(),
+                          f.tag === t ? drop("tag") : set("tag")(t)
+                        )}
                         aria-pressed={f.tag === t}
                         className="mr-1 rounded-full transition-opacity hover:opacity-75"
                       >
@@ -203,14 +290,18 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
                     {p.family.name}
                     <span className="text-ink-3">({p.family.relation})</span>
                   </td>
-                  <td className={TD}>
-                    {p.startedOn}
-                  </td>
+                  <td className={TD}>{p.startedOn}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {rows.length ? null : <p className="grid h-32 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "고른 필터에 맞는 분이 없어요"}</p>}
+          {rows.length ? null : (
+            <p className="grid h-32 place-items-center text-[15px] text-ink-3">
+              {q
+                ? `「${q}」 어르신을 찾지 못했어요`
+                : "고른 필터에 맞는 분이 없어요"}
+            </p>
+          )}
         </div>
       </div>
 
@@ -230,10 +321,27 @@ export function EldersScreen({ onOpenMap }: { onOpenMap: (id: string) => void })
           key={open.id}
           p={open}
           onClose={() => setOpenId(null)}
-          onBack={() => update({ ...open, state: "시작 전", startedOn: TOMORROW, end: undefined }, `${open.name} 님은 내일부터 출결에 나와요. 송영 노선은 노선 관리에서 넣어 주세요`)}
+          onBack={() =>
+            update(
+              {
+                ...open,
+                state: "시작 전",
+                startedOn: TOMORROW,
+                end: undefined,
+              },
+              `${open.name} 님은 내일부터 출결에 나와요. 송영 노선은 노선 관리에서 넣어 주세요`,
+            )
+          }
         />
       ) : open ? (
-        <PersonPage key={open.id} p={open} onClose={() => setOpenId(null)} onOpenMap={open.state === "이용 중" ? () => onOpenMap(open.id) : undefined} />
+        <PersonPage
+          key={open.id}
+          p={open}
+          onClose={() => setOpenId(null)}
+          onOpenMap={
+            open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
+          }
+        />
       ) : null}
       <Toast msg={toast} fixed />
     </main>
@@ -263,7 +371,8 @@ function StateTag({ p }: { p: Person }) {
 
 /** 이용 요일 태그 (12/12 사용자 결정): 오는 날마다 하나, 다섯 날 다면 「매일」 하나 */
 function DayTags({ days }: { days: string[] }) {
-  const list = days.length === 5 ? ["매일"] : WEEK.filter((d) => days.includes(d));
+  const list =
+    days.length === 5 ? ["매일"] : WEEK.filter((d) => days.includes(d));
   return (
     <span className="flex gap-1" aria-label={daysText(days)}>
       {list.map((d) => (
@@ -274,14 +383,35 @@ function DayTags({ days }: { days: string[] }) {
 }
 
 /** 더한 필터 하나: 「담당자 박지훈 ▾」 + 빼기. 고르기는 기본 select, 키보드 테두리는 칩 전체 모양으로 */
-function FilterChip({ label, value, options, onChange, onRemove }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void; onRemove: () => void }) {
+function FilterChip({
+  label,
+  value,
+  options,
+  onChange,
+  onRemove,
+}: {
+  label: string;
+  value: string;
+  options: Record<string, string>;
+  onChange: (v: string) => void;
+  onRemove: () => void;
+}) {
   return (
     <span className="flex h-10 shrink-0 items-center rounded-control bg-plate text-[14px] text-on-plate outline-offset-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
       <label className="relative flex h-full items-center gap-1.5 pr-7 pl-3">
         <span className="text-on-plate-2">{label}</span>
         <span className="font-semibold">{options[value]}</span>
-        <ChevronDown size={14} className="absolute right-2 text-on-plate-2" aria-hidden />
-        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 cursor-pointer opacity-0 focus-visible:outline-none">
+        <ChevronDown
+          size={14}
+          className="absolute right-2 text-on-plate-2"
+          aria-hidden
+        />
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+          className="absolute inset-0 cursor-pointer opacity-0 focus-visible:outline-none"
+        >
           {Object.entries(options).map(([v, t]) => (
             <option key={v} value={v}>
               {t}
@@ -289,7 +419,12 @@ function FilterChip({ label, value, options, onChange, onRemove }: { label: stri
           ))}
         </select>
       </label>
-      <button type="button" onClick={onRemove} aria-label={`${label} 필터 빼기`} className="grid h-full w-8 place-items-center rounded-r-control text-on-plate-2 hover:text-on-plate focus-visible:outline-none">
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`${label} 필터 빼기`}
+        className="grid h-full w-8 place-items-center rounded-r-control text-on-plate-2 hover:text-on-plate focus-visible:outline-none"
+      >
         <X size={15} />
       </button>
     </span>
@@ -310,7 +445,13 @@ function Rows({ items }: { items: [string, React.ReactNode][] }) {
   );
 }
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+const Section = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) => (
   <section className="rounded-box bg-surface p-4">
     <h3 className="mb-3.5 text-[16px] font-bold">{title}</h3>
     {children}
@@ -319,16 +460,30 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 
 const family = (p: Person) => (
   <>
-    {p.family.name}({p.family.relation})<span className="block text-[14px] text-ink-2">{p.family.phone}</span>
+    {p.family.name}({p.family.relation})
+    <span className="block text-[14px] text-ink-2">{p.family.phone}</span>
   </>
 );
 
 /** 이용 중 · 시작 전인 분의 세부 페이지 (structure.md 11-1 프로필) */
-function PersonPage({ p, onClose, onOpenMap }: { p: Person; onClose: () => void; onOpenMap?: () => void }) {
+function PersonPage({
+  p,
+  onClose,
+  onOpenMap,
+}: {
+  p: Person;
+  onClose: () => void;
+  onOpenMap?: () => void;
+}) {
   const van = vanOf(p.id);
   const spot = HOMES.get(p.id);
   return (
-    <SidePage title={p.name} sub={`${p.age}세 · ${p.grade} · ${p.service}`} onClose={onClose} top="top-0">
+    <SidePage
+      title={p.name}
+      sub={`${p.age}세 · ${p.grade} · ${p.service}`}
+      onClose={onClose}
+      top="top-0"
+    >
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
         <Section title="이용">
           <Rows
@@ -338,7 +493,14 @@ function PersonPage({ p, onClose, onOpenMap }: { p: Person; onClose: () => void;
               ["이용 시작일", p.startedOn],
               ["이용 요일", <Days key="d" days={p.days} />],
               ["담당자", p.manager],
-              ["송영", van ? `등원 ${van}${spot ? ` · 승차 ${spot.place}` : ""}` : <span className="text-ink-3">노선 없음</span>],
+              [
+                "송영",
+                van ? (
+                  `등원 ${van}${spot ? ` · 승차 ${spot.place}` : ""}`
+                ) : (
+                  <span className="text-ink-3">노선 없음</span>
+                ),
+              ],
             ]}
           />
         </Section>
@@ -346,7 +508,18 @@ function PersonPage({ p, onClose, onOpenMap }: { p: Person; onClose: () => void;
         <Section title="건강 · 돌봄">
           <Rows
             items={[
-              ["특이사항", p.tags.length ? <span className="flex flex-wrap gap-1">{p.tags.map((t) => <Tag key={t}>#{t}</Tag>)}</span> : <None />],
+              [
+                "특이사항",
+                p.tags.length ? (
+                  <span className="flex flex-wrap gap-1">
+                    {p.tags.map((t) => (
+                      <Tag key={t}>#{t}</Tag>
+                    ))}
+                  </span>
+                ) : (
+                  <None />
+                ),
+              ],
               ["앓는 병", p.health.ills.join(", ") || <None />],
               ["먹는 약", p.health.meds.join(", ") || <None />],
               ["식사", p.health.meal],
@@ -363,7 +536,10 @@ function PersonPage({ p, onClose, onOpenMap }: { p: Person; onClose: () => void;
               ...p.guardians.map((g, i): [string, React.ReactNode] => [
                 i ? "보호자" : "급할 때 연락",
                 <>
-                  {g.name}({g.relation})<span className="block text-[14px] text-ink-2">{g.phone}</span>
+                  {g.name}({g.relation})
+                  <span className="block text-[14px] text-ink-2">
+                    {g.phone}
+                  </span>
                 </>,
               ]),
             ]}
@@ -372,7 +548,11 @@ function PersonPage({ p, onClose, onOpenMap }: { p: Person; onClose: () => void;
       </div>
       {onOpenMap ? (
         <footer className="flex px-5 py-4">
-          <button type="button" onClick={onOpenMap} className={`${SAVE} ml-auto`}>
+          <button
+            type="button"
+            onClick={onOpenMap}
+            className={`${SAVE} ml-auto`}
+          >
             지도에서 보기
           </button>
         </footer>
@@ -405,7 +585,11 @@ function Days({ days }: { days: string[] }) {
   return (
     <span className="flex items-center gap-1" aria-label={daysText(days)}>
       {WEEK.map((d) => (
-        <span key={d} aria-hidden className={`grid size-7 place-items-center rounded-mark text-[13px] font-semibold ${days.includes(d) ? "bg-plate text-on-plate" : "bg-sunken text-ink-3"}`}>
+        <span
+          key={d}
+          aria-hidden
+          className={`grid size-7 place-items-center rounded-mark text-[13px] font-semibold ${days.includes(d) ? "bg-plate text-on-plate" : "bg-sunken text-ink-3"}`}
+        >
           {d}
         </span>
       ))}
@@ -414,9 +598,22 @@ function Days({ days }: { days: string[] }) {
 }
 
 /** 이용 종료한 분 (structure.md 11-2). 센터장에게만 「다시 이용」 */
-function EndedPage({ p, onClose, onBack }: { p: Person; onClose: () => void; onBack: () => void }) {
+function EndedPage({
+  p,
+  onClose,
+  onBack,
+}: {
+  p: Person;
+  onClose: () => void;
+  onBack: () => void;
+}) {
   return (
-    <SidePage title={p.name} sub="이용 종료 · 위치를 보지 않아요" onClose={onClose} top="top-0">
+    <SidePage
+      title={p.name}
+      sub="이용 종료 · 위치를 보지 않아요"
+      onClose={onClose}
+      top="top-0"
+    >
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
         <Section title="이용 종료">
           <Rows
@@ -453,19 +650,47 @@ function EndedPage({ p, onClose, onBack }: { p: Person; onClose: () => void; onB
 const LABEL = "w-24 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2";
 
 /** 어르신 등록 (structure.md 11절 「센터 정보 넣기」, 12/12: 명단 줄 대신 위듀 목록에서 고른다). 이름 · 나이 · 성별은 위듀에서 오므로 고르기만. 송영은 노선 관리에서 */
-function RegisterPage({ list, onClose, onSave }: { list: Person[]; onClose: () => void; onSave: (p: Person) => void }) {
+function RegisterPage({
+  list,
+  onClose,
+  onSave,
+}: {
+  list: Person[];
+  onClose: () => void;
+  onSave: (p: Person) => void;
+}) {
   const [pickId, setPickId] = useState(list[0]?.id);
   const p = list.find((x) => x.id === pickId);
   return (
-    <SidePage title="어르신 등록" sub={p ? undefined : "위듀에서 새로 보인 분이 없어요"} onClose={onClose} top="top-0">
+    <SidePage
+      title="어르신 등록"
+      sub={p ? undefined : "위듀에서 새로 보인 분이 없어요"}
+      onClose={onClose}
+      top="top-0"
+    >
       {p ? (
         <>
-          <div role="radiogroup" aria-label="위듀 어르신" className="flex flex-col gap-1.5 px-5 pt-4">
-            <span className="text-[14px] font-semibold text-ink-2">위듀 어르신</span>
+          <div
+            role="radiogroup"
+            aria-label="위듀 어르신"
+            className="flex flex-col gap-1.5 px-5 pt-4"
+          >
+            <span className="text-[14px] font-semibold text-ink-2">
+              위듀 어르신
+            </span>
             {list.map((x) => (
-              <button key={x.id} type="button" role="radio" aria-checked={x.id === pickId} onClick={() => setPickId(x.id)} className={`${RADIO(x.id === pickId)} flex h-auto items-center gap-2 py-2.5 text-left`}>
+              <button
+                key={x.id}
+                type="button"
+                role="radio"
+                aria-checked={x.id === pickId}
+                onClick={() => setPickId(x.id)}
+                className={`${RADIO(x.id === pickId)} flex h-auto items-center gap-2 py-2.5 text-left`}
+              >
                 <span className="font-semibold">{x.name}</span>
-                <span className={x.id === pickId ? "text-on-plate-2" : "text-ink-3"}>
+                <span
+                  className={x.id === pickId ? "text-on-plate-2" : "text-ink-3"}
+                >
                   {x.age}세 · {x.sex} · {x.address}
                 </span>
               </button>
@@ -478,7 +703,13 @@ function RegisterPage({ list, onClose, onSave }: { list: Person[]; onClose: () =
   );
 }
 
-function RegisterForm({ p, onSave }: { p: Person; onSave: (p: Person) => void }) {
+function RegisterForm({
+  p,
+  onSave,
+}: {
+  p: Person;
+  onSave: (p: Person) => void;
+}) {
   const [grade, setGrade] = useState<Grade | null>(null);
   const [service, setService] = useState<(typeof SERVICES)[number]>("주간보호");
   const [days, setDays] = useState<string[]>([...WEEK]);
@@ -488,13 +719,41 @@ function RegisterForm({ p, onSave }: { p: Person; onSave: (p: Person) => void })
   const [certNo, setCertNo] = useState("");
   const [until, setUntil] = useState("");
   const [copay, setCopay] = useState<Copay>("일반 15%");
-  const bad = !grade ? "장기요양등급을 골라 주세요" : !/^L\d{10}$/.test(certNo.trim()) ? "인정번호를 L과 숫자 10자리로 넣어 주세요" : !until ? "인정 유효기간을 넣어 주세요" : !days.length ? "이용 요일을 하나 이상 골라 주세요" : !address.trim() ? "집 주소를 넣어 주세요" : !fam.name.trim() || !fam.phone.trim() ? "가족 대표 이름 · 휴대폰을 넣어 주세요" : null;
-  const radios = <T extends string>(label: string, list: readonly T[], on: (v: T) => boolean, pick: (v: T) => void) => (
-    <div role="radiogroup" aria-label={label} className="flex items-start gap-2">
+  const bad = !grade
+    ? "장기요양등급을 골라 주세요"
+    : !/^L\d{10}$/.test(certNo.trim())
+      ? "인정번호를 L과 숫자 10자리로 넣어 주세요"
+      : !until
+        ? "인정 유효기간을 넣어 주세요"
+        : !days.length
+          ? "이용 요일을 하나 이상 골라 주세요"
+          : !address.trim()
+            ? "집 주소를 넣어 주세요"
+            : !fam.name.trim() || !fam.phone.trim()
+              ? "가족 대표 이름 · 휴대폰을 넣어 주세요"
+              : null;
+  const radios = <T extends string>(
+    label: string,
+    list: readonly T[],
+    on: (v: T) => boolean,
+    pick: (v: T) => void,
+  ) => (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex items-start gap-2"
+    >
       <span className={LABEL}>{label}</span>
       <div className="flex flex-wrap gap-1.5">
         {list.map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={on(v)} onClick={() => pick(v)} className={RADIO(on(v))}>
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={on(v)}
+            onClick={() => pick(v)}
+            className={RADIO(on(v))}
+          >
             {v}
           </button>
         ))}
@@ -507,20 +766,47 @@ function RegisterForm({ p, onSave }: { p: Person; onSave: (p: Person) => void })
         {radios("장기요양등급", GRADES, (v) => grade === v, setGrade)}
         <label className="flex items-center gap-2">
           <span className={`${LABEL} pt-0`}>인정번호</span>
-          <input value={certNo} onChange={(e) => setCertNo(e.target.value.toUpperCase())} placeholder="L1234567890" className={`${FIELD} min-w-0 flex-1`} />
+          <input
+            value={certNo}
+            onChange={(e) => setCertNo(e.target.value.toUpperCase())}
+            placeholder="L1234567890"
+            className={`${FIELD} min-w-0 flex-1`}
+          />
         </label>
         <label className="flex items-center gap-2">
           <span className={`${LABEL} pt-0`}>인정 유효기간</span>
-          <input type="date" value={until} min={TOMORROW} onChange={(e) => setUntil(e.target.value)} className={`${FIELD} w-44`} />
+          <input
+            type="date"
+            value={until}
+            min={TOMORROW}
+            onChange={(e) => setUntil(e.target.value)}
+            className={`${FIELD} w-44`}
+          />
           <span className="text-[14px] text-ink-3">까지</span>
         </label>
         {radios("본인부담", COPAYS, (v) => copay === v, setCopay)}
         {radios("서비스", SERVICES, (v) => service === v, setService)}
-        <div role="group" aria-label="이용 요일" className="flex items-start gap-2">
+        <div
+          role="group"
+          aria-label="이용 요일"
+          className="flex items-start gap-2"
+        >
           <span className={LABEL}>이용 요일</span>
           <div className="flex gap-1.5">
             {WEEK.map((d) => (
-              <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])} className={`${RADIO(days.includes(d))} w-10 px-0`}>
+              <button
+                key={d}
+                type="button"
+                aria-pressed={days.includes(d)}
+                onClick={() =>
+                  setDays(
+                    days.includes(d)
+                      ? days.filter((x) => x !== d)
+                      : [...days, d],
+                  )
+                }
+                className={`${RADIO(days.includes(d))} w-10 px-0`}
+              >
                 {d}
               </button>
             ))}
@@ -529,19 +815,48 @@ function RegisterForm({ p, onSave }: { p: Person; onSave: (p: Person) => void })
         {radios("담당자", MANAGERS, (v) => manager === v, setManager)}
         <label className="flex items-center gap-2">
           <span className={`${LABEL} pt-0`}>집 주소</span>
-          <input value={address} onChange={(e) => setAddress(e.target.value)} className={`${FIELD} min-w-0 flex-1`} />
+          <input
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            className={`${FIELD} min-w-0 flex-1`}
+          />
         </label>
         <label className="flex items-center gap-2">
           <span className={`${LABEL} pt-0`}>가족 대표</span>
-          <input value={fam.name} onChange={(e) => setFam({ ...fam, name: e.target.value })} aria-label="가족 대표 이름" className={`${FIELD} w-28`} />
-          <input value={fam.phone} onChange={(e) => setFam({ ...fam, phone: e.target.value })} aria-label="가족 대표 휴대폰" inputMode="tel" className={`${FIELD} min-w-0 flex-1`} />
+          <input
+            value={fam.name}
+            onChange={(e) => setFam({ ...fam, name: e.target.value })}
+            aria-label="가족 대표 이름"
+            className={`${FIELD} w-28`}
+          />
+          <input
+            value={fam.phone}
+            onChange={(e) => setFam({ ...fam, phone: e.target.value })}
+            aria-label="가족 대표 휴대폰"
+            inputMode="tel"
+            className={`${FIELD} min-w-0 flex-1`}
+          />
         </label>
       </div>
       <footer className="flex px-5 py-4">
         <button
           type="button"
           disabled={!!bad}
-          onClick={() => onSave({ ...p, state: "시작 전", grade: grade!, service, days, manager, family: fam, address: address.trim(), startedOn: TOMORROW, cert: { no: certNo.trim(), until }, copay })}
+          onClick={() =>
+            onSave({
+              ...p,
+              state: "시작 전",
+              grade: grade!,
+              service,
+              days,
+              manager,
+              family: fam,
+              address: address.trim(),
+              startedOn: TOMORROW,
+              cert: { no: certNo.trim(), until },
+              copay,
+            })
+          }
           className={`${SAVE} ml-auto`}
         >
           {bad ?? "저장하고 출결에 넣기"}
