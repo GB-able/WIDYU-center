@@ -643,6 +643,16 @@ function EndedPage({
   );
 }
 
+const RELATIONS = [
+  "아들",
+  "딸",
+  "며느리",
+  "사위",
+  "손자",
+  "손녀",
+  "배우자",
+  "기타",
+] as const;
 const LABEL = "w-24 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2";
 
 /** 어르신 등록 (structure.md 11절 「센터 정보 넣기」). 12/12: 이 사이트에서 바로 넣는다(위듀와 잇는 방식은 사용자 인터뷰로 정함, 기능정의서 8절 33). 송영은 노선 관리에서 */
@@ -673,7 +683,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
   const [days, setDays] = useState<string[]>([...WEEK]);
   const [manager, setManager] = useState(MANAGERS[0]);
   const [address, setAddress] = useState("");
-  const [fam, setFam] = useState({ name: "", relation: "가족", phone: "" });
+  const [fam, setFam] = useState({ name: "", relation: "", phone: "" });
   const [certNo, setCertNo] = useState("");
   const [until, setUntil] = useState("");
   const [copay, setCopay] = useState<Copay>("일반 15%");
@@ -691,9 +701,13 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
               ? "이용 요일을 하나 이상 골라 주세요"
               : !address.trim()
                 ? "집 주소를 넣어 주세요"
-                : !fam.name.trim() || !fam.phone.trim()
-                  ? "가족 대표 이름 · 휴대폰을 넣어 주세요"
-                  : null;
+                : !fam.name.trim()
+                  ? "가족 대표 이름을 넣어 주세요"
+                  : !fam.relation
+                    ? "가족 대표 관계를 골라 주세요"
+                    : !fam.phone.trim()
+                      ? "가족 대표 휴대폰을 넣어 주세요"
+                      : null;
   const radios = <T extends string>(
     label: string,
     list: readonly T[],
@@ -807,22 +821,39 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
             className={`${FIELD} min-w-0 flex-1`}
           />
         </label>
-        <label className="flex items-center gap-2">
-          <span className={`${LABEL} pt-0`}>가족 대표</span>
-          <input
-            value={fam.name}
-            onChange={(e) => setFam({ ...fam, name: e.target.value })}
-            aria-label="가족 대표 이름"
-            className={`${FIELD} w-28`}
-          />
-          <input
-            value={fam.phone}
-            onChange={(e) => setFam({ ...fam, phone: e.target.value })}
-            aria-label="가족 대표 휴대폰"
-            inputMode="tel"
-            className={`${FIELD} min-w-0 flex-1`}
-          />
-        </label>
+        <div
+          role="group"
+          aria-label="가족 대표"
+          className="flex flex-col gap-4 border-t border-line pt-4"
+        >
+          <span className="text-[15px] font-bold text-ink">가족 대표</span>
+          <label className="flex items-center gap-2">
+            <span className={`${LABEL} pt-0`}>이름</span>
+            <input
+              value={fam.name}
+              onChange={(e) => setFam({ ...fam, name: e.target.value })}
+              aria-label="가족 대표 이름"
+              className={`${FIELD} w-40`}
+            />
+          </label>
+          {radios(
+            "관계",
+            RELATIONS,
+            (v) => fam.relation === v,
+            (v) => setFam({ ...fam, relation: v }),
+          )}
+          <label className="flex items-center gap-2">
+            <span className={`${LABEL} pt-0`}>휴대폰</span>
+            <input
+              value={fam.phone}
+              onChange={(e) => setFam({ ...fam, phone: e.target.value })}
+              aria-label="가족 대표 휴대폰"
+              inputMode="tel"
+              placeholder="010-0000-0000"
+              className={`${FIELD} w-44`}
+            />
+          </label>
+        </div>
       </div>
       <footer className="flex px-5 py-4">
         <button
