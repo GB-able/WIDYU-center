@@ -653,7 +653,7 @@ const RELATIONS = [
   "배우자",
   "기타",
 ] as const;
-const LABEL = "w-24 shrink-0 pt-2.5 text-[14px] font-semibold text-ink-2";
+const LABEL = "flex h-10 w-24 shrink-0 items-center text-[14px] font-semibold text-ink-2";
 
 /** 어르신 등록 (structure.md 11절 「센터 정보 넣기」). 12/12: 이 사이트에서 바로 넣는다(위듀와 잇는 방식은 사용자 인터뷰로 정함, 기능정의서 8절 33). 송영은 노선 관리에서 */
 function RegisterPage({
@@ -740,7 +740,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <label className="flex items-center gap-2">
-          <span className={`${LABEL} pt-0`}>이름</span>
+          <span className={LABEL}>이름</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -749,7 +749,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
         </label>
         {radios("성별", ["여", "남"] as const, (v) => sex === v, setSex)}
         <label className="flex items-center gap-2">
-          <span className={`${LABEL} pt-0`}>생년월일</span>
+          <span className={LABEL}>생년월일</span>
           <input
             type="date"
             value={birth}
@@ -765,7 +765,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
         </label>
         {radios("장기요양등급", GRADES, (v) => grade === v, setGrade)}
         <label className="flex items-center gap-2">
-          <span className={`${LABEL} pt-0`}>인정번호</span>
+          <span className={LABEL}>인정번호</span>
           <input
             value={certNo}
             onChange={(e) => setCertNo(e.target.value.toUpperCase())}
@@ -774,7 +774,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
           />
         </label>
         <label className="flex items-center gap-2">
-          <span className={`${LABEL} pt-0`}>인정 유효기간</span>
+          <span className={LABEL}>인정 유효기간</span>
           <input
             type="date"
             value={until}
@@ -814,7 +814,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
         </div>
         {radios("담당자", MANAGERS, (v) => manager === v, setManager)}
         <label className="flex items-center gap-2">
-          <span className={`${LABEL} pt-0`}>집 주소</span>
+          <span className={LABEL}>집 주소</span>
           <input
             value={address}
             onChange={(e) => setAddress(e.target.value)}
@@ -828,7 +828,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
         >
           <span className="text-[15px] font-bold text-ink">가족 대표</span>
           <label className="flex items-center gap-2">
-            <span className={`${LABEL} pt-0`}>이름</span>
+            <span className={LABEL}>이름</span>
             <input
               value={fam.name}
               onChange={(e) => setFam({ ...fam, name: e.target.value })}
@@ -843,7 +843,7 @@ function RegisterForm({ onSave }: { onSave: (p: Person) => void }) {
             (v) => setFam({ ...fam, relation: v }),
           )}
           <label className="flex items-center gap-2">
-            <span className={`${LABEL} pt-0`}>휴대폰</span>
+            <span className={LABEL}>휴대폰</span>
             <input
               value={fam.phone}
               onChange={(e) => setFam({ ...fam, phone: e.target.value })}
