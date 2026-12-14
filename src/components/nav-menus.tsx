@@ -151,7 +151,7 @@ function Line({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 /** 내 정보 창 (structure.md 3절): 이름 · 휴대폰(번호 바꾸기 → 인증) · 비밀번호 바꾸기 */
-export function MyInfoPage({ me, centerName, onClose, onSave, onToast }: { me: Staff; centerName: string; onClose: () => void; onSave: (s: Staff) => void; onToast: (m: string) => void }) {
+export function MyInfoPage({ me, centerName, onClose, onSave, onToast }: { me: Staff; centerName: string; onClose: () => void; onSave: (s: Staff, pw?: { now: string; next: string }) => void; onToast: (m: string) => void }) {
   const [name, setName] = useState(me.name);
   const [phone, setPhone] = useState<{ v: string; verified: boolean } | null>(null);
   const [pw, setPw] = useState({ now: "", next: "", again: "" });
@@ -207,7 +207,7 @@ export function MyInfoPage({ me, centerName, onClose, onSave, onToast }: { me: S
           ))}
         </div>
       </div>
-      <Foot bad={bad} onSave={() => onSave({ ...me, name: n, phone: phone?.v ?? me.phone })} />
+      <Foot bad={bad} onSave={() => onSave({ ...me, name: n, phone: phone?.v ?? me.phone }, changingPw ? pw : undefined)} />
     </SidePage>
   );
 }

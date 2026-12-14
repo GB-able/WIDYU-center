@@ -19,8 +19,6 @@ import {
   RADII,
   SERVICE_SETS,
   offLabel,
-  seedHours,
-  seedOffs,
   type Center,
   type Hours,
   type Off,
@@ -34,13 +32,20 @@ type Open = "center" | "zone" | "hours" | { off: string | "add" } | null;
  * 관리 (structure.md 12절, 센터장만). 12/14: 담당 배정 탭은 없앰(담당자는 어르신 명단에서 바꿈).
  * 센터 정보는 위 → 아래로 한 줄, 판마다 「수정」 → 오른쪽 페이지.
  */
-export function ManageScreen({ staff, onStaff, people, center, onCenter: setCenter }: { staff: Staff[]; onStaff: (s: Staff[]) => void; people: Person[]; center: Center; onCenter: (c: Center) => void }) {
+export function ManageScreen({ staff, onStaff, people, center, onCenter: setCenter, hours, onHours: setHours, offs, onOffs: setOffs }: {
+  staff: Staff[];
+  onStaff: (s: Staff[]) => void;
+  people: Person[];
+  center: Center;
+  onCenter: (c: Center) => void;
+  hours: Hours;
+  onHours: (h: Hours) => void;
+  offs: Off[];
+  onOffs: (o: Off[]) => void;
+}) {
   const using = people.filter((p) => p.state === "이용 중").length;
   const [tab, setTab] = useState<(typeof TABS)[number]>("센터 정보");
-  // ponytail: 화면 안에서만 바뀐다. Supabase 연결 때 센터 테이블에 저장하고 모든 센터 안심구역에 반영한다(12-3). 센터(안심구역 반경)는 App에: 지도 원이 따라간다
-
-  const [hours, setHours] = useState(seedHours);
-  const [offs, setOffs] = useState(seedOffs);
+  // 센터 · 운영 시간 · 쉬는 날은 App에 (live면 Supabase에 저장). 안심구역 반경을 고치면 지도 원이 따라간다
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -78,7 +83,7 @@ export function ManageScreen({ staff, onStaff, people, center, onCenter: setCent
                   ],
                   ["주소", center.addr],
                   ["대표 전화", center.phone],
-                  ["센터장", HEAD],
+                  ["센터장", staff.find((s) => s.role === "센터장")?.name ?? HEAD],
                 ]}
               />
             </Section>

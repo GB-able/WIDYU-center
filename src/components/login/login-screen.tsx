@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Toast } from "@/components/ui";
 import { BOX, BTN, Input, LINK, Panel, QUIET, StepFoot, badEmail, useToast } from "@/components/login/parts";
 import { HeadSignup, StaffSignup } from "@/components/login/signup";
-import { inviteProblem, staffOf, type Invite, type Staff } from "@/lib/staff";
+import { inviteProblem, type Invite, type Staff } from "@/lib/staff";
+import { loadMe } from "@/lib/live";
 import { LIVE, supabase } from "@/lib/supabase";
 
 type View = "login" | "reset" | "choose" | "head" | "staff" | { link: string };
@@ -105,9 +106,18 @@ function LoginForm({ staff, onLogin, onMissing, onReset, onSignup }: { staff: St
     if (supabase) {
       setBusy(true);
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) {
+        setBusy(false);
+        return onMissing(error.code === "invalid_credentials" ? "아이디 또는 비밀번호가 맞지 않아요" : "로그인하지 못했어요. 잠시 뒤 다시 해 주세요");
+      }
+      const s = await loadMe(data.user.id);
       setBusy(false);
-      if (error) return onMissing(error.code === "invalid_credentials" ? "아이디 또는 비밀번호가 맞지 않아요" : "로그인하지 못했어요. 잠시 뒤 다시 해 주세요");
-      return onLogin(staffOf(data.user));
+      // 센터에 이어지지 않았거나 비활성이면 Auth 로그인도 되돌린다
+      if (!s || !s.active) {
+        await supabase.auth.signOut();
+        return onMissing(s ? "비활성화된 계정이에요" : "센터에 이어진 계정이 아니에요. 센터장에게 문의해 주세요");
+      }
+      return onLogin(s);
     }
     const s = staff.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
     if (!s) return onMissing("아이디를 찾을 수 없어요");
