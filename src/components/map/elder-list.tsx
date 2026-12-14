@@ -72,6 +72,11 @@ function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { f
         </label>
       </div>
       <div className="flex-1 overflow-y-auto pr-1.5 pb-4 [scrollbar-gutter:stable]">
+        {/* 맡은 어르신이 0명인 담당자 (기능정의서 2-3) */}
+        {total === 0 ? (
+          <p className="rounded-box bg-surface/70 px-4 py-8 text-center text-[14px] text-ink-3">센터장이 배정하면 보여요</p>
+        ) : (
+          <>
         {groups.urgent.length ? (
           <Group title="연락이 필요한 어르신" count={groups.urgent.length} hint={waiting ? `${waiting}명 확인 필요` : undefined}>
             <ul className="flex flex-col gap-2">
@@ -130,6 +135,8 @@ function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { f
             <p className="rounded-box bg-surface/70 px-4 py-6 text-center text-[14px] text-ink-3">지금 여기에 계신 어르신이 없어요</p>
           )}
         </Group>
+          </>
+        )}
 
       </div>
 

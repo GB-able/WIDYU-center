@@ -10,6 +10,7 @@ import { phoneFmt } from "@/components/transport/drivers";
 import { FIELD, RADIO, TabButton, Tabs, Toast } from "@/components/ui";
 import { Foot, KV, LABEL, Section } from "@/components/manage/parts";
 import { StaffTab } from "@/components/manage/staff";
+import type { Staff } from "@/lib/staff";
 import { seedPeople, TODAY_ISO, type LL } from "@/lib/elders";
 import {
   DAYS,
@@ -18,7 +19,6 @@ import {
   RADII,
   SERVICE_SETS,
   offLabel,
-  seedCenter,
   seedHours,
   seedOffs,
   type Center,
@@ -35,10 +35,10 @@ const using = seedPeople().filter((p) => p.state === "이용 중").length;
  * 관리 (structure.md 12절, 센터장만). 12/14: 담당 배정 탭은 없앰(담당자는 어르신 명단에서 바꿈).
  * 센터 정보는 위 → 아래로 한 줄, 판마다 「수정」 → 오른쪽 페이지.
  */
-export function ManageScreen() {
+export function ManageScreen({ staff, onStaff, center, onCenter: setCenter }: { staff: Staff[]; onStaff: (s: Staff[]) => void; center: Center; onCenter: (c: Center) => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("센터 정보");
-  // ponytail: 화면 안에서만 바뀐다. Supabase 연결 때 센터 테이블에 저장하고 모든 센터 안심구역에 반영한다(12-3).
-  const [center, setCenter] = useState(seedCenter);
+  // ponytail: 화면 안에서만 바뀐다. Supabase 연결 때 센터 테이블에 저장하고 모든 센터 안심구역에 반영한다(12-3). 센터(안심구역 반경)는 App에: 지도 원이 따라간다
+
   const [hours, setHours] = useState(seedHours);
   const [offs, setOffs] = useState(seedOffs);
   const [open, setOpen] = useState<Open>(null);
@@ -129,7 +129,7 @@ export function ManageScreen() {
           </div>
         </div>
       ) : (
-        <StaffTab />
+        <StaffTab staff={staff} onChange={onStaff} />
       )}
 
       {open === "center" ? (

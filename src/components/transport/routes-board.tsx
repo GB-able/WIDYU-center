@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { CENTER_PT, HOMES, ROUTES, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import { CENTER_PT, ROUTES, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import { SidePage } from "@/components/item-history";
 import { SAVE, Scroller, Toast } from "@/components/ui";
 
@@ -17,7 +17,9 @@ type Drag = { id: string; from: string };
  * 12/10: 노선은 계획이라 고친 것은 다음 운행부터 반영(오늘 운행 · 탑승과 무관하게 옮길 수 있다).
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
-export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
+export function RoutesBoard({ homes, att, rides, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
+  /** 어르신 경유지 (어르신 명단의 송영 주소 · 집). 없는 분은 노선에 못 넣는다 */
+  homes: Map<string, Spot>;
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   routes: Route[];
@@ -27,7 +29,6 @@ export function RoutesBoard({ att, rides, routes: allRoutes, setRoutes, boards, 
   vehicles: Vehicle[];
   drivers: Driver[];
 }) {
-  const homes = HOMES;
   const [when, setWhen] = useState<When>("등원");
   const [pick, setPick] = useState<Record<When, string>>({ 등원: "m1", 귀가: "e1" });
   const [edit, setEdit] = useState<Route | "add" | null>(null);

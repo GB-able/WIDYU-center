@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { CENTER, elders, type Elder } from "@/lib/dummy";
+import { scopeOf, type Staff } from "@/lib/staff";
 import { FIELD_KEYS, FIELDS, OLDEST, careIds, recDay, startWeek, weekStart, type Rec } from "@/lib/records";
 
 const ROWS = 6; // 기록지 날짜 칸 (한 달 최대 5주 + 여유)
@@ -29,10 +30,11 @@ function monthOf(x: Elder, list: Rec[], month: { y: number; m: number }) {
  * 왼쪽 명단(그 달 쓴 주/써야 할 주, 모자라면 빨강 · 모자란 분이 먼저), 오른쪽 A4 미리보기.
  * 급여제공자 서명 칸은 비워 둔다: 인쇄해서 직접 서명.
  */
-export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
+export function MonthlySheets({ me, records }: { me: Staff; records: Record<string, Rec[]> }) {
+  const only = scopeOf(me);
   const [month, setMonth] = useState(THIS_MONTH);
   const [query, setQuery] = useState("");
-  const [manager, setManager] = useState("");
+  const [manager, setManager] = useState(only ?? "");
   const [sel, setSel] = useState<string | null>(null);
   const [printing, setPrinting] = useState<string[] | null>(null);
   // ponytail: 기타사항은 화면 안에서만 들고 있다. 저장이 필요하면 목업 서버로 옮긴다.
@@ -76,7 +78,7 @@ export function MonthlySheets({ records }: { records: Record<string, Rec[]> }) {
           </button>
         </div>
         <NameSearch value={query} onChange={setQuery} />
-        <ManagerSelect value={manager} onChange={setManager} />
+        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
         <p className="ml-auto text-[14px] text-ink-2 tabular-nums">
           {month.m + 1}월 기록 <b className="text-ink">{done}</b>/{due}건
         </p>

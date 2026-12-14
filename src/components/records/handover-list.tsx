@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Tag } from "@/components/ui";
-import { elders } from "@/lib/dummy";
-import { MY_NAME, isUnread, type Handover } from "@/lib/handover";
+import { elders, type Elder } from "@/lib/dummy";
+import { isUnread, type Handover } from "@/lib/handover";
+import { scopeOf, type Staff } from "@/lib/staff";
 
 export type HandoverActions = {
   onAdd: (text: string, elderId?: string) => void;
@@ -19,16 +20,20 @@ export type HandoverActions = {
  * 안 읽은 글은 주황 점 「안 읽음」(안내 색. 주의가 아니라 빨강을 쓰지 않는다) + 주황 「확인」. 읽은 글은 「확인함」. 바탕은 모두 흰색(12/7: 주황 바탕이면 주황 어르신 태그가 묻힌다).
  */
 export function HandoverList({
+  me,
   list,
   ...act
-}: { list: Handover[] } & HandoverActions) {
+}: { me: Staff; list: Handover[] } & HandoverActions) {
+  // 담당자는 맡은 어르신만 태그할 수 있다
+  const only = scopeOf(me);
+  const taggable = only ? elders.filter((x) => x.manager === only) : elders;
   const days = (["오늘", "어제"] as const)
     .map((d) => ({ d, items: list.filter((h) => h.day === d) }))
     .filter((g) => g.items.length);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-6 [scrollbar-gutter:stable]">
       <div className="mx-auto w-full max-w-[860px]">
-        <Compose onAdd={act.onAdd} />
+        <Compose onAdd={act.onAdd} elders={taggable} />
         {days.length ? (
           days.map(({ d, items }) => (
             <section key={d} aria-label={d}>
@@ -37,7 +42,7 @@ export function HandoverList({
               </h2>
               <ul className="flex flex-col gap-2">
                 {items.map((h) => (
-                  <Post key={h.id} h={h} {...act} />
+                  <Post key={h.id} h={h} me={me} {...act} />
                 ))}
               </ul>
             </section>
@@ -57,7 +62,7 @@ const field =
 const primary =
   "h-9 rounded-control bg-brand-strong px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-sunken disabled:font-medium disabled:text-ink-3";
 
-function Compose({ onAdd }: { onAdd: HandoverActions["onAdd"] }) {
+function Compose({ onAdd, elders }: { onAdd: HandoverActions["onAdd"]; elders: Elder[] }) {
   const [text, setText] = useState("");
   const [elderId, setElderId] = useState("");
   const send = () => {
@@ -119,15 +124,16 @@ function Compose({ onAdd }: { onAdd: HandoverActions["onAdd"] }) {
 
 function Post({
   h,
+  me,
   onCheck,
   onEdit,
   onDelete,
   onOpenElder,
-}: { h: Handover } & Omit<HandoverActions, "onAdd">) {
+}: { h: Handover; me: Staff } & Omit<HandoverActions, "onAdd">) {
   const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
   const [draft, setDraft] = useState(h.text);
-  const unread = isUnread(h);
-  const mine = h.by === MY_NAME;
+  const unread = isUnread(h, me.name);
+  const mine = h.by === me.name;
   const elder = h.elderId ? elders.find((x) => x.id === h.elderId) : undefined;
   const okNames = h.okBy.join(", ");
   return (

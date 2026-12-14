@@ -1,5 +1,5 @@
 // 인수인계 더미 (structure.md 7-2 · 15절: 6건, 나에게 안 읽음 2)
-import { ME, elders } from "@/lib/dummy";
+import { elders } from "@/lib/dummy";
 
 export type Handover = {
   id: string;
@@ -12,9 +12,8 @@ export type Handover = {
   editedAt?: string; // 고친 시각. 고치면 확인한 사람이 비워져 다시 안 읽음이 된다
 };
 
-/** 나 (계정 메뉴의 이름). 「이서윤 센터장」 → 「이서윤」 */
-export const MY_NAME = ME.split(" ")[0];
-export const isUnread = (h: Handover) => h.by !== MY_NAME && !h.okBy.includes(MY_NAME);
+/** me = 로그인한 계정 이름. 내가 쓴 글과 확인한 글은 읽은 것 */
+export const isUnread = (h: Handover, me: string) => h.by !== me && !h.okBy.includes(me);
 
 const id = (name: string) => elders.find((x) => x.name === name)!.id;
 

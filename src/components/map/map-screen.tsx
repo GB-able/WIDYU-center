@@ -1,15 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import { PanelLeftOpen } from "lucide-react";
 import { ElderList } from "@/components/map/elder-list";
 import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
+import { ZonePage } from "@/components/map/zone-page";
 import { NoticeBanner } from "@/components/notice-banner";
 import { useFold } from "@/components/ui";
 import { dropSettled, groupElders, type Elder, type Status } from "@/lib/dummy";
+import type { Center } from "@/lib/center";
+import type { Person } from "@/lib/elders";
 
 type Props = {
   elders: Elder[];
+  /** 안심구역 창에 고를 수 있는 분 (이용 중, 담당자는 맡은 분만) */
+  people: Person[];
+  /** 센터(이름 · 주소 · 안심구역 반경). 관리 › 센터 정보를 따른다 */
+  center: Center;
   now: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -19,8 +27,9 @@ type Props = {
 };
 
 /** 지도: 「누가 어디 계신가」와 「지금 확인할 일」을 한 화면에서. 처리(상황 바꾸기 · 기록)는 정보 창에서. */
-export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, onLog, onDetail }: Props) {
+export function MapScreen({ elders: all, people, center, now, selectedId, onSelect, onStatus, onLog, onDetail }: Props) {
   const [folded, setPref] = useFold(); // 좁은 화면에서는 어르신 목록을 접은 채로 시작
+  const [zone, setZone] = useState(false);
   const elders = dropSettled(all, now);
   const groups = groupElders(elders);
   const selected = elders.find((x) => x.id === selectedId) ?? null;
@@ -31,7 +40,7 @@ export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, on
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <NoticeBanner />
         <div data-folded={folded || undefined} className="group/map relative flex min-h-0 flex-1">
-          <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={onSelect} />
+          <NeighborhoodMap elders={elders} radius={center.radius} selectedId={selectedId} onSelect={onSelect} onZone={() => setZone(true)} />
           {/* 목록을 접으면 왼쪽 아래 동그란 펼치기 버튼. 정보 창은 이 버튼 위까지만 내려온다(data-folded). */}
           {folded ? (
             <button
@@ -45,6 +54,7 @@ export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, on
             </button>
           ) : null}
           {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => onSelect(null)} onStatus={onStatus} onLog={onLog} onDetail={onDetail} /> : null}
+          {zone ? <ZonePage people={people} center={center} selectedId={selectedId} onClose={() => setZone(false)} onShow={(id) => (onSelect(id), setZone(false))} /> : null}
         </div>
       </main>
     </>

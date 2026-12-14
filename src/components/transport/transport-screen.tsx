@@ -9,9 +9,13 @@ import { ManagerSelect, NameSearch, SortSelect } from "@/components/records/tool
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
 import { NOW_MIN, hm, type Att } from "@/lib/attendance";
-import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
+import { scopeOf, type Staff } from "@/lib/staff";
+import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Spot, type Stop, type When } from "@/lib/transport";
 
 type Props = {
+  me: Staff;
+  /** 어르신 경유지 (어르신 명단의 송영 주소 · 집) */
+  homes: Map<string, Spot>;
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   onAtt: (id: string, a: Att) => void;
@@ -30,16 +34,22 @@ export function TransportScreen(props: Props) {
   const [boards, setBoards] = useState<Boards>(() => ({ 등원: boardOf("등원", props.att), 귀가: boardOf("귀가", props.att) }));
   const [vehicles, setVehicles] = useState(VEHICLES);
   const [drivers, setDrivers] = useState(DRIVERS);
+  // 노선 관리 · 차량 · 기사님은 센터장만 (기능정의서 2-3)
+  const head = props.me.role === "센터장";
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <Tabs label="송영">
         <TabButton on={tab === "today"} onClick={() => setTab("today")} label="오늘 송영" />
-        <TabButton on={tab === "routes"} onClick={() => setTab("routes")} label="노선 관리" />
-        <TabButton on={tab === "cars"} onClick={() => setTab("cars")} label="차량" />
-        <TabButton on={tab === "drivers"} onClick={() => setTab("drivers")} label="기사님" />
+        {head ? (
+          <>
+            <TabButton on={tab === "routes"} onClick={() => setTab("routes")} label="노선 관리" />
+            <TabButton on={tab === "cars"} onClick={() => setTab("cars")} label="차량" />
+            <TabButton on={tab === "drivers"} onClick={() => setTab("drivers")} label="기사님" />
+          </>
+        ) : null}
       </Tabs>
       {tab === "today" ? <Today {...props} /> : tab === "routes" ? (
-        <RoutesBoard att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
+        <RoutesBoard homes={props.homes} att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
       ) : tab === "cars" ? (
         <Vehicles att={props.att} rides={props.rides} vehicles={vehicles} setVehicles={setVehicles} routes={routes} />
       ) : (
@@ -67,10 +77,11 @@ const SORTS = {
 } as const;
 type SortKey = keyof typeof SORTS;
 
-function Today({ att, rides, onAtt, onRide }: Props) {
+function Today({ me, att, rides, onAtt, onRide }: Props) {
+  const only = scopeOf(me);
   const [pick, setPick] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [manager, setManager] = useState("");
+  const [manager, setManager] = useState(only ?? "");
   const [sort, setSort] = useState<SortKey>("default");
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -96,6 +107,8 @@ function Today({ att, rides, onAtt, onRide }: Props) {
   const q = query.trim();
   const keep = (l: Line) => (!manager || l.stop.elder.manager === manager) && (!q || l.stop.elder.name.includes(q));
   const scoped = all.flatMap((g) => g.lines).filter(keep);
+  // 담당자는 맡은 분 줄만. 나머지는 「N명 보이지 않아요」로만 (기능정의서 2-3)
+  const hidden = only ? new Set(all.flatMap((g) => g.lines).filter((l) => l.stop.elder.manager !== only).map((l) => l.stop.elder.id)).size : 0;
   // 전체에서는 결석하신 분을 등원 줄에만 한 번 보인다 (귀가 노선을 고르면 그 노선에도 보임)
   const allListed = scoped.filter((l) => !(l.leg.out === "결석" && l.route.when === "귀가"));
   const listed = pick ? scoped.filter((l) => l.route.id === pick) : allListed;
@@ -164,7 +177,7 @@ function Today({ att, rides, onAtt, onRide }: Props) {
                     onClick={() => setPick(pick === route.id ? null : route.id)}
                     st={st}
                     name={`${route.car}호차`}
-                    sub={`${lines.filter((l) => !l.leg.out).length}명`}
+                    sub={`${lines.filter((l) => !l.leg.out && (!manager || l.stop.elder.manager === manager)).length}명`}
                   />
                 ))}
             </div>
@@ -176,9 +189,10 @@ function Today({ att, rides, onAtt, onRide }: Props) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-wrap items-center gap-2 pr-4 pb-3">
           <NameSearch value={query} onChange={setQuery} />
-          <ManagerSelect value={manager} onChange={setManager} />
+          {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
           <SortSelect value={sort} onChange={setSort} options={SORTS} />
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
+            {hidden ? `다른 담당자가 맡은 어르신 ${hidden}명은 보이지 않아요 · ` : ""}
             {TODAY} {NOW} 기준
           </p>
         </div>

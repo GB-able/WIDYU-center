@@ -11,13 +11,14 @@ import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
 import { isUnread, type Handover } from "@/lib/handover";
 import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
+import { scopeOf, type Staff } from "@/lib/staff";
 
-type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
+type Props = { me: Staff; records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
 type View = "all" | "missing" | "bad";
 
 /** 그 주에 기록이 있어야 하는 분(이용 시작 뒤)과 그중 안 쓴 분 수 */
-export const weekCount = (records: Props["records"], week: number) => {
-  const due = elders.filter((x) => startWeek[x.id] >= week);
+export const weekCount = (records: Props["records"], week: number, only?: string) => {
+  const due = elders.filter((x) => startWeek[x.id] >= week && (!only || x.manager === only));
   return { due: due.length, missing: due.filter((x) => !records[x.id].some((r) => r.week === week)).length };
 };
 
@@ -25,10 +26,10 @@ export const weekCount = (records: Props["records"], week: number) => {
  * 센터 기록 (structure.md 7절). 탭: 상태변화기록(미작성 수) · 인수인계(안 읽음 수).
  * 상태변화기록: 주 넘기기 + 그 주 작성 요약 한 줄 + 표 한 판. 안 쓴 줄은 옅은 빨강으로 맨 위(평가 대비, 8절 44). 작성은 오른쪽 페이지.
  */
-export function RecordsScreen({ records, onSave, handovers, ...handoverActions }: Props & { handovers: Handover[] } & HandoverActions) {
+export function RecordsScreen({ me, records, onSave, handovers, ...handoverActions }: Props & { handovers: Handover[] } & HandoverActions) {
   const [tab, setTab] = useState<"state" | "handover" | "month">("state");
-  const { missing } = weekCount(records, 0);
-  const unread = handovers.filter(isUnread).length;
+  const { missing } = weekCount(records, 0, scopeOf(me));
+  const unread = handovers.filter((h) => isUnread(h, me.name)).length;
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <Tabs label="센터 기록">
@@ -37,21 +38,22 @@ export function RecordsScreen({ records, onSave, handovers, ...handoverActions }
         <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월별 기록지" />
       </Tabs>
       {tab === "state" ? (
-        <StateRecords records={records} onSave={onSave} />
+        <StateRecords me={me} records={records} onSave={onSave} />
       ) : tab === "handover" ? (
-        <HandoverList list={handovers} {...handoverActions} />
+        <HandoverList me={me} list={handovers} {...handoverActions} />
       ) : (
-        <MonthlySheets records={records} />
+        <MonthlySheets me={me} records={records} />
       )}
     </main>
   );
 }
 
-function StateRecords({ records, onSave }: Props) {
+function StateRecords({ me, records, onSave }: Props) {
+  const only = scopeOf(me);
   const [week, setWeek] = useState(0);
   const [view, setView] = useState<View>("all");
   const [query, setQuery] = useState("");
-  const [manager, setManager] = useState("");
+  const [manager, setManager] = useState(only ?? "");
   const [editing, setEditing] = useState<{ id: string; week: number } | null>(null);
   const [detail, setDetail] = useState<{ id: string; pick: number | null } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -89,7 +91,7 @@ function StateRecords({ records, onSave }: Props) {
           }}
         />
         <NameSearch value={query} onChange={setQuery} />
-        <ManagerSelect value={manager} onChange={setManager} />
+        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
         <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
           {(
             [
@@ -160,6 +162,7 @@ function StateRecords({ records, onSave }: Props) {
       {editing && editingElder ? (
         <RecordSheet
           key={`${editing.id}-${editing.week}`}
+          me={me}
           elder={editingElder}
           list={records[editing.id]}
           week={editing.week}

@@ -4,27 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MapPin, Search } from "lucide-react";
 import { FIELD, SAVE } from "@/components/ui";
 import { BASE, KAKAO_KEY, loadSdk } from "@/components/map/kakao-map";
-import { CENTER_PT, HOMES, ptOf } from "@/lib/transport";
+import { llOf } from "@/lib/transport";
 import { seedPeople, type LL } from "@/lib/elders";
 
 // ponytail: 주소 검색은 가짜 동네 주소에서만 찾는다. 실데이터면 카카오 로컬 주소 검색으로 바꾼다.
 const ADDRS = [
   ...new Map(
-    [
-      ...[...HOMES.values()].map((s) => [s.addr, s.place.includes("경로당") ? s.place : ""] as const),
-      ...seedPeople().map((p) => [p.address, ""] as const),
-    ].filter(([a]) => /가람시/.test(a)),
+    seedPeople()
+      .flatMap((p) => [[p.address, ""] as const, ...(p.ride ? [[p.ride.addr, p.ride.name.includes("경로당") ? p.ride.name : ""] as const] : [])])
+      .filter(([a]) => /가람시/.test(a)),
   ),
 ].sort(([a], [b]) => a.localeCompare(b, "ko", { numeric: true }));
-
-/** 가짜 주소 → 위경도: 노선 그림 자리를 센터 기준으로 옮긴다(그림 1칸 ≈ 4m) */
-export const llOf = (addr: string): LL => {
-  const p = ptOf(addr);
-  return {
-    lat: BASE.lat - ((p.y - CENTER_PT.y) * 4) / 111320,
-    lng: BASE.lng + ((p.x - CENTER_PT.x) * 4) / (111320 * Math.cos((BASE.lat * Math.PI) / 180)),
-  };
-};
 
 /** 등록 페이지 위를 덮는 주소 찾기: 검색 → 결과 고르기 → 지도를 끌어 핀 맞추기 → 이 위치로 */
 export function AddressPicker({

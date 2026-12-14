@@ -47,10 +47,10 @@ const places = [
   { name: "햇살도서관", x: 548, y: 682 },
 ];
 
-type Props = { elders: Elder[]; selectedId: string | null; onSelect: (id: string) => void };
+type Props = { elders: Elder[]; radius: number; selectedId: string | null; onSelect: (id: string) => void; onZone: () => void };
 
 /** 동네 지도: 센터 묶음 · 센터와 차량 밖에 계신 분 · 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
-export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
+export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }: Props) {
   const outside = elders.filter((x) => x.pos);
   const inCenter = elders.filter((x) => x.place === "center");
   const inVan = elders.filter((x) => x.place === "van");
@@ -119,7 +119,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
         <ToolButton label="축소" onClick={act?.zoomOut}><Minus size={18} /></ToolButton>
         <ToolButton label="전체 보기" onClick={act?.fit}><Maximize2 size={16} /></ToolButton>
       </div>
-      <button type="button" className="flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 shadow-float hover:text-ink">
+      <button type="button" onClick={onZone} className="flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 shadow-float hover:text-ink">
         <ShieldCheck size={16} />
         안심구역
       </button>
@@ -129,7 +129,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
   if (kakao)
     return (
       <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F5F5F3]">
-        <KakaoMap center={CENTER} radius={250} routes={van.road} pins={pins.map((x) => (x.key === "van" ? { ...x, p: van.ll } : x))} onFail={() => setKakao(false)} tools={tools} />
+        <KakaoMap center={CENTER} radius={radius} routes={van.road} pins={pins.map((x) => (x.key === "van" ? { ...x, p: van.ll } : x))} onFail={() => setKakao(false)} tools={tools} />
       </div>
     );
 
@@ -185,8 +185,8 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
           <path d="M-740 372 L1160 82" stroke="#FCFCFB" strokeWidth={22} />
           {/* 햇살천 */}
           <path d="M-740 800 C-520 760 -400 830 -200 820 C-60 760 -20 820 -20 820 C180 770 320 840 520 790 S760 740 860 770 S1060 790 1160 760 V860 C960 890 760 830 520 870 S120 850 -200 880 S-560 870 -740 880 Z" fill="#D6E3EA" />
-          {/* 센터 안심구역 250m */}
-          <circle cx={CENTER.x} cy={CENTER.y} r={112} fill="rgb(30 30 29 / 0.035)" stroke="#8F8F8B" strokeWidth={1.5} strokeDasharray="5 5" />
+          {/* 센터 안심구역: 그림 지도는 250m = 112 */}
+          <circle cx={CENTER.x} cy={CENTER.y} r={(112 * radius) / 250} fill="rgb(30 30 29 / 0.035)" stroke="#8F8F8B" strokeWidth={1.5} strokeDasharray="5 5" />
           {/* 2호차 운행 경로 */}
           <path d={van.travelled} fill="none" stroke="#B4B4B0" strokeWidth={3} strokeDasharray="1 7" strokeLinecap="round" />
           <path d={van.ahead} fill="none" stroke="#4B4B49" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
@@ -198,7 +198,7 @@ export function NeighborhoodMap({ elders, selectedId, onSelect }: Props) {
             <text x={20} y={400} fill="#6E8257">가람근린공원</text>
             <text x={540} y={560} fill="#8A7C5E">햇살초등학교</text>
             <text x={640} y={812} fill="#5F8297">햇살천</text>
-            <text x={CENTER.x - 175} y={CENTER.y + 120} fill="#6B6B68">센터 안심구역 250m</text>
+            <text x={CENTER.x - 175} y={CENTER.y + 8 + (112 * radius) / 250} fill="#6B6B68">센터 안심구역 {radius}m</text>
           </g>
           {places.map((p) => (
             <g key={p.name}>

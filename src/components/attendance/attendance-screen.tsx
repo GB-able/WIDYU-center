@@ -9,8 +9,9 @@ import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, elders, type Elder } from "@/lib/dummy";
 import { ABSENT_WHY, NOW_MIN, ORDER, band, dur, edgeHint, hm, toMin, usedMin, type Att } from "@/lib/attendance";
+import { scopeOf, type Staff } from "@/lib/staff";
 
-type Props = { att: Record<string, Att>; onChange: (id: string, a: Att) => void };
+type Props = { me: Staff; att: Record<string, Att>; onChange: (id: string, a: Att) => void };
 type View = "all" | "in" | "van" | "absent" | "out";
 const VIEWS: { v: View; label: string; has: (a: Att) => boolean }[] = [
   { v: "all", label: "전체", has: () => true },
@@ -27,6 +28,7 @@ const EMPTY: Record<View, string> = { all: "오늘 오실 분이 없어요", in:
  * 손이 필요한 줄(송영 중 · 예정)이 맨 위. 센터 안심구역에 들어오시면 저절로 입실(12/7), 센터에 계신 분은 흐리게.
  */
 export function AttendanceScreen(props: Props) {
+  const only = scopeOf(props.me);
   const [tab, setTab] = useState<"today" | "program" | "month">("today");
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
@@ -38,7 +40,7 @@ export function AttendanceScreen(props: Props) {
       {tab === "today" ? (
         <Today {...props} />
       ) : tab === "month" ? (
-        <MonthAttendance att={props.att} onToday={() => setTab("today")} />
+        <MonthAttendance me={props.me} att={props.att} onToday={() => setTab("today")} />
       ) : (
         <ProgramWeek />
       )}
@@ -46,10 +48,11 @@ export function AttendanceScreen(props: Props) {
   );
 }
 
-function Today({ att, onChange }: Props) {
+function Today({ me, att, onChange }: Props) {
+  const only = scopeOf(me);
   const [view, setView] = useState<View>("all");
   const [query, setQuery] = useState("");
-  const [manager, setManager] = useState("");
+  const [manager, setManager] = useState(only ?? "");
   const [absentFor, setAbsentFor] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -72,7 +75,7 @@ function Today({ att, onChange }: Props) {
       {/* 도구 줄: 이름 · 담당자 · 요약 숫자가 곧 거르기 (다시 누르면 전체) … 기준 시각 */}
       <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
         <NameSearch value={query} onChange={setQuery} />
-        <ManagerSelect value={manager} onChange={setManager} />
+        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
         <div role="radiogroup" aria-label="오늘 출결 거르기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
           {VIEWS.map(({ v, label }) => {
             const on = view === v;
