@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { AddressPicker } from "@/components/elders/address-picker";
+import { LIVE } from "@/lib/supabase";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import {
@@ -340,7 +341,7 @@ export function EldersScreen({
           onSave={(p) => {
             setPeople([...people, p]);
             setAdding(false);
-            setToast(`${p.name} 님은 내일부터 출결 · 송영에 나와요`);
+            setToast(LIVE ? `${p.name} 님을 등록했어요. 위듀 계정을 이으면 지도에 나와요` : `${p.name} 님은 내일부터 출결 · 송영에 나와요`);
           }}
         />
       ) : open?.state === "이용 종료" ? (
@@ -394,10 +395,11 @@ export function EldersScreen({
           onClose={() => setOpenId(null)}
           onEdit={only ? undefined : () => (setToast(null), setEditing("info"))}
           onEnd={only ? undefined : () => (setToast(null), setEditing("end"))}
+          // live: 위듀를 이은 분만 지도에 나온다 (12/14)
           onOpenMap={
-            open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
+            open.state === "이용 중" && (!LIVE || open.widyuId) ? () => onOpenMap(open.id) : undefined
           }
-          onZone={open.state === "이용 중" ? () => onZone(open.id) : undefined}
+          onZone={open.state === "이용 중" && (!LIVE || open.widyuId) ? () => onZone(open.id) : undefined}
         />
       ) : null}
       <Toast msg={toast} fixed />
@@ -557,6 +559,19 @@ function PersonPage({
               ["이용 시작일", p.startedOn],
               ["이용 요일", <Days key="d" days={p.days} />],
               ["담당자", p.manager],
+              ...(LIVE
+                ? [
+                    [
+                      "위듀 계정",
+                      // 12/14: 잇기 · 풀기는 화면에 두지 않는다(운영 쪽에서 DB로). 이어졌는지만 보인다
+                      p.widyuId ? (
+                        <span key="w" className="tabular-nums">위듀 {p.widyuId}</span>
+                      ) : (
+                        <span key="w" className="text-ink-3">잇지 않았어요 · 이으면 지도에 나와요</span>
+                      ),
+                    ] as [string, React.ReactNode],
+                  ]
+                : []),
               [
                 "송영",
                 van ? (
@@ -1196,8 +1211,9 @@ function RegisterForm({
             onSave({
               id: `n${Date.now()}`,
               guardians: [],
-              state: "시작 전",
-              startedOn: TOMORROW,
+              // live는 고른 날부터 바로 이용 중(지도에 나옴). demo는 내일부터 (12/12)
+              state: LIVE ? "이용 중" : "시작 전",
+              startedOn: LIVE ? TODAY_ISO : TOMORROW,
               ...o,
               name: name.trim(),
               age: ageOf(birth),

@@ -15,14 +15,16 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, seedHours, seedOffs, type Center, type Hours, type Off } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { changePassword, loadCenter, loadMe, saveCenter, saveHours, saveOffs, saveStaff } from "@/lib/live";
+import { changePassword, fetchLive, loadCenter, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
 import { LIVE, LIVE_HIDDEN, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
 import { homesOf, seedRides, type Ride } from "@/lib/transport";
-import { seedPeople } from "@/lib/elders";
+import { seedPeople, type Person } from "@/lib/elders";
+import { toMapElder } from "@/lib/live-map";
+import type { LiveStatus } from "@/lib/widyu";
 
 // 주소의 #map 등으로 화면을 고른다 (structure.md 1절의 화면 주소)
 const subscribe = (fn: () => void) => {
@@ -157,14 +159,35 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   };
 
   const [eldersState, setElders] = useState(seed);
-  // ponytail: 어르신 명단도 화면 안에서만. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다. 송영 주소 · 집 핀이 노선 관리 경유지(homes)로 이어진다
-  const [people, setPeople] = useState(seedPeople);
+  // 어르신 명단: demo는 더미, live는 Supabase elders. 송영 주소 · 집 핀이 노선 관리 경유지(homes)로 이어진다
+  const [people, setPeopleNow] = useState<Person[]>(LIVE ? [] : seedPeople);
+  useEffect(() => {
+    if (LIVE) loadPeople(staff).then(setPeopleNow, () => show("어르신 명단을 불러오지 못했어요. 새로고침해 주세요"));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 들어올 때 한 번
+  const setPeople = (next: Person[]) => {
+    setPeopleNow(next);
+    // 새로 등록한 분은 DB id로 바뀐 명단으로 다시 맞춘다
+    if (LIVE) savePeople(people, next, staff).then(setPeopleNow, () => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요"));
+  };
+  // live: 이어 둔 어르신의 위치 · 심박 · 워치를 30초마다 (위듀 심박은 30초 안에 잰 값이 없으면 UNKNOWN, 3-1)
+  const [statuses, setStatuses] = useState<Record<string, LiveStatus | null>>({});
+  const watchIds = LIVE ? people.filter((p) => p.state === "이용 중" && p.widyuId).map((p) => p.widyuId!) : [];
+  const watchKey = watchIds.join(",");
+  useEffect(() => {
+    if (!watchKey) return;
+    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {});
+    pull();
+    const t = setInterval(pull, 30_000);
+    return () => clearInterval(t);
+  }, [watchKey]);
   // ponytail: 담당자 출처는 명단(people) 하나. 지도 상태는 여기서 맞추고, 모듈 더미 elders(출결 · 송영 · 센터 기록이 바로 읽음)는 syncManagers로. Supabase 때는 join으로.
   const managerOf = new Map(people.map((p) => [p.id, p.manager ?? ""]));
-  const elders = eldersState.map((x) => (managerOf.has(x.id) && x.manager !== managerOf.get(x.id) ? { ...x, manager: managerOf.get(x.id)! } : x));
+  const elders = LIVE
+    ? people.filter((p) => p.state === "이용 중" && p.widyuId).map((p) => toMapElder(p, statuses[String(p.widyuId)], center, center.name))
+    : eldersState.map((x) => (managerOf.has(x.id) && x.manager !== managerOf.get(x.id) ? { ...x, manager: managerOf.get(x.id)! } : x));
   useEffect(() => syncManagers(managerOf), [people]); // eslint-disable-line react-hooks/exhaustive-deps -- managerOf는 people에서만 나온다
   const homes = homesOf(people);
-  const [mapSel, setMapSel] = useState<string | null>("e01");
+  const [mapSel, setMapSel] = useState<string | null>(LIVE ? null : "e01");
   // 지도 정보 창 「상세 보기」 → 어르신 명단에서 그분 세부 페이지를 연 채로 (12/14: 상세 화면은 따로 두지 않음)
   const [eldersOpen, setEldersOpen] = useState<string | null>(null);
   const openDetail = (id: string) => {
@@ -232,7 +255,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   const minePeople = people.filter((p) => p.state === "이용 중" && (!only || p.manager === only));
   const seen = only ? handovers.filter((h) => !h.elderId || mine.some((x) => x.id === h.elderId)) : handovers;
   const needs = mine.filter((x) => x.item?.status === "확인 필요");
-  const sample = elders.find((x) => x.name === "김영순")!;
+  const sample = elders.find((x) => x.name === "김영순"); // 푸시 예시(demo 더미)
 
   return (
     <div className="relative flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
@@ -292,7 +315,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
           }}
         />
       ) : null}
-      {example ? <PushExample name={sample.name} say={sample.item!.say} onPick={() => handoverActions.onOpenElder(sample.id)} onEnd={() => setExample(false)} /> : null}
+      {example && sample ? <PushExample name={sample.name} say={sample.item!.say} onPick={() => handoverActions.onOpenElder(sample.id)} onEnd={() => setExample(false)} /> : null}
       <Toast msg={toast} fixed />
     </div>
   );

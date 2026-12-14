@@ -74,7 +74,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="flex items-center gap-1.5">
             {x.heart === "off" ? <Tag tone="off">미착용</Tag> : <Tag>착용</Tag>}
-            {x.heart === "off" ? <span className="text-[13px] text-ink-3">{withDate(x.heartSince ?? "")}부터</span> : null}
+            {x.heart === "off" && (!x.live || x.heartSince) ? <span className="text-[13px] text-ink-3">{x.live ? x.heartSince : withDate(x.heartSince ?? "")}부터</span> : null}
           </span>
         </Row>
         <Row icon={<Phone size={16} />} term="연락처">
@@ -116,9 +116,10 @@ function HeartSummary({ elder: x, open, onOpen, className }: { elder: Elder; ope
   const s = useSeconds();
   const t = s - (s % EVERY);
   const t0 = caution && x.heartSince ? minutesBetween(x.heartSince, NOW) * 60 : 0;
-  const bpm = x.bpm === null ? null : caution && x.heartSince ? heartAt(x.bpm, x.heartSince, t0 + t) : liveBpm(x.bpm, t);
+  // live는 위듀가 준 값 그대로(30초마다 새로 옴). 가짜 흔들림 · 가짜 시계는 demo만
+  const bpm = x.bpm === null || x.live ? x.bpm : caution && x.heartSince ? heartAt(x.bpm, x.heartSince, t0 + t) : liveBpm(x.bpm, t);
   // 지금 심박을 잰 시각: 주의 중은 심박 기록 페이지와 같은 시각, 정상은 마지막 수신부터 흐른다
-  const at = x.heart === "off" ? hms(withDate(x.heartSince ?? x.lastRx)) : caution && x.heartSince ? clockAt(x.heartSince, t0 + t) : clockAt(x.lastRx, t);
+  const at = x.live ? x.lastRx || "—" : x.heart === "off" ? hms(withDate(x.heartSince ?? x.lastRx)) : caution && x.heartSince ? clockAt(x.heartSince, t0 + t) : clockAt(x.lastRx, t);
   return (
     <div className={`mx-3 rounded-box bg-sunken px-4 py-3.5 ${className}`}>
       <div className="flex items-center gap-4">
@@ -133,7 +134,8 @@ function HeartSummary({ elder: x, open, onOpen, className }: { elder: Elder; ope
           <span className="block text-[13px] text-ink-2">{at.slice(at.lastIndexOf(" ") + 1)}</span>
         </span>
       </div>
-      {caution ? (
+      {/* ponytail: live는 심박 기록(사건 그래프)이 아직 가짜라 버튼을 뺀다. 위듀 심박 그래프 API를 이을 때 다시 */}
+      {caution && !x.live ? (
         <button
           type="button"
           onClick={onOpen}
@@ -172,7 +174,7 @@ function Why({ item: it }: { item: NonNullable<Elder["item"]> }) {
 /** 현위치: 안심구역(또는 그 자리)의 이름 + 종류 태그 하나 (기능정의서 4-2) */
 const PLACE_TAG: Record<Elder["place"], string> = { center: "안심구역", home: "집", out: "외출", van: "송영 중", last: "마지막 위치" };
 const placeName = (x: Elder) =>
-  x.place === "center" ? CENTER.name : x.place === "van" ? "2호차" : x.place === "home" ? x.address.split(" ").slice(-2).join(" ") : x.placeNote.split(" · ")[0];
+  x.place === "center" ? (x.live?.centerName ?? CENTER.name) : x.place === "van" ? "2호차" : x.place === "home" ? x.address.split(" ").slice(-2).join(" ") : x.placeNote.split(" · ")[0];
 const stayNote = (x: Elder) => (x.place === "out" || x.place === "last" ? x.placeNote.split(" · ").slice(1).join(" · ") : x.placeNote);
 
 function Row({ icon, term, children }: { icon: React.ReactNode; term: string; children: React.ReactNode }) {

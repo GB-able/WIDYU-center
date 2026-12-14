@@ -45,7 +45,7 @@ const MapCtx = createContext<any>(null);
 export type Pin = { key: string; p: Pt | LL; z: number; node: ReactNode };
 
 type Props = {
-  center: Pt;
+  center: Pt | LL;
   radius: number; // m
   routes: { travelled: LL[]; ahead: LL[] };
   pins: Pin[];

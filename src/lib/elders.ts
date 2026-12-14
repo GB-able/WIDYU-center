@@ -1,6 +1,12 @@
 // 어르신 명단 더미 (structure.md 10절, 기능정의서 3절 「어르신 센터 정보」). 지도 더미(dummy.ts)의 28명에 센터에서 넣는 정보를 붙인다.
 import { elders, type Elder } from "@/lib/dummy";
 import { HOMES, llOf } from "@/lib/transport";
+import { LIVE } from "@/lib/supabase";
+
+// 오늘 · 내일: demo는 기준일 11월 19일(목), live는 실제 날짜.
+// ponytail: live 값은 화면을 연 때 한 번 정한다. 자정을 넘겨 띄워 두면 새로고침 전까지 어제 날짜다.
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const now = new Date();
 
 export const GRADES = [
   "1등급",
@@ -12,8 +18,8 @@ export const GRADES = [
 ] as const;
 export type Grade = (typeof GRADES)[number];
 export const WEEK = ["월", "화", "수", "목", "금"] as const;
-export const TODAY_DAY = "목"; // 기준일 11월 19일(목)
-export const TOMORROW = "2026-11-20";
+export const TODAY_DAY = LIVE ? "일월화수목금토"[now.getDay()] : "목"; // 기준일 11월 19일(목)
+export const TOMORROW = LIVE ? isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) : "2026-11-20";
 export const SERVICES = ["주간보호", "주·야간보호"] as const;
 
 /** 명단 상태 (12/12 사용자 결정: 탭 대신 상태 태그 하나, 「센터 정보 없음」은 명단에 두지 않고 어르신 등록에서). 기능정의서 5절의 「시작 전」 포함 */
@@ -36,6 +42,8 @@ export type Place = { name: string; addr: string; at: LL };
 /** 명단 한 줄. 위듀 목록에서 고른 분(아직 등록 전)은 등급 · 서비스 · 요일 · 담당자 · 시작일이 없다 */
 export type Person = {
   id: string;
+  /** live: 이어 둔 위듀 어르신 id (기능정의서 3-2). demo 더미는 없다 */
+  widyuId?: number;
   name: string;
   age: number;
   state: State;
@@ -132,7 +140,7 @@ const OTHER = [
 ] as const;
 /** 인정 유효기간이 이만큼 안에 끝나면 표에 남은 날을 보인다(갱신 신청은 보통 90일 전부터) */
 export const CERT_SOON_DAYS = 90;
-export const TODAY_ISO = "2026-11-19";
+export const TODAY_ISO = LIVE ? isoOf(now) : "2026-11-19";
 export const daysLeft = (iso: string) =>
   Math.round((Date.parse(iso) - Date.parse(TODAY_ISO)) / 86_400_000);
 const extra = (name: string, age: number, i: number, phone: string) => ({

@@ -2,6 +2,8 @@
 import { supabase } from "@/lib/supabase";
 import type { Center, Hours, Off, Radius } from "@/lib/center";
 import type { Staff } from "@/lib/staff";
+import { TODAY_ISO, type Person } from "@/lib/elders";
+import type { LiveStatus } from "@/lib/widyu";
 
 const db = () => supabase!;
 
@@ -84,3 +86,58 @@ export async function changePassword(email: string, now: string, next: string) {
   const { error } = await db().auth.updateUser({ password: next });
   return error ? (error.code === "weak_password" ? "더 어려운 비밀번호로 바꿔 주세요" : "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요") : null;
 }
+
+// ── 어르신 (elders) ──
+/** info jsonb에 두는 칸: 화면 Person에서 따로 열이 있는 것 · 계산하는 나이를 뺀 나머지 */
+type PersonInfo = Omit<Person, "id" | "widyuId" | "state" | "manager" | "age">;
+type ElderRow = { id: string; widyu_id: number | null; manager_id: string | null; state: Person["state"]; info: PersonInfo };
+
+/** 오늘 기준 만 나이 */
+export const ageOf = (birth: string, today = new Date()) => {
+  const [y, m, d] = birth.split("-").map(Number);
+  return today.getFullYear() - y - (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d) ? 1 : 0);
+};
+
+const toPerson = (r: ElderRow, staff: Staff[]): Person => ({
+  ...r.info,
+  id: r.id,
+  widyuId: r.widyu_id ?? undefined,
+  // 시작 전 = 이용 시작일이 내일 이후 (기능정의서 5절). 날짜가 지나면 저절로 이용 중
+  state: r.state === "이용 종료" ? r.state : (r.info.startedOn ?? "") > TODAY_ISO ? "시작 전" : "이용 중",
+  manager: staff.find((s) => s.id === r.manager_id)?.name,
+  age: ageOf(r.info.birth),
+});
+const toRow = (p: Person, staff: Staff[]) => {
+  const { id: _id, widyuId, state, manager, age: _age, ...info } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return { widyu_id: widyuId ?? null, state, manager_id: staff.find((s) => s.name === manager)?.id ?? null, info };
+};
+
+export async function loadPeople(staff: Staff[]) {
+  const { data, error } = await db().from("elders").select().order("created_at").returns<ElderRow[]>();
+  if (error) throw error;
+  return data.map((r) => toPerson(r, staff));
+}
+
+/** 명단을 통째로 받아 달라진 분만 저장. 새로 등록한 분은 DB id로 바꾼 명단을 돌려준다 */
+export async function savePeople(prev: Person[], next: Person[], staff: Staff[]) {
+  return Promise.all(
+    next.map(async (p) => {
+      const old = prev.find((x) => x.id === p.id);
+      if (old && JSON.stringify(old) === JSON.stringify(p)) return p;
+      const q = old ? db().from("elders").update(toRow(p, staff)).eq("id", p.id) : db().from("elders").insert(toRow(p, staff));
+      const { data, error } = await q.select().single<ElderRow>();
+      if (error) throw error;
+      return toPerson(data, staff);
+    }),
+  );
+}
+
+// ── 중계 서버 (/api/widyu) ──
+async function relay<T>(path: string): Promise<T> {
+  const { data } = await db().auth.getSession();
+  const res = await fetch(path, { headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+  if (!res.ok) throw new Error(`${path} ${res.status}`);
+  return res.json();
+}
+/** 이어 둔 어르신들의 지금 상태. 키는 위듀 id(문자열) */
+export const fetchLive = (ids: number[]) => relay<Record<string, LiveStatus | null>>(`/api/widyu/live?ids=${ids.join(",")}`);
