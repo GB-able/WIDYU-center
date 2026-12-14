@@ -30,10 +30,10 @@ export function useFold() {
 
 /** lucide Watch + 위치 아이콘(MapPinOff)처럼 빗금. lucide에 WatchOff가 없다 */
 const WatchOff = createLucideIcon("WatchOff", [
-  ["path", { d: "M14.05 17.64A6 6 0 0 1 6.36 9.95M9.95 6.36A6 6 0 0 1 17.64 14.05" }],
-  ["path", { d: "m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.38 1.97" }],
-  ["path", { d: "m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.3-1.5" }],
-  ["path", { d: "m2 2 20 20" }],
+  ["path", { d: "M14.05 17.64A6 6 0 0 1 6.36 9.95M9.95 6.36A6 6 0 0 1 17.64 14.05", key: "w1" }],
+  ["path", { d: "m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.38 1.97", key: "w2" }],
+  ["path", { d: "m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.3-1.5", key: "w3" }],
+  ["path", { d: "m2 2 20 20", key: "w4" }],
 ]);
 
 /** 연락이 필요한 이유(확인할 일 종류)의 아이콘과 짧은 이름. 목록 줄 · 태그에서 같이 쓴다. */
@@ -51,6 +51,8 @@ const TAG_TONE = {
   /** 상태변화기록의 나쁨 쪽 값 (흰 줄 · 검은 판 위) */
   bad: "bg-brand-tint text-brand-ink",
   pickedBad: "bg-plate-2 text-brand-on-dark",
+  /** 어르신 명단의 이용 종료 (12/12: 다른 상태와 확실히 다르게) */
+  ended: "bg-ink-3 text-surface",
   /** 인수인계 글의 어르신 태그 (누르면 지도로) */
   brand: "bg-brand-tint text-brand-ink",
 } as const;

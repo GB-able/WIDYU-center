@@ -16,7 +16,7 @@ type Pt = { x: number; y: number };
 type LL = { lat: number; lng: number };
 
 // ponytail: 가짜 데이터는 동네 그림 좌표(x, y)라 센터를 실제 한 점에 놓고 환산한다. 실데이터가 위경도를 주면 지운다.
-const BASE = { lat: 37.6543, lng: 127.0565 };
+export const BASE = { lat: 37.6543, lng: 127.0565 };
 const ORIGIN = { x: 410, y: 420 }; // 그림 속 센터 자리
 const M_PER_UNIT = 250 / 112; // 그림에서 안심구역 250m = 112
 export const toLatLng = (p: Pt | LL) => {
@@ -30,6 +30,7 @@ export const toLatLng = (p: Pt | LL) => {
 const PANEL_SHIFT = 180;
 
 let sdk: Promise<void> | null = null;
+export { loadSdk };
 const loadSdk = () =>
   (sdk ??= new Promise<void>((resolve, reject) => {
     const s = document.createElement("script");
