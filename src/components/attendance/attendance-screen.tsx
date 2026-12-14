@@ -209,7 +209,7 @@ function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
 const BTN_MAIN = "h-8 rounded-control bg-brand-strong px-3 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong-hover";
 const BTN_SUB = "h-8 rounded-control bg-sunken px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-line hover:text-ink";
 
-/** 시각 고치기 칸: 직접 입실 · 퇴실 체크와 자동으로 된 시각 고치기가 같이 쓴다. 기본은 지금 시각 */
+/** 시각 수정 칸: 직접 입실 · 퇴실 체크와 자동으로 된 시각 수정가 같이 쓴다. 기본은 지금 시각 */
 type Edit = { which: "in" | "out"; fix: boolean };
 
 function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; picked: boolean; act: (a: Att, msg: string) => void; onAbsent: () => void }) {
@@ -233,7 +233,7 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
           <button
             type="button"
             onClick={() => setEdit({ which: a.st === "퇴실" ? "out" : "in", fix: true })}
-            title={`${a.st} 시각 고치기`}
+            title={`${a.st} 시각 수정`}
             className="group -mx-1 flex items-center rounded-control px-1 py-1"
           >
             <Tag tone={picked ? "picked" : "plain"}>{a.st}</Tag>

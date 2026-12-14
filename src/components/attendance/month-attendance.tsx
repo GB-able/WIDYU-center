@@ -52,7 +52,7 @@ function todayCell(a: Att): Cell {
 
 /**
  * 월간 출결 (structure.md 5-3, 12/7 시안 A 「글자 칸」): 어르신 × 날짜 표, 칸마다 구간 약어.
- * 지난 평일 칸 → 출결 고치기, 오늘 칸 → 오늘 출결 탭, 앞날 이용 요일 칸 → 결석 예정. 주말은 반응 없음.
+ * 지난 평일 칸 → 출결 수정, 오늘 칸 → 오늘 출결 탭, 앞날 이용 요일 칸 → 결석 예정. 주말은 반응 없음.
  */
 export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; onToday: () => void }) {
   const [month, setMonth] = useState(THIS_MONTH);
@@ -284,7 +284,7 @@ function WhyPick({ w }: { w: ReturnType<typeof useWhy> }) {
   );
 }
 
-/** 출결 고치기 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
+/** 출결 수정 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
 function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
   const [kind, setKind] = useState<"in" | "absent" | "none">(rec?.inn != null ? "in" : rec?.why ? "absent" : "none");
   const [inn, setInn] = useState(rec?.inn != null ? hm(rec.inn) : "09:00");
