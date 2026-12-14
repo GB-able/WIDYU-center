@@ -5,7 +5,7 @@ import { AppNav } from "@/components/app-nav";
 import { AttendanceScreen } from "@/components/attendance/attendance-screen";
 import { EldersScreen } from "@/components/elders/elders-screen";
 import { MapScreen } from "@/components/map/map-screen";
-import { RecordsScreen } from "@/components/records/records-screen";
+import { RecordsScreen, weekCount } from "@/components/records/records-screen";
 import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
@@ -28,6 +28,14 @@ export function App() {
 
   const [elders, setElders] = useState(seed);
   const [mapSel, setMapSel] = useState<string | null>("e01");
+  // 지도 정보 창 「상세 보기」 → 어르신 명단에서 그분 세부 페이지를 연 채로 (12/14: 상세 화면은 따로 두지 않음)
+  const [eldersOpen, setEldersOpen] = useState<string | null>(null);
+  const openDetail = (id: string) => {
+    setEldersOpen(id);
+    location.hash = "#elders";
+  };
+  // 명단을 떠나면 비운다: 메뉴로 다시 들어오면 아무도 열리지 않은 명단
+  if (eldersOpen && screen !== "어르신") setEldersOpen(null);
   // 무사하심이 된 줄이 1~2분 뒤 내려가도록 시계를 10초마다 갱신한다
   const [now, setNow] = useState(0); // 첫 화면에서는 시계를 읽지 않는다 (Next.js 사전 렌더)
   useEffect(() => {
@@ -77,9 +85,15 @@ export function App() {
 
   return (
     <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
-      <AppNav current={screen ?? ""} todo={waiting} unread={handovers.filter(isUnread).length} />
+      <AppNav
+        current={screen ?? ""}
+        todo={{
+          지도: [["확인할 일", waiting]],
+          "센터 기록": [["미작성", weekCount(records, 0).missing], ["안 읽음", handovers.filter(isUnread).length]],
+        }}
+      />
       {screen === "지도" ? (
-        <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} />
+        <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
       ) : screen === "출결" ? (
         <AttendanceScreen att={att} onChange={setAttOf} />
       ) : screen === "송영" ? (
@@ -87,7 +101,7 @@ export function App() {
       ) : screen === "센터 기록" ? (
         <RecordsScreen records={records} onSave={saveRecord} handovers={handovers} {...handoverActions} />
       ) : screen === "어르신" ? (
-        <EldersScreen onOpenMap={handoverActions.onOpenElder} />
+        <EldersScreen openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}

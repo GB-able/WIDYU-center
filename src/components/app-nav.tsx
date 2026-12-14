@@ -4,16 +4,20 @@ import { Bell, Bus, ClipboardCheck, LogOut, Map, NotebookPen, PanelLeftClose, Pa
 import { useFold } from "@/components/ui";
 
 const items = [
-  { label: "지도", icon: Map, href: "#map", attention: true },
+  { label: "지도", icon: Map, href: "#map" },
   { label: "출결", icon: ClipboardCheck, href: "#attendance" },
   { label: "송영", icon: Bus, href: "#transport" },
-  { label: "센터 기록", icon: NotebookPen, href: "#records", unreadCount: true },
+  { label: "센터 기록", icon: NotebookPen, href: "#records" },
   { label: "어르신", icon: Users, href: "#elders" },
   { label: "관리", icon: Settings, href: "#admin" },
 ];
 
-/** 메뉴. 접으면 아이콘만 남는다(개수는 아이콘 위 작은 숫자로). */
-export function AppNav({ current, todo, unread }: { current: string; todo: number; unread: number }) {
+/**
+ * 메뉴. 접으면 아이콘만 남는다.
+ * 메뉴 점은 한 가지 뜻: 그 화면에 내가 처리할 일이 있다(예: 센터 기록 = 미작성 · 안 읽음). 주황 점 하나로만 보인다(빨강은 주의 상태에만).
+ * 내역은 마우스를 올리면 「센터 기록 · 미작성 3 · 안 읽음 2」.
+ */
+export function AppNav({ current, todo }: { current: string; todo: Partial<Record<string, [string, number][]>> }) {
   // 좁은 화면에서는 접힌 채로 시작. ponytail: 손으로 바꾼 접힘은 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
   const [folded, setFolded] = useFold();
   const Toggle = folded ? PanelLeftOpen : PanelLeftClose;
@@ -29,41 +33,27 @@ export function AppNav({ current, todo, unread }: { current: string; todo: numbe
       </div>
 
       <ul className="flex flex-col gap-0.5">
-        {items.map(({ label, icon: Icon, href, unreadCount, attention }) => {
-          const count = attention ? todo : unreadCount ? unread : 0;
+        {items.map(({ label, icon: Icon, href }) => {
+          const parts = (todo[label] ?? []).filter(([, n]) => n);
+          const count = parts.reduce((sum, [, n]) => sum + n, 0);
+          const what = parts.map(([k, n]) => `${k} ${n}`).join(" · ");
           const on = label === current;
           return (
             <li key={label}>
               <a
                 href={href}
                 aria-current={on ? "page" : undefined}
-                aria-label={folded ? (count ? `${label} ${count}` : label) : undefined}
-                title={folded ? label : undefined}
+                aria-label={count ? `${label}, ${what}` : folded ? label : undefined}
+                title={count ? `${label} · ${what}` : folded ? label : undefined}
                 className={`relative flex h-10 items-center gap-3 rounded-control px-3 text-[15px] transition-colors ${
                   on ? "bg-surface font-semibold text-ink" : "text-ink-2 hover:bg-surface/50 hover:text-ink"
                 }`}
               >
                 <Icon size={18} strokeWidth={on ? 2.2 : 1.8} className={`shrink-0 ${on ? "text-brand" : "text-ink-3"}`} />
                 <span className={`flex-1 ${fade}`}>{label}</span>
+                {/* 처리할 일이 있으면 아이콘 위 주황 점. 펼쳐도 접어도 같은 자리 */}
                 {count ? (
-                  <span
-                    className={`min-w-6 rounded-full px-1.5 text-center text-[13px] leading-6 font-semibold ${fade} ${
-                      attention ? "bg-caution-tint text-caution" : "text-ink-3"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                ) : null}
-                {/* 접혔을 때만 아이콘 위 작은 개수 */}
-                {count ? (
-                  <span
-                    className={`absolute top-1 left-[26px] min-w-4 rounded-full px-1 text-center text-[11px] leading-4 font-semibold transition-opacity duration-200 ${
-                      folded ? "opacity-100" : "opacity-0"
-                    } ${attention ? "bg-caution text-white" : "bg-line-strong text-ink-2"}`}
-                    aria-hidden
-                  >
-                    {count}
-                  </span>
+                  <span className={`absolute top-[9px] left-[27px] size-2 rounded-full bg-brand ring-2 ${on ? "ring-surface" : "ring-canvas"}`} aria-hidden />
                 ) : null}
               </a>
             </li>

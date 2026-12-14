@@ -8,10 +8,10 @@ import { StatusBox } from "@/components/status-box";
 import { REASON, Tag, useSeconds } from "@/components/ui";
 import { CENTER, EVERY, NOW, clockAt, isHit, heartAt, lasting, withDate, liveBpm, minutesBetween, sinceText, type Elder, type Status } from "@/lib/dummy";
 
-type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void };
+type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void; onDetail: (id: string) => void };
 
 /** 고른 어르신: 확인할 일(이유 + 지금 상황) + 심박 요약 + 위치·워치·연락처. 심박 기록 · 처리 기록은 오른쪽 페이지로 */
-export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
+export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Props) {
   const it = x.item;
   // 오른쪽 페이지는 한 번에 하나. 같은 버튼을 다시 누르면 닫힌다.
   const [side, setSide] = useState<"heart" | "log" | null>(null);
@@ -88,7 +88,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog }: Props) {
       </dl>
 
       <footer className="bg-sunken/60 px-3 py-3">
-        <button type="button" className="flex h-10 w-full items-center justify-center gap-1 rounded-control bg-surface text-[14px] font-semibold text-ink-2 hover:text-ink">
+        <button type="button" onClick={() => onDetail(x.id)} className="flex h-10 w-full items-center justify-center gap-1 rounded-control bg-surface text-[14px] font-semibold text-ink-2 hover:text-ink">
           상세 보기
           <ChevronRight size={16} />
         </button>

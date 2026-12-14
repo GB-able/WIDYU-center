@@ -98,14 +98,17 @@ const HEAD =
  * 기본은 상태순(이용 중 → 시작 전 → 이용 종료, 이용 종료도 지우지 않고 보인다), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 바로 넣는다.
  */
 export function EldersScreen({
+  openFirst,
   onOpenMap,
 }: {
+  /** 들어오자마자 세부 페이지를 열 분 (지도 「상세 보기」) */
+  openFirst?: string | null;
   onOpenMap: (id: string) => void;
 }) {
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
   const [people, setPeople] = useState(seedPeople);
   const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openFirst ?? null);
   const [editing, setEditing] = useState<"info" | "end" | false>(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
