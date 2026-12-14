@@ -196,7 +196,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
       ) : screen === "센터 기록" ? (
         <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (
-        <EldersScreen me={me} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} />
+        <EldersScreen me={me} staff={staff} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} />
       ) : screen === "관리" ? (
         <ManageScreen staff={staff} onStaff={onStaff} people={people} center={center} onCenter={onCenter} />
       ) : (

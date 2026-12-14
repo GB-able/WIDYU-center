@@ -127,7 +127,7 @@ function Today({ me, att, onChange }: Props) {
               ))}
             </tbody>
           </table>
-          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : EMPTY[view]}</p>}
+          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : !scope.length ? "센터장이 배정하면 보여요" : EMPTY[view]}</p>}
         </div>
       </div>
 
