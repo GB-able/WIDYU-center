@@ -103,6 +103,7 @@ export function EldersScreen({
   onPeople: setPeople,
   openFirst,
   onOpenMap,
+  onZone,
 }: {
   me: Staff;
   /** 명단은 App에 있다: 송영 주소가 노선 관리 경유지로 이어진다 */
@@ -111,6 +112,8 @@ export function EldersScreen({
   /** 들어오자마자 세부 페이지를 열 분 (지도 「상세 보기」) */
   openFirst?: string | null;
   onOpenMap: (id: string) => void;
+  /** 「안심구역」: 지도로 가서 그분 안심구역 창을 연다 */
+  onZone: (id: string) => void;
 }) {
   // 담당자는 맡은 분만 보고, 등록 · 정보 수정 · 이용 종료는 센터장만 (기능정의서 2-3)
   const only = scopeOf(me);
@@ -388,6 +391,7 @@ export function EldersScreen({
           onOpenMap={
             open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
           }
+          onZone={open.state === "이용 중" ? () => onZone(open.id) : undefined}
         />
       ) : null}
       <Toast msg={toast} fixed />
@@ -519,6 +523,7 @@ function PersonPage({
   onEdit,
   onEnd,
   onOpenMap,
+  onZone,
 }: {
   p: Person;
   onClose: () => void;
@@ -526,6 +531,7 @@ function PersonPage({
   onEdit?: () => void;
   onEnd?: () => void;
   onOpenMap?: () => void;
+  onZone?: () => void;
 }) {
   const van = vanOf(p.id);
   const spot = p.ride ?? (p.homeAt ? { name: "집 앞" } : null);
@@ -618,6 +624,15 @@ function PersonPage({
             className="h-12 rounded-control bg-surface px-6 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
           >
             정보 수정
+          </button>
+        ) : null}
+        {onZone ? (
+          <button
+            type="button"
+            onClick={onZone}
+            className="h-12 rounded-control bg-surface px-6 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
+          >
+            안심구역
           </button>
         ) : null}
         {onOpenMap ? (

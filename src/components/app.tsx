@@ -103,6 +103,14 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
   };
   // 명단을 떠나면 비운다: 메뉴로 다시 들어오면 아무도 열리지 않은 명단
   if (eldersOpen && screen !== "어르신") setEldersOpen(null);
+  // 명단 세부 페이지 「안심구역」 → 지도에서 그분 안심구역 창을 연 채로 (structure.md 11-1)
+  const [zoneOpen, setZoneOpen] = useState<string | null>(null);
+  const openZone = (id: string) => {
+    setMapSel(id);
+    setZoneOpen(id);
+    location.hash = "#map";
+  };
+  if (zoneOpen && screen !== "지도") setZoneOpen(null);
   // 무사하심이 된 줄이 1~2분 뒤 내려가도록 시계를 10초마다 갱신한다
   const [now, setNow] = useState(0); // 첫 화면에서는 시계를 읽지 않는다 (Next.js 사전 렌더)
   useEffect(() => {
@@ -180,7 +188,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
       {/* key: 계정을 바꾸면 화면 안 거르기(담당자 고르기)도 처음부터 */}
       <Fragment key={me.id}>
       {screen === "지도" ? (
-        <MapScreen elders={mine} people={minePeople} center={center} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
+        <MapScreen elders={mine} people={minePeople} center={center} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} zoneFirst={zoneOpen} />
       ) : screen === "출결" ? (
         <AttendanceScreen me={me} att={att} onChange={setAttOf} />
       ) : screen === "송영" ? (
@@ -188,7 +196,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
       ) : screen === "센터 기록" ? (
         <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (
-        <EldersScreen me={me} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
+        <EldersScreen me={me} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} />
       ) : screen === "관리" ? (
         <ManageScreen staff={staff} onStaff={onStaff} people={people} center={center} onCenter={onCenter} />
       ) : (
