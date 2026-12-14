@@ -341,7 +341,8 @@ export function EldersScreen({
           onSave={(p) => {
             setPeople([...people, p]);
             setAdding(false);
-            setToast(LIVE ? `${p.name} 님을 등록했어요. 위듀 계정을 이으면 지도에 나와요` : `${p.name} 님은 내일부터 출결 · 송영에 나와요`);
+            const when = p.startedOn === TOMORROW ? "내일" : `${Number(p.startedOn!.slice(5, 7))}월 ${Number(p.startedOn!.slice(8))}일`;
+            setToast(p.state === "시작 전" ? `${p.name} 님은 ${when}부터 출결 · 송영에 나와요` : `${p.name} 님을 등록했어요. 오늘부터 이용 중이에요`);
           }}
         />
       ) : open?.state === "이용 종료" ? (
@@ -912,6 +913,8 @@ function RegisterForm({
     o?.service ?? "주간보호",
   );
   const [days, setDays] = useState<string[]>(o?.days ?? [...WEEK]);
+  // 이용 시작일 (12/14): 등록 · 수정 모두. 내일 이후면 시작 전, 오늘 이전이면 이용 중 (기능정의서 5절)
+  const [start, setStart] = useState(o?.startedOn ?? (LIVE ? TODAY_ISO : TOMORROW));
   const [manager, setManager] = useState(o?.manager ?? managers[0]);
   // 더미 분들은 집 이름 · 핀이 없어 「집」 · 주소 자리로 채운다
   const [home, setHome] = useState<Draft>(
@@ -955,6 +958,8 @@ function RegisterForm({
           ? "인정번호를 L과 숫자 10자리로 넣어 주세요"
           : !until
             ? "인정 유효기간을 넣어 주세요"
+            : !start
+              ? "이용 시작일을 넣어 주세요"
             : !days.length
               ? "이용 요일을 하나 이상 골라 주세요"
               : !home.name.trim()
@@ -1055,6 +1060,10 @@ function RegisterForm({
         </label>
         {radios("본인부담", COPAYS, (v) => copay === v, setCopay)}
         {radios("서비스", SERVICES, (v) => service === v, setService)}
+        <label className="flex items-center gap-2">
+          <span className={LABEL}>이용 시작일</span>
+          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} w-44`} />
+        </label>
         <div
           role="group"
           aria-label="이용 요일"
@@ -1211,10 +1220,9 @@ function RegisterForm({
             onSave({
               id: `n${Date.now()}`,
               guardians: [],
-              // live는 고른 날부터 바로 이용 중(지도에 나옴). demo는 내일부터 (12/12)
-              state: LIVE ? "이용 중" : "시작 전",
-              startedOn: LIVE ? TODAY_ISO : TOMORROW,
               ...o,
+              state: start > TODAY_ISO ? "시작 전" : "이용 중",
+              startedOn: start,
               name: name.trim(),
               age: ageOf(birth),
               sex,
