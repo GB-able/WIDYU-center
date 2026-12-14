@@ -15,10 +15,11 @@ type Props = {
   onSelect: (id: string | null) => void;
   onStatus: (id: string, status: Status) => void;
   onLog: (id: string, text: string) => void;
+  onDetail: (id: string) => void;
 };
 
 /** 지도: 「누가 어디 계신가」와 「지금 확인할 일」을 한 화면에서. 처리(상황 바꾸기 · 기록)는 정보 창에서. */
-export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, onLog }: Props) {
+export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, onLog, onDetail }: Props) {
   const [folded, setPref] = useFold(); // 좁은 화면에서는 어르신 목록을 접은 채로 시작
   const elders = dropSettled(all, now);
   const groups = groupElders(elders);
@@ -43,7 +44,7 @@ export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, on
               <PanelLeftOpen size={19} />
             </button>
           ) : null}
-          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => onSelect(null)} onStatus={onStatus} onLog={onLog} /> : null}
+          {selected ? <ElderPanel key={selected.id} elder={selected} onClose={() => onSelect(null)} onStatus={onStatus} onLog={onLog} onDetail={onDetail} /> : null}
         </div>
       </main>
     </>
