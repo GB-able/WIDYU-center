@@ -913,8 +913,8 @@ function RegisterForm({
     o?.service ?? "주간보호",
   );
   const [days, setDays] = useState<string[]>(o?.days ?? [...WEEK]);
-  // 이용 시작일 (12/14): 새 등록만. 내일 이후면 시작 전, 오늘 이전이면 바로 이용 중 (기능정의서 5절)
-  const [start, setStart] = useState(LIVE ? TODAY_ISO : TOMORROW);
+  // 이용 시작일 (12/14): 등록 · 수정 모두. 내일 이후면 시작 전, 오늘 이전이면 이용 중 (기능정의서 5절)
+  const [start, setStart] = useState(o?.startedOn ?? (LIVE ? TODAY_ISO : TOMORROW));
   const [manager, setManager] = useState(o?.manager ?? managers[0]);
   // 더미 분들은 집 이름 · 핀이 없어 「집」 · 주소 자리로 채운다
   const [home, setHome] = useState<Draft>(
@@ -958,7 +958,7 @@ function RegisterForm({
           ? "인정번호를 L과 숫자 10자리로 넣어 주세요"
           : !until
             ? "인정 유효기간을 넣어 주세요"
-            : !o && !start
+            : !start
               ? "이용 시작일을 넣어 주세요"
             : !days.length
               ? "이용 요일을 하나 이상 골라 주세요"
@@ -1060,12 +1060,10 @@ function RegisterForm({
         </label>
         {radios("본인부담", COPAYS, (v) => copay === v, setCopay)}
         {radios("서비스", SERVICES, (v) => service === v, setService)}
-        {o ? null : (
-          <label className="flex items-center gap-2">
-            <span className={LABEL}>이용 시작일</span>
-            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} w-44`} />
-          </label>
-        )}
+        <label className="flex items-center gap-2">
+          <span className={LABEL}>이용 시작일</span>
+          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={`${FIELD} w-44`} />
+        </label>
         <div
           role="group"
           aria-label="이용 요일"
@@ -1222,9 +1220,9 @@ function RegisterForm({
             onSave({
               id: `n${Date.now()}`,
               guardians: [],
+              ...o,
               state: start > TODAY_ISO ? "시작 전" : "이용 중",
               startedOn: start,
-              ...o,
               name: name.trim(),
               age: ageOf(birth),
               sex,
