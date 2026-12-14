@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { AddressPicker } from "@/components/elders/address-picker";
+import { SeniorPick } from "@/components/elders/senior-pick";
+import { LIVE } from "@/lib/supabase";
+import type { Senior } from "@/lib/widyu";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import {
@@ -336,11 +339,12 @@ export function EldersScreen({
       {adding ? (
         <RegisterPage
           managers={managers}
+          taken={new Set(people.flatMap((p) => (p.widyuId ? [p.widyuId] : [])))}
           onClose={() => setAdding(false)}
           onSave={(p) => {
             setPeople([...people, p]);
             setAdding(false);
-            setToast(`${p.name} 님은 내일부터 출결 · 송영에 나와요`);
+            setToast(LIVE ? `${p.name} 님을 등록했어요. 지금부터 지도에 나와요` : `${p.name} 님은 내일부터 출결 · 송영에 나와요`);
           }}
         />
       ) : open?.state === "이용 종료" ? (
@@ -855,23 +859,29 @@ const LABEL =
 function RegisterPage({
   init,
   managers,
+  taken,
   onClose,
   onSave,
 }: {
   managers: string[];
+  /** live 새 등록: 이미 이어 둔 위듀 id (고를 수 없음) */
+  taken?: Set<number>;
   /** 있으면 정보 수정(structure.md 11절 「어르신 정보 창」): 그분 값으로 채워 열고, 칸에 없는 정보(상태 · 시작일 · 보호자)는 그대로 둔다 */
   init?: Person;
   onClose: () => void;
   onSave: (p: Person) => void;
 }) {
+  // live 새 등록은 위듀 어르신을 먼저 고른다 (12/14 결정, 8절 34)
+  const [picked, setPicked] = useState<Senior | null>(null);
+  const picking = LIVE && !init && !picked;
   return (
     <SidePage
-      title={init ? "정보 수정" : "어르신 등록"}
-      sub={init?.name}
+      title={init ? "정보 수정" : picking ? "어르신 등록 · 위듀에서 고르기" : "어르신 등록"}
+      sub={init?.name ?? picked?.name}
       onClose={onClose}
       top="top-0"
     >
-      <RegisterForm init={init} managers={managers} onSave={onSave} />
+      {picking ? <SeniorPick taken={taken ?? new Set()} onPick={setPicked} /> : <RegisterForm init={init} widyu={picked ?? undefined} managers={managers} onSave={onSave} />}
     </SidePage>
   );
 }
@@ -882,14 +892,17 @@ const ageOf = (birth: string) =>
 
 function RegisterForm({
   init: o,
+  widyu,
   managers,
   onSave,
 }: {
   init?: Person;
+  /** live: 고른 위듀 어르신. 이름은 위듀 이름 그대로(고칠 수 없음) */
+  widyu?: Senior;
   managers: string[];
   onSave: (p: Person) => void;
 }) {
-  const [name, setName] = useState(o?.name ?? "");
+  const [name, setName] = useState(o?.name ?? widyu?.name ?? "");
   const [sex, setSex] = useState<Person["sex"]>(o?.sex ?? "여");
   const [birth, setBirth] = useState(o?.birth ?? "");
   const [grade, setGrade] = useState<Grade | null>(o?.grade ?? null);
@@ -995,10 +1008,12 @@ function RegisterForm({
         <label className="flex items-center gap-2">
           <span className={LABEL}>이름</span>
           <input
+            readOnly={!!widyu || !!o?.widyuId}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="홍길동"
-            className={`${FIELD} w-40`}
+            title={widyu || o?.widyuId ? "위듀 이름 그대로 써요" : undefined}
+            className={`${FIELD} w-40 read-only:text-ink-2`}
           />
         </label>
         {radios("성별", ["여", "남"] as const, (v) => sex === v, setSex)}
@@ -1196,9 +1211,11 @@ function RegisterForm({
             onSave({
               id: `n${Date.now()}`,
               guardians: [],
-              state: "시작 전",
-              startedOn: TOMORROW,
+              // live는 고른 날부터 바로 이용 중(지도에 나옴). demo는 내일부터 (12/12)
+              state: LIVE ? "이용 중" : "시작 전",
+              startedOn: LIVE ? TODAY_ISO : TOMORROW,
               ...o,
+              widyuId: o?.widyuId ?? widyu?.memberId,
               name: name.trim(),
               age: ageOf(birth),
               sex,

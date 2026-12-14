@@ -24,7 +24,8 @@ const SORTS = {
 type SortKey = keyof typeof SORTS;
 
 type Groups = { urgent: Elder[]; rest: Elder[] };
-type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void };
+/** asOf: live는 실제 시각(「12월 14일 15:02」), demo는 기준 시각 */
+type Props = { groups: Groups; selectedId: string | null; onSelect: (id: string) => void; asOf?: string };
 
 /**
  * 어르신 목록. 메뉴처럼 접고 편다: 접으면 폭이 0이 되어 지도가 메뉴 바로 옆까지 넓어지고,
@@ -43,7 +44,7 @@ export function ElderList({ folded, onFold, ...props }: Props & { folded: boolea
 }
 
 /** 어르신 목록: 연락이 필요한 어르신(확인할 일이 있는 분, 종류 상관없이) / 그 밖의 어르신. */
-function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { folded: boolean; onFold: () => void }) {
+function ListPanel({ groups, selectedId, onSelect, folded, onFold, asOf }: Props & { folded: boolean; onFold: () => void }) {
   const waiting = groups.urgent.filter((x) => x.item?.status === "확인 필요").length;
   const total = groups.urgent.length + groups.rest.length;
   const [place, setPlace] = useState<PlaceFilter>(PLACE_FILTERS[0]);
@@ -60,7 +61,7 @@ function ListPanel({ groups, selectedId, onSelect, folded, onFold }: Props & { f
           담당 어르신 <span className="font-semibold text-ink-2 tabular-nums">{total}명</span>
         </span>
         <span className="ml-auto tabular-nums">
-          {TODAY} {NOW} 기준
+          {asOf ?? `${TODAY} ${NOW}`} 기준
         </span>
       </p>
       <div className="flex items-center gap-2 pr-4 pb-1 pl-1">
@@ -231,7 +232,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
           <span className={`text-[12px] ${sub}`}>BPM</span>
         </span>
         <span className={`truncate text-[13px] ${sub}`}>
-          {x.place === "last" ? `위치 없음 · 마지막 ${x.locRx}` : `${PLACE[x.place]} · ${x.placeNote}`}
+          {x.place === "last" ? (x.locRx ? `위치 없음 · 마지막 ${x.locRx}` : "위치 없음") : [PLACE[x.place], x.placeNote].filter(Boolean).join(" · ")}
         </span>
       </button>
     </li>

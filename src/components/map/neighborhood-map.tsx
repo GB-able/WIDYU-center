@@ -47,11 +47,19 @@ const places = [
   { name: "햇살도서관", x: 548, y: 682 },
 ];
 
-type Props = { elders: Elder[]; radius: number; selectedId: string | null; onSelect: (id: string) => void; onZone: () => void };
+type Props = {
+  elders: Elder[];
+  radius: number;
+  /** live: 실제 센터 자리 · 이름. 있으면 송영 차량 · 경로는 그리지 않는다(송영은 아직 더미) */
+  live?: { name: string; at: { lat: number; lng: number } };
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onZone: () => void;
+};
 
 /** 동네 지도: 센터 묶음 · 센터와 차량 밖에 계신 분 · 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
-export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }: Props) {
-  const outside = elders.filter((x) => x.pos);
+export function NeighborhoodMap({ elders, radius, live, selectedId, onSelect, onZone }: Props) {
+  const outside = elders.filter((x) => x.pos ?? x.ll);
   const inCenter = elders.filter((x) => x.place === "center");
   const inVan = elders.filter((x) => x.place === "van");
   // 한 번에 한 표시만 열린다. null이면 고른 어르신을 따라간다(센터·차량 안의 분이면 그 표시가 열림).
@@ -62,7 +70,7 @@ export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }
     setPlace(null);
   }
   const sel = elders.find((x) => x.id === selectedId);
-  const active = place ?? (sel?.place === "center" ? "center" : sel?.place === "van" ? "van" : sel?.pos ? sel.id : "none");
+  const active = place ?? (sel?.place === "center" ? "center" : sel?.place === "van" ? "van" : (sel?.pos ?? sel?.ll) ? sel.id : "none");
   const toggle = (k: "center" | "van") => setPlace(active === k ? "none" : k);
   const [kakao, setKakao] = useState(!!KAKAO_KEY);
 
@@ -74,7 +82,7 @@ export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }
       node: (
         <PlaceMarker
           kind="center"
-          title={CENTER.name}
+          title={live?.name ?? CENTER.name}
           sub={`${inCenter.length}명`}
           count={inCenter.length}
           members={inCenter}
@@ -106,11 +114,11 @@ export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }
     },
     ...outside.map((x) => ({
       key: x.id,
-      p: x.pos!,
+      p: x.ll ?? x.pos!,
       z: active === x.id ? 10 : 1,
       node: <PersonMarker elder={x} selected={active === x.id} onSelect={(id) => (onSelect(id), setPlace(null))} />,
     })),
-  ] satisfies Pin[];
+  ].filter((x) => !live || x.key !== "van") satisfies Pin[];
 
   const tools = (act?: { zoomIn: () => void; zoomOut: () => void; fit: () => void }) => (
     <div className="absolute right-4 bottom-4 z-10 flex items-center gap-2">
@@ -129,7 +137,14 @@ export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }
   if (kakao)
     return (
       <div className="relative min-w-0 flex-1 overflow-hidden bg-[#F5F5F3]">
-        <KakaoMap center={CENTER} radius={radius} routes={van.road} pins={pins.map((x) => (x.key === "van" ? { ...x, p: van.ll } : x))} onFail={() => setKakao(false)} tools={tools} />
+        <KakaoMap
+          center={live?.at ?? CENTER}
+          radius={radius}
+          routes={live ? { travelled: [], ahead: [] } : van.road}
+          pins={pins.map((x) => (x.key === "center" && live ? { ...x, p: live.at } : x.key === "van" ? { ...x, p: van.ll } : x))}
+          onFail={() => setKakao(false)}
+          tools={tools}
+        />
       </div>
     );
 
@@ -213,7 +228,8 @@ export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }
 
       {/* 표시는 축소하지 않는다: 좌표만 줄여서 놓는다 */}
       <div className="absolute inset-0">
-        {pins.map((x) => (
+        {/* 그림 지도는 가짜 좌표만 놓는다(live 위경도 표시는 카카오 지도에서만) */}
+        {pins.flatMap((x) => ("x" in x.p ? [{ ...x, p: x.p }] : [])).map((x) => (
           <div key={x.key} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ ...at(x.p), zIndex: x.z }}>
             {x.node}
           </div>

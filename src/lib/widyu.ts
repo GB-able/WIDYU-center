@@ -36,13 +36,20 @@ export async function widyu<T>(path: string): Promise<T> {
   throw new Error(`위듀 ${path} 권한 없음`);
 }
 
-/** 로그인한 센터 직원(Supabase 토큰)인지. 아니면 null */
-const sb = process.env.NEXT_PUBLIC_SUPABASE_URL ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!) : null;
-export async function staffUser(req: Request) {
+/**
+ * 센터의 활성 직원이면 그 사람 권한(RLS)으로 읽는 Supabase 클라이언트, 아니면 null.
+ * 로그인만 한 사람(직원 줄 없음 · 비활성)은 위듀 데이터를 못 본다.
+ */
+export async function staffClient(req: Request) {
   const jwt = req.headers.get("authorization")?.replace(/^Bearer /, "");
-  if (!sb || !jwt) return null;
-  const { data } = await sb.auth.getUser(jwt);
-  return data.user;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url || !jwt) return null;
+  const sb = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false },
+  });
+  const { data } = await sb.rpc("my_center");
+  return data ? sb : null;
 }
 
 export type Senior = { memberId: number; name: string; profileImage: string | null };

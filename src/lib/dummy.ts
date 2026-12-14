@@ -66,6 +66,9 @@ export type Elder = {
   phone: string; // 본인 (워치 번호)
   family: { name: string; relation: string; phone: string }; // 가족 대표
   pos?: { x: number; y: number }; // 지도에 따로 그리는 분만 (센터·차량·위치 모름 제외)
+  /** live: 실제 위경도(센터 안이면 없음)와 센터 이름. 있으면 가짜 시계 · 심박 흔들림을 쓰지 않는다 (src/lib/live-map.ts) */
+  ll?: { lat: number; lng: number };
+  live?: { centerName: string };
 };
 
 export const NOW = "14:12";

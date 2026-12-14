@@ -7,6 +7,7 @@ import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
 import { ZonePage } from "@/components/map/zone-page";
 import { NoticeBanner } from "@/components/notice-banner";
+import { LIVE } from "@/lib/supabase";
 import { dropSettled, groupElders, type Elder, type Status } from "@/lib/dummy";
 import type { Center } from "@/lib/center";
 import type { Person } from "@/lib/elders";
@@ -34,14 +35,15 @@ export function MapScreen({ elders: all, people, center, now, selectedId, onSele
   const elders = dropSettled(all, now);
   const groups = groupElders(elders);
   const selected = elders.find((x) => x.id === selectedId) ?? null;
+  const asOf = LIVE && now ? new Date(now).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : undefined;
   return (
     <>
       {/* 메뉴 | 어르신 목록 | 지도를 구분선으로 나누고, 지도는 나머지를 꽉 채운다 */}
-      <ElderList groups={groups} selectedId={selectedId} onSelect={onSelect} folded={folded} onFold={() => setPref(true)} />
+      <ElderList groups={groups} selectedId={selectedId} onSelect={onSelect} folded={folded} onFold={() => setPref(true)} asOf={asOf} />
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <NoticeBanner />
         <div data-folded={folded || undefined} className="group/map relative flex min-h-0 flex-1">
-          <NeighborhoodMap elders={elders} radius={center.radius} selectedId={selectedId} onSelect={onSelect} onZone={() => setZone(true)} />
+          <NeighborhoodMap elders={elders} radius={center.radius} live={LIVE ? { name: center.name, at: center.at } : undefined} selectedId={selectedId} onSelect={onSelect} onZone={() => setZone(true)} />
           {/* 목록을 접으면 왼쪽 아래 동그란 펼치기 버튼. 정보 창은 이 버튼 위까지만 내려온다(data-folded). */}
           {folded ? (
             <button
