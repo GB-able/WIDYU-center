@@ -32,6 +32,7 @@ import {
   type Person,
 } from "@/lib/elders";
 import { HOMES, vanOf } from "@/lib/transport";
+import { scopeOf, type Staff } from "@/lib/staff";
 
 const MANAGERS = [...new Set(elders.map((x) => x.manager))];
 const opts = (
@@ -98,13 +99,17 @@ const HEAD =
  * 기본은 상태순(이용 중 → 시작 전 → 이용 종료, 이용 종료도 지우지 않고 보인다), 같은 상태 안은 가나다. 새 분은 「어르신 등록」에서 바로 넣는다.
  */
 export function EldersScreen({
+  me,
   openFirst,
   onOpenMap,
 }: {
+  me: Staff;
   /** 들어오자마자 세부 페이지를 열 분 (지도 「상세 보기」) */
   openFirst?: string | null;
   onOpenMap: (id: string) => void;
 }) {
+  // 담당자는 맡은 분만 보고, 등록 · 정보 수정 · 이용 종료는 센터장만 (기능정의서 2-3)
+  const only = scopeOf(me);
   // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
   const [people, setPeople] = useState(seedPeople);
   const [adding, setAdding] = useState(false);
@@ -141,6 +146,7 @@ export function EldersScreen({
   const rows = people
     .filter(
       (p) =>
+        (!only || p.manager === only) &&
         (!q || p.name.includes(q) || !!p.manager?.includes(q)) &&
         active.every((k) => MATCH[k](p, f[k]!)),
     )
@@ -213,13 +219,15 @@ export function EldersScreen({
           <span className="flex shrink-0 items-center gap-3">
             <span className="text-[14px] text-ink-3">{rows.length}명</span>
             <SortSelect value={sort} onChange={setSort} options={SORTS} />
-            <button
-              type="button"
-              onClick={() => (setToast(null), setOpenId(null), setAdding(true))}
-              className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover"
-            >
-              어르신 등록
-            </button>
+            {only ? null : (
+              <button
+                type="button"
+                onClick={() => (setToast(null), setOpenId(null), setAdding(true))}
+                className="h-10 rounded-control bg-brand-strong px-3.5 text-[14px] font-bold text-white transition-colors hover:bg-brand-strong-hover"
+              >
+                어르신 등록
+              </button>
+            )}
           </span>
         </div>
 
@@ -373,8 +381,8 @@ export function EldersScreen({
           key={open.id}
           p={open}
           onClose={() => setOpenId(null)}
-          onEdit={() => (setToast(null), setEditing("info"))}
-          onEnd={() => (setToast(null), setEditing("end"))}
+          onEdit={only ? undefined : () => (setToast(null), setEditing("info"))}
+          onEnd={only ? undefined : () => (setToast(null), setEditing("end"))}
           onOpenMap={
             open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
           }
@@ -512,8 +520,9 @@ function PersonPage({
 }: {
   p: Person;
   onClose: () => void;
-  onEdit: () => void;
-  onEnd: () => void;
+  /** 센터장만. 담당자에게는 버튼이 없다 */
+  onEdit?: () => void;
+  onEnd?: () => void;
   onOpenMap?: () => void;
 }) {
   const van = vanOf(p.id);
@@ -590,21 +599,25 @@ function PersonPage({
           />
         </Section>
       </div>
-      <footer className="flex gap-2 px-5 py-4">
-        <button
-          type="button"
-          onClick={onEnd}
-          className="mr-auto h-12 rounded-control bg-surface px-4 text-[15px] font-semibold text-caution transition-colors hover:bg-caution-tint"
-        >
-          이용 종료
-        </button>
-        <button
-          type="button"
-          onClick={onEdit}
-          className="h-12 rounded-control bg-surface px-6 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
-        >
-          정보 수정
-        </button>
+      <footer className="flex justify-end gap-2 px-5 py-4">
+        {onEnd ? (
+          <button
+            type="button"
+            onClick={onEnd}
+            className="mr-auto h-12 rounded-control bg-surface px-4 text-[15px] font-semibold text-caution transition-colors hover:bg-caution-tint"
+          >
+            이용 종료
+          </button>
+        ) : null}
+        {onEdit ? (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="h-12 rounded-control bg-surface px-6 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
+          >
+            정보 수정
+          </button>
+        ) : null}
         {onOpenMap ? (
           <button type="button" onClick={onOpenMap} className={SAVE}>
             지도에서 보기

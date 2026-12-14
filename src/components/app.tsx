@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { AppNav } from "@/components/app-nav";
 import { LoginScreen } from "@/components/login/login-screen";
 import { useToast } from "@/components/login/parts";
@@ -14,7 +14,7 @@ import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter } from "@/lib/center";
-import { eldersOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
+import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { MY_NAME, isUnread, seedHandovers } from "@/lib/handover";
@@ -137,7 +137,11 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
   // ponytail: 송영 체크도 화면 안에서만. 센터 하차 · 센터 승차는 출결 입실 · 퇴실 시각을 그대로 쓴다.
   const [rides, setRides] = useState(seedRides);
   const setRideOf = (id: string, r: Ride) => setRides((all) => ({ ...all, [id]: r }));
-  const needs = elders.filter((x) => x.item?.status === "확인 필요");
+  // 담당자는 맡은 어르신만 (기능정의서 2-3). 인수인계는 어르신 태그가 없는 글도 본다
+  const only = scopeOf(me);
+  const mine = only ? elders.filter((x) => x.manager === only) : elders;
+  const seen = only ? handovers.filter((h) => !h.elderId || mine.some((x) => x.id === h.elderId)) : handovers;
+  const needs = mine.filter((x) => x.item?.status === "확인 필요");
   const sample = elders.find((x) => x.name === "김영순")!;
 
   return (
@@ -146,7 +150,7 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
         current={screen ?? ""}
         todo={{
           지도: [["확인할 일", needs.length]],
-          "센터 기록": [["미작성", weekCount(records, 0).missing], ["안 읽음", handovers.filter(isUnread).length]],
+          "센터 기록": [["미작성", weekCount(records, 0, only).missing], ["안 읽음", seen.filter(isUnread).length]],
         }}
         me={me}
         others={staff.filter((s) => s.active && s.id !== me.id)}
@@ -161,21 +165,24 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
         onSwitch={(s) => (onMe(s), show(`${s.name} ${s.role}으로 보고 있어요`))}
         onLogout={logout}
       />
+      {/* key: 계정을 바꾸면 화면 안 거르기(담당자 고르기)도 처음부터 */}
+      <Fragment key={me.id}>
       {screen === "지도" ? (
-        <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
+        <MapScreen elders={mine} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
       ) : screen === "출결" ? (
-        <AttendanceScreen att={att} onChange={setAttOf} />
+        <AttendanceScreen me={me} att={att} onChange={setAttOf} />
       ) : screen === "송영" ? (
-        <TransportScreen att={att} rides={rides} onAtt={setAttOf} onRide={setRideOf} />
+        <TransportScreen me={me} att={att} rides={rides} onAtt={setAttOf} onRide={setRideOf} />
       ) : screen === "센터 기록" ? (
-        <RecordsScreen records={records} onSave={saveRecord} handovers={handovers} {...handoverActions} />
+        <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (
-        <EldersScreen openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
+        <EldersScreen me={me} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
       ) : screen === "관리" ? (
         <ManageScreen staff={staff} onStaff={onStaff} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}
+      </Fragment>
 
       {info ? (
         <MyInfoPage

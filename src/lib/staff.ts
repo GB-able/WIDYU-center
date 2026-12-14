@@ -9,6 +9,9 @@ export const seedStaff = (): Staff[] => [
   { id: "s4", name: "한도현", role: "담당자", phone: "010-0000-1004", email: "dohyun@example.com", active: true },
 ];
 
+/** 담당자는 맡은 어르신만 본다(기능정의서 2-3): 거를 담당자 이름. 센터장은 전체(undefined) */
+export const scopeOf = (s: Staff) => (s.role === "담당자" ? s.name : undefined);
+
 /** 담당자별 맡은 어르신 수 (이용 중만) */
 export const eldersOf = (() => {
   const n: Record<string, number> = {};

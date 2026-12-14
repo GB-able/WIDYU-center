@@ -6,6 +6,7 @@ import { SidePage, Timeline } from "@/components/item-history";
 import { RADIO, SAVE, Tag, Toast } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { ME, NOW, elders, type Elder } from "@/lib/dummy";
+import { scopeOf, type Staff } from "@/lib/staff";
 import {
   ABSENT_WHY,
   THIS_MONTH,
@@ -54,10 +55,11 @@ function todayCell(a: Att): Cell {
  * 월간 출결 (structure.md 5-3, 12/7 시안 A 「글자 칸」): 어르신 × 날짜 표, 칸마다 구간 약어.
  * 지난 평일 칸 → 출결 수정, 오늘 칸 → 오늘 출결 탭, 앞날 이용 요일 칸 → 결석 예정. 주말은 반응 없음.
  */
-export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; onToday: () => void }) {
+export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<string, Att>; onToday: () => void }) {
+  const only = scopeOf(me);
   const [month, setMonth] = useState(THIS_MONTH);
   const [query, setQuery] = useState("");
-  const [manager, setManager] = useState("");
+  const [manager, setManager] = useState(only ?? "");
   // ponytail: 고친 기록 · 결석 예정은 화면 안에서만. Supabase 연결 때 출결 테이블에 저장한다.
   const [recs, setRecs] = useState(seedMonthsOnce);
   const [open, setOpen] = useState<{ id: string; d: number } | null>(null);
@@ -112,7 +114,7 @@ export function MonthAttendance({ att, onToday }: { att: Record<string, Att>; on
           </button>
         </div>
         <NameSearch value={query} onChange={setQuery} />
-        <ManagerSelect value={manager} onChange={setManager} />
+        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
         <button
           type="button"
           onClick={() => setToast("엑셀로 내보냈어요 (시연 · 파일은 만들지 않아요)")}
