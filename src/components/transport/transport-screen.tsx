@@ -8,7 +8,7 @@ import { Drivers } from "@/components/transport/drivers";
 import { ManagerSelect, NameSearch, SortSelect } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
-import { NOW_MIN, hm, type Att } from "@/lib/attendance";
+import { nowMin, hm, type Att } from "@/lib/attendance";
 import { scopeOf, type Staff } from "@/lib/staff";
 import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Spot, type Stop, type When } from "@/lib/transport";
 
@@ -141,7 +141,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
   };
   const say = (x: Elder, msg: string) => setToast(`${x.name} 님 ${msg}`);
   const check = (l: Line, which: Which) => {
-    apply(l, which, NOW_MIN);
+    apply(l, which, nowMin());
     const label = LABEL[l.route.when][which];
     const tail = l.route.when === "등원" ? (which === "up" ? " · 출결 송영 중" : ` · 입실 ${NOW}`) : which === "up" ? ` · 퇴실 ${NOW}` : "";
     say(l.stop.elder, `${label} 체크했어요${tail}`);
@@ -152,7 +152,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
   };
   const batch = (lines: Line[], which: Which) => {
     if (!lines.length) return;
-    lines.forEach((l) => apply(l, which, NOW_MIN));
+    lines.forEach((l) => apply(l, which, nowMin()));
     setToast(`${lines.length}명 일괄 ${which === "up" ? "승차" : "하차"} 처리했어요`);
   };
 
@@ -403,11 +403,11 @@ function Overlay({ title, onClose, onEnter, children }: { title: string; onClose
 
 /** 승차 · 하차 시각 수정 + 체크 풀기. 지금보다 늦거나, 하차가 승차보다 이르면 막는다 */
 function TimeEdit({ label, leg, a, which, morning, undoBlock, onClose, onSave }: { label: string; leg: Leg; a: Att; which: Which; morning: boolean; undoBlock?: string; onClose: () => void; onSave: (m: number | undefined) => void }) {
-  const [t, setT] = useState(hm(leg[which]?.at ?? NOW_MIN));
+  const [t, setT] = useState(hm(leg[which]?.at ?? nowMin()));
   const m = toMin(t);
   const err = !/^\d\d:\d\d$/.test(t)
     ? "시각을 넣어 주세요"
-    : m > NOW_MIN
+    : m > nowMin()
       ? "지금보다 늦을 수 없어요"
       : which === "up" && leg.down && m >= leg.down.at
         ? "하차보다 일러야 해요"

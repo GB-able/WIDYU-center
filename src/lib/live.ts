@@ -6,6 +6,7 @@ import { TODAY_ISO, type Person } from "@/lib/elders";
 import type { LiveStatus } from "@/lib/widyu";
 import type { ItemRow } from "@/lib/live-map";
 import type { Status } from "@/lib/dummy";
+import type { AttDbRow } from "@/lib/attendance";
 
 const db = () => supabase!;
 
@@ -156,4 +157,18 @@ export const addItemLog = async (itemId: string, at: string, by: string, text: s
 export async function saveItemStatus(itemId: string, status: Status, at: string, by: string, text: string) {
   ok(await db().from("items").update({ status, changed_at: at, changed_by: by }).eq("id", itemId));
   await addItemLog(itemId, at, by, text);
+}
+
+// ── 출결 (attendance · attendance_logs) ──
+// ponytail: 센터 출결을 처음부터 통째로 읽는다(월간 출결이 앞 달로 넘어가니). 쌓여서 느려지면 보는 달만.
+export async function loadAttendance() {
+  const { data, error } = await db().from("attendance").select("*, attendance_logs(at, by, text)").returns<AttDbRow[]>();
+  if (error) throw error;
+  return data;
+}
+/** 그날 줄이 없으면 만들고 칸을 고친 뒤 출결 히스토리 한 줄 */
+export async function saveAtt(elderId: string, day: string, fields: Partial<AttDbRow>, at: string, by: string, text: string) {
+  const { data, error } = await db().from("attendance").upsert({ elder_id: elderId, day, ...fields }, { onConflict: "elder_id,day" }).select("id").single<{ id: string }>();
+  if (error) throw error;
+  ok(await db().from("attendance_logs").insert({ attendance_id: data.id, at, by, text }));
 }
