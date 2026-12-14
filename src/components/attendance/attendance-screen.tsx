@@ -183,7 +183,8 @@ const EDGE_H = [3, 6, 8, 10, 13];
  */
 function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
   const NOW_MIN = nowMin();
-  const start = a.inn ?? NOW_MIN;
+  // 입실 전: 입실 예정(문 여는 시각)과 지금 중 늦은 때부터. demo는 입실 예정이 없어 지금부터
+  const start = a.inn ?? Math.max(NOW_MIN, a.from ?? NOW_MIN);
   const now = a.out ?? NOW_MIN;
   const end = a.out ?? a.plan;
   const rest = dark ? "bg-on-plate-2/40" : "bg-line";
@@ -194,7 +195,7 @@ function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
     <div className="relative h-full">
       {dark ? null : HOURS.map((h) => <i key={h} className="absolute inset-y-0 w-px bg-line/70" style={{ left: at(h * 60) }} />)}
       {/* 남은 시간 (송영 중이면 가는 막대) */}
-      {a.out == null ? <i className={`absolute top-4 h-3 ${a.inn == null ? "rounded-full" : "rounded-r-full"} ${rest}`} style={span(a.inn == null ? NOW_MIN : now, end)} /> : null}
+      {a.out == null ? <i className={`absolute top-4 h-3 ${a.inn == null ? "rounded-full" : "rounded-r-full"} ${rest}`} style={span(a.inn == null ? start : now, end)} /> : null}
       {a.inn != null ? <i className={`absolute top-4 h-3 ${a.out == null ? "rounded-l-full" : "rounded-full"} ${tone}`} style={span(start, now)} /> : null}
       {a.inn != null
         ? EDGE_H.filter((h) => start + h * 60 < end).map((h) => (
@@ -204,8 +205,8 @@ function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
             </span>
           ))
         : null}
-      {a.inn != null ? (
-        <span className={`absolute top-[13px] pr-1.5 text-[12px] ${dark ? "text-on-plate" : "text-ink-2"}`} style={{ right: `calc(100% - ${at(start)})` }}>
+      {a.inn != null || a.from != null ? (
+        <span className={`absolute top-[13px] pr-1.5 text-[12px] ${a.inn == null ? sub : dark ? "text-on-plate" : "text-ink-2"}`} style={{ right: `calc(100% - ${at(start)})` }}>
           {hm(start)}
         </span>
       ) : null}

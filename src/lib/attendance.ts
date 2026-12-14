@@ -10,7 +10,7 @@ export type AttState = "예정" | "송영 중" | "입실" | "퇴실" | "결석";
  * 시각은 0시부터 지난 분. 12/7: 센터 안심구역에 들어오시면 저절로 입실(autoIn), 벗어나시면 저절로 퇴실(autoOut).
  * 직접 체크하거나 시각을 고치면 자동 표시가 빠진다.
  */
-export type Att = { st: AttState; autoIn?: boolean; autoOut?: boolean; inn?: number; out?: number; plan: number; van: string | null; why?: string; memo?: string };
+export type Att = { st: AttState; autoIn?: boolean; autoOut?: boolean; inn?: number; out?: number; plan: number; /** live: 입실 예정(센터 문 여는 시각) */ from?: number; van: string | null; why?: string; memo?: string };
 
 /** 결석 사유 (12/7 월간 출결 목록으로 통일, 8절 26) */
 export const ABSENT_WHY = ["병원", "가족 행사", "몸이 안 좋으심", "기타"] as const;
@@ -190,16 +190,16 @@ export function recsOf(rows: AttDbRow[]): Record<string, Record<string, DayRec>>
 }
 
 /**
- * 오늘 출결: 오늘이 이용 요일이거나 오늘 줄이 있는 분. plan = 예정 퇴실(분).
+ * 오늘 출결: 오늘이 이용 요일이거나 오늘 줄이 있는 분. from · plan = 입실 예정 · 예정 퇴실(분).
  * live에는 아직 송영이 없다(송영 중 · 차량 없음, 다음 이슈에서 잇는다).
  */
-export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, plan: (x: AttElder) => number): Record<string, Att> {
+export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, from: number, plan: (x: AttElder) => number): Record<string, Att> {
   const dow = new Date(`${today}T00:00:00`).getDay();
   const out: Record<string, Att> = {};
   for (const x of list) {
     const r = rows.find((r) => r.elder_id === x.id && r.day === today);
     if (!r && !x.days.includes(dow)) continue;
-    const base = { plan: plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
+    const base = { from, plan: plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
     out[x.id] = r?.absent ? { ...base, st: "결석", why: r.absent, memo: r.memo ?? undefined } : { ...base, st: r?.out_at ? "퇴실" : r?.in_at ? "입실" : "예정" };
   }
   return out;
