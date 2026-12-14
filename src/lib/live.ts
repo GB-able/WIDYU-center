@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import type { Center, Hours, Off, Radius } from "@/lib/center";
 import type { Staff } from "@/lib/staff";
 import { TODAY_ISO, type Person } from "@/lib/elders";
-import type { LiveStatus, Senior } from "@/lib/widyu";
+import type { LiveStatus } from "@/lib/widyu";
 
 const db = () => supabase!;
 
@@ -139,7 +139,5 @@ async function relay<T>(path: string): Promise<T> {
   if (!res.ok) throw new Error(`${path} ${res.status}`);
   return res.json();
 }
-/** 위듀 어르신 전체 (등록할 때 고른다) */
-export const fetchSeniors = () => relay<Senior[]>("/api/widyu/seniors");
 /** 이어 둔 어르신들의 지금 상태. 키는 위듀 id(문자열) */
 export const fetchLive = (ids: number[]) => relay<Record<string, LiveStatus | null>>(`/api/widyu/live?ids=${ids.join(",")}`);

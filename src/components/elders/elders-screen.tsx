@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { AddressPicker } from "@/components/elders/address-picker";
-import { SeniorPick } from "@/components/elders/senior-pick";
 import { LIVE } from "@/lib/supabase";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
@@ -123,7 +122,7 @@ export function EldersScreen({
   const managers = staff.filter((s) => s.active && s.role === "담당자").map((s) => s.name);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openFirst ?? null);
-  const [editing, setEditing] = useState<"info" | "end" | "link" | false>(false);
+  const [editing, setEditing] = useState<"info" | "end" | false>(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -362,17 +361,6 @@ export function EldersScreen({
             )
           }
         />
-      ) : open && editing === "link" ? (
-        <SidePage title="위듀 계정 잇기" sub={open.name} onClose={() => setEditing(false)} top="top-0">
-          <SeniorPick
-            taken={new Set(people.flatMap((x) => (x.widyuId ? [x.widyuId] : [])))}
-            onPick={(s) => {
-              setPeople(people.map((x) => (x.id === open.id ? { ...x, widyuId: s.memberId } : x)));
-              setEditing(false);
-              setToast(`${open.name} 님을 위듀 「${s.name}」 계정과 이었어요. 이제 지도에 나와요`);
-            }}
-          />
-        </SidePage>
       ) : open && editing === "end" ? (
         <EndPage
           key={`end-${open.id}`}
@@ -412,15 +400,6 @@ export function EldersScreen({
             open.state === "이용 중" && (!LIVE || open.widyuId) ? () => onOpenMap(open.id) : undefined
           }
           onZone={open.state === "이용 중" && (!LIVE || open.widyuId) ? () => onZone(open.id) : undefined}
-          onLink={LIVE && !only ? () => (setToast(null), setEditing("link")) : undefined}
-          onUnlink={
-            LIVE && !only && open.widyuId
-              ? () => {
-                  setPeople(people.map((x) => (x.id === open.id ? { ...x, widyuId: undefined } : x)));
-                  setToast(`${open.name} 님의 위듀 계정 잇기를 풀었어요. 지도에서 빠져요`);
-                }
-              : undefined
-          }
         />
       ) : null}
       <Toast msg={toast} fixed />
@@ -553,13 +532,8 @@ function PersonPage({
   onEnd,
   onOpenMap,
   onZone,
-  onLink,
-  onUnlink,
 }: {
   p: Person;
-  /** live · 센터장: 위듀 계정 잇기 / 풀기 (12/14: 등록과 따로) */
-  onLink?: () => void;
-  onUnlink?: () => void;
   onClose: () => void;
   /** 센터장만. 담당자에게는 버튼이 없다 */
   onEdit?: () => void;
@@ -589,22 +563,11 @@ function PersonPage({
                 ? [
                     [
                       "위듀 계정",
+                      // 12/14: 잇기 · 풀기는 화면에 두지 않는다(운영 쪽에서 DB로). 이어졌는지만 보인다
                       p.widyuId ? (
-                        <span key="w" className="flex items-center gap-2">
-                          <span className="tabular-nums">위듀 {p.widyuId}</span>
-                          {onUnlink ? (
-                            <button type="button" onClick={onUnlink} className="text-[14px] text-ink-3 underline-offset-4 hover:text-ink hover:underline">
-                              잇기 풀기
-                            </button>
-                          ) : null}
-                        </span>
-                      ) : onLink ? (
-                        <button key="w" type="button" onClick={onLink} className="inline-flex items-center gap-0.5 font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-                          위듀 계정 잇기
-                          <ChevronRight size={15} className="text-ink-3" />
-                        </button>
+                        <span key="w" className="tabular-nums">위듀 {p.widyuId}</span>
                       ) : (
-                        <span key="w" className="text-ink-3">잇지 않았어요</span>
+                        <span key="w" className="text-ink-3">잇지 않았어요 · 이으면 지도에 나와요</span>
                       ),
                     ] as [string, React.ReactNode],
                   ]
