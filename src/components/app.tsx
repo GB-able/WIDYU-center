@@ -147,6 +147,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
   // 담당자는 맡은 어르신만 (기능정의서 2-3). 인수인계는 어르신 태그가 없는 글도 본다
   const only = scopeOf(me);
   const mine = only ? elders.filter((x) => x.manager === only) : elders;
+  const minePeople = people.filter((p) => p.state === "이용 중" && (!only || p.manager === only));
   const seen = only ? handovers.filter((h) => !h.elderId || mine.some((x) => x.id === h.elderId)) : handovers;
   const needs = mine.filter((x) => x.item?.status === "확인 필요");
   const sample = elders.find((x) => x.name === "김영순")!;
@@ -175,7 +176,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
       {/* key: 계정을 바꾸면 화면 안 거르기(담당자 고르기)도 처음부터 */}
       <Fragment key={me.id}>
       {screen === "지도" ? (
-        <MapScreen elders={mine} radius={center.radius} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
+        <MapScreen elders={mine} people={minePeople} center={center} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
       ) : screen === "출결" ? (
         <AttendanceScreen me={me} att={att} onChange={setAttOf} />
       ) : screen === "송영" ? (

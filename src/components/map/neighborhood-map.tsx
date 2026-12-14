@@ -47,10 +47,10 @@ const places = [
   { name: "햇살도서관", x: 548, y: 682 },
 ];
 
-type Props = { elders: Elder[]; radius: number; selectedId: string | null; onSelect: (id: string) => void };
+type Props = { elders: Elder[]; radius: number; selectedId: string | null; onSelect: (id: string) => void; onZone: () => void };
 
 /** 동네 지도: 센터 묶음 · 센터와 차량 밖에 계신 분 · 송영 차량. 센터 안에 계신 분은 따로 그리지 않는다. */
-export function NeighborhoodMap({ elders, radius, selectedId, onSelect }: Props) {
+export function NeighborhoodMap({ elders, radius, selectedId, onSelect, onZone }: Props) {
   const outside = elders.filter((x) => x.pos);
   const inCenter = elders.filter((x) => x.place === "center");
   const inVan = elders.filter((x) => x.place === "van");
@@ -119,7 +119,7 @@ export function NeighborhoodMap({ elders, radius, selectedId, onSelect }: Props)
         <ToolButton label="축소" onClick={act?.zoomOut}><Minus size={18} /></ToolButton>
         <ToolButton label="전체 보기" onClick={act?.fit}><Maximize2 size={16} /></ToolButton>
       </div>
-      <button type="button" className="flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 shadow-float hover:text-ink">
+      <button type="button" onClick={onZone} className="flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 shadow-float hover:text-ink">
         <ShieldCheck size={16} />
         안심구역
       </button>

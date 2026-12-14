@@ -177,7 +177,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
                     onClick={() => setPick(pick === route.id ? null : route.id)}
                     st={st}
                     name={`${route.car}호차`}
-                    sub={`${lines.filter((l) => !l.leg.out).length}명`}
+                    sub={`${lines.filter((l) => !l.leg.out && (!manager || l.stop.elder.manager === manager)).length}명`}
                   />
                 ))}
             </div>
