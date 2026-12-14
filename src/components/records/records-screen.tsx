@@ -29,7 +29,7 @@ export const weekCount = (records: Props["records"], week: number, only?: string
 export function RecordsScreen({ me, records, onSave, handovers, ...handoverActions }: Props & { handovers: Handover[] } & HandoverActions) {
   const [tab, setTab] = useState<"state" | "handover" | "month">("state");
   const { missing } = weekCount(records, 0, scopeOf(me));
-  const unread = handovers.filter(isUnread).length;
+  const unread = handovers.filter((h) => isUnread(h, me.name)).length;
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <Tabs label="센터 기록">
@@ -162,6 +162,7 @@ function StateRecords({ me, records, onSave }: Props) {
       {editing && editingElder ? (
         <RecordSheet
           key={`${editing.id}-${editing.week}`}
+          me={me}
           elder={editingElder}
           list={records[editing.id]}
           week={editing.week}

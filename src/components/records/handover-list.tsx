@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Tag } from "@/components/ui";
 import { elders, type Elder } from "@/lib/dummy";
-import { MY_NAME, isUnread, type Handover } from "@/lib/handover";
+import { isUnread, type Handover } from "@/lib/handover";
 import { scopeOf, type Staff } from "@/lib/staff";
 
 export type HandoverActions = {
@@ -42,7 +42,7 @@ export function HandoverList({
               </h2>
               <ul className="flex flex-col gap-2">
                 {items.map((h) => (
-                  <Post key={h.id} h={h} {...act} />
+                  <Post key={h.id} h={h} me={me} {...act} />
                 ))}
               </ul>
             </section>
@@ -124,15 +124,16 @@ function Compose({ onAdd, elders }: { onAdd: HandoverActions["onAdd"]; elders: E
 
 function Post({
   h,
+  me,
   onCheck,
   onEdit,
   onDelete,
   onOpenElder,
-}: { h: Handover } & Omit<HandoverActions, "onAdd">) {
+}: { h: Handover; me: Staff } & Omit<HandoverActions, "onAdd">) {
   const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
   const [draft, setDraft] = useState(h.text);
-  const unread = isUnread(h);
-  const mine = h.by === MY_NAME;
+  const unread = isUnread(h, me.name);
+  const mine = h.by === me.name;
   const elder = h.elderId ? elders.find((x) => x.id === h.elderId) : undefined;
   const okNames = h.okBy.join(", ");
   return (

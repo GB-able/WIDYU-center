@@ -15,7 +15,6 @@ export const STATUS_MEANS: Record<string, string> = {
   무사하심: "괜찮으신 걸 확인했어요",
   종료: "끝난 일로 정리해요",
 };
-export const ME = "이서윤 센터장";
 export type Status = (typeof STATUSES)[number];
 
 /** 확인할 일 종류 (기능정의서 4-6, 12/4 다시 정함: 심박 주의 + 24시간 넘은 두 가지). eval = 평가 대비(센터 전체) */

@@ -15,9 +15,9 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, type Center } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
+import { NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
-import { MY_NAME, isUnread, seedHandovers } from "@/lib/handover";
+import { isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
 import { homesOf, seedRides, type Ride } from "@/lib/transport";
 import { seedPeople } from "@/lib/elders";
@@ -108,7 +108,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
 
   // ponytail: 화면 안에서만 바뀌는 기록. Supabase 연결 때 확인할 일 · 처리 기록 테이블에 저장한다.
   const addLog = (id: string, text: string) =>
-    setElders((list) => list.map((x) => (x.id === id && x.item ? { ...x, item: { ...x.item, log: [...x.item.log, { at: NOW, by: ME, text }] } } : x)));
+    setElders((list) => list.map((x) => (x.id === id && x.item ? { ...x, item: { ...x.item, log: [...x.item.log, { at: NOW, by: me.name, text }] } } : x)));
   const setStatus = (id: string, status: Status) =>
     setElders((list) =>
       list.map((x) => {
@@ -116,8 +116,8 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
         // 심박 일은 무사하심이면 주의가 풀리고, 되돌리면 다시 주의 (기능정의서 4-1)
         const heart = x.item.kind === "heart" ? (status === "무사하심" ? "normal" : "caution") : x.heart;
         const label = statusLabel(status, x.item.kind);
-        const log = [...x.item.log, { at: NOW, by: ME, text: `상황을 「${label}」${ro(label)} 바꿨어요` }];
-        return { ...x, heart, item: { ...x.item, status, log, changed: { at: NOW, by: ME, ms: Date.now() } } };
+        const log = [...x.item.log, { at: NOW, by: me.name, text: `상황을 「${label}」${ro(label)} 바꿨어요` }];
+        return { ...x, heart, item: { ...x.item, status, log, changed: { at: NOW, by: me.name, ms: Date.now() } } };
       }),
     );
   // ponytail: 상태변화기록도 화면 안에서만 바뀐다. Supabase 연결 때 상태변화기록 테이블에 저장한다.
@@ -128,8 +128,8 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
   const [handovers, setHandovers] = useState(seedHandovers);
   const handoverActions = {
     onAdd: (text: string, elderId?: string) =>
-      setHandovers((l) => [{ id: `h${Date.now()}`, by: MY_NAME, day: "오늘" as const, at: NOW, elderId, text, okBy: [] }, ...l]),
-    onCheck: (id: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, okBy: [...h.okBy, MY_NAME] } : h))),
+      setHandovers((l) => [{ id: `h${Date.now()}`, by: me.name, day: "오늘" as const, at: NOW, elderId, text, okBy: [] }, ...l]),
+    onCheck: (id: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, okBy: [...h.okBy, me.name] } : h))),
     // 고치면 확인한 사람을 비운다: 다른 사람에게 다시 안 읽음 (structure.md 7-2)
     onEdit: (id: string, text: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, text, okBy: [], editedAt: `오늘 ${NOW}` } : h))),
     onDelete: (id: string) => setHandovers((l) => l.filter((h) => h.id !== id)),
@@ -157,7 +157,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
         current={screen ?? ""}
         todo={{
           지도: [["확인할 일", needs.length]],
-          "센터 기록": [["미작성", weekCount(records, 0, only).missing], ["안 읽음", seen.filter(isUnread).length]],
+          "센터 기록": [["미작성", weekCount(records, 0, only).missing], ["안 읽음", seen.filter((h) => isUnread(h, me.name)).length]],
         }}
         me={me}
         others={staff.filter((s) => s.active && s.id !== me.id)}

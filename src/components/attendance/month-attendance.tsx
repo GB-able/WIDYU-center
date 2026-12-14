@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Clock, FileDown } from "lucide-react";
 import { SidePage, Timeline } from "@/components/item-history";
 import { RADIO, SAVE, Tag, Toast } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
-import { ME, NOW, elders, type Elder } from "@/lib/dummy";
+import { NOW, elders, type Elder } from "@/lib/dummy";
 import { scopeOf, type Staff } from "@/lib/staff";
 import {
   ABSENT_WHY,
@@ -29,7 +29,6 @@ import {
   type Month,
 } from "@/lib/attendance";
 
-const MY_NAME = ME.split(" ")[0];
 const STAMP = `11/${TODAY_DAY} ${NOW}`;
 const OLDEST: Month = { y: 2026, m: 9 };
 const DOW = "일월화수목금토";
@@ -184,9 +183,9 @@ export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<s
 
       {opened ? (
         isNow && opened.d > TODAY_DAY ? (
-          <PlanPage key={`${open!.id}-${opened.d}`} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id][dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
+          <PlanPage key={`${open!.id}-${opened.d}`} me={me} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id][dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
         ) : (
-          <FixPage key={`${open!.id}-${opened.d}`} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id][dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
+          <FixPage key={`${open!.id}-${opened.d}`} me={me} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id][dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
         )
       ) : null}
 
@@ -287,7 +286,7 @@ function WhyPick({ w }: { w: ReturnType<typeof useWhy> }) {
 }
 
 /** 출결 수정 (지난날): 출석(입실 · 퇴실) / 결석(사유) / 기록 없음. 저장하면 고친 기록(누가 · 언제)으로 남는다 */
-function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
+function FixPage({ me, elder: x, month, d, rec, onClose, onSet }: { me: Staff; elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
   const [kind, setKind] = useState<"in" | "absent" | "none">(rec?.inn != null ? "in" : rec?.why ? "absent" : "none");
   const [inn, setInn] = useState(rec?.inn != null ? hm(rec.inn) : "09:00");
   const [out, setOut] = useState(rec?.out != null ? hm(rec.out) : "17:30");
@@ -297,7 +296,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
   const save = () => {
     if (bad) return;
     const msg = `${x.name} 님 ${month.m + 1}/${d} 출결을 고쳤어요`;
-    const note = { at: STAMP, by: MY_NAME, text: changeText(rec, kind, inn, out, why) };
+    const note = { at: STAMP, by: me.name, text: changeText(rec, kind, inn, out, why) };
     const log = [...(rec?.log ?? []), note];
     onSet(kind === "in" ? { inn: toMin(inn), out: toMin(out), log } : kind === "absent" ? { why, log } : { log }, msg);
   };
@@ -360,7 +359,7 @@ function FixPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; mo
 }
 
 /** 결석 예정 (앞날): 없으면 사유 골라 넣기, 있으면 사유 · 등록한 사람과 빼기. 그날 송영 노선에서 빠진다 */
-function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
+function PlanPage({ me, elder: x, month, d, rec, onClose, onSet }: { me: Staff; elder: Elder; month: Month; d: number; rec?: DayRec; onClose: () => void; onSet: (r: DayRec | undefined, msg: string) => void }) {
   const w = useWhy();
   const why = w.why;
   const has = rec?.why ? rec : null;
@@ -382,7 +381,7 @@ function PlanPage({ elder: x, month, d, rec, onClose, onSet }: { elder: Elder; m
             결석 예정 빼기
           </button>
         ) : (
-          <button type="button" disabled={!!w.bad} onClick={() => onSet({ why, plan: MY_NAME, log: [{ at: STAMP, by: MY_NAME, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
+          <button type="button" disabled={!!w.bad} onClick={() => onSet({ why, plan: me.name, log: [{ at: STAMP, by: me.name, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
             {w.bad ?? "결석 예정으로 넣기"}
           </button>
         )}

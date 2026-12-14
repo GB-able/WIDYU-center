@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { ME, NOW, type Elder } from "@/lib/dummy";
+import { NOW, type Elder } from "@/lib/dummy";
+import type { Staff } from "@/lib/staff";
 import { FIELD_KEYS, FIELDS, isBad, recDate, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
 
 /** 최근 3개월 = 13주 (이번 주 포함) */
 const SPAN = 13;
-const MY_NAME = ME.split(" ")[0];
 
 /**
  * 기록 작성 창 (structure.md 7-1). 센터 기록 오른쪽 끝에서 나오는 페이지.
@@ -17,7 +17,7 @@ const MY_NAME = ME.split(" ")[0];
  *   아래: 닫기 · 저장 (네 항목과 특이사항이 있어야 저장된다. 변화가 없어도 특이사항은 쓴다: 평가 기준)
  */
 /** onDetail: 상세 열기(지난 기록 한 줄을 누르면 그 주를 골라 연다). 상세 위에서 열렸으면 없다. */
-export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }: { elder: Elder; list: Rec[]; week: number; onClose: () => void; onSave: (rec: Rec) => void; onDetail?: (week?: number) => void }) {
+export function RecordSheet({ me, elder: x, list, week, onClose, onSave, onDetail }: { me: Staff; elder: Elder; list: Rec[]; week: number; onClose: () => void; onSave: (rec: Rec) => void; onDetail?: (week?: number) => void }) {
   const old = list.find((r) => r.week === week);
   const [vals, setVals] = useState<Partial<Record<Field, string>>>(old ? Object.fromEntries(FIELD_KEYS.map((f) => [f, old[f]])) : {});
   const [note, setNote] = useState(old?.note ?? "");
@@ -28,7 +28,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
   const save = () => {
     if (!draft || !ready) return;
     const today = { ...draft, day: 3 }; // 오늘 = 이번 주 목요일
-    onSave(old ? { ...old, ...draft, edited: `${MY_NAME} · ${recDate({ ...today, week: 0 })} ${NOW}` } : { ...today, by: MY_NAME });
+    onSave(old ? { ...old, ...draft, edited: `${me.name} · ${recDate({ ...today, week: 0 })} ${NOW}` } : { ...today, by: me.name });
   };
 
   const past = list.filter((r) => r.week !== week);
@@ -40,7 +40,7 @@ export function RecordSheet({ elder: x, list, week, onClose, onSave, onDetail }:
         <div>
         <p className="text-[15px] font-semibold">{week === 0 ? "이번 주" : "지난"} 기록 · {weekRange(week)}</p>
         <p className="text-[13px] text-ink-3">
-          작성 {old ? old.by : MY_NAME}
+          작성 {old ? old.by : me.name}
           {old ? ` · ${recDate(old)} 씀` : ""}
           {old?.edited ? ` · ${old.edited} 수정` : ""}
         </p>
