@@ -27,7 +27,7 @@ export function HandoverList({
     .filter((g) => g.items.length);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-6 [scrollbar-gutter:stable]">
-      <div className="max-w-[860px]">
+      <div className="mx-auto w-full max-w-[860px]">
         <Compose onAdd={act.onAdd} />
         {days.length ? (
           days.map(({ d, items }) => (

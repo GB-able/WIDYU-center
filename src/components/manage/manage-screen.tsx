@@ -100,7 +100,7 @@ export function ManageScreen() {
               </ul>
             </Section>
 
-            <Section title="쉬는 날" action="쉬는 날 추가" onEdit={() => show({ off: "add" })}>
+            <Section title="쉬는 날" action="추가" onEdit={() => show({ off: "add" })}>
               {upcoming.length ? (
                 <ul className="mt-2.5 text-[15px] tabular-nums">
                   {upcoming.map((o) => (
@@ -121,7 +121,7 @@ export function ManageScreen() {
               )}
             </Section>
 
-            <Section title="기관 정보" note="위듀에 문의해 바꿔요">
+            <Section title="기관 정보" note="위듀에 직접 문의해 주세요">
               <KV rows={ORG.map(([k, v]) => [k, v])} />
             </Section>
           </div>
