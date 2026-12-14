@@ -9,23 +9,6 @@ export const seedStaff = (): Staff[] => [
   { id: "s4", name: "한도현", role: "담당자", phone: "010-0000-1004", email: "dohyun@example.com", active: true },
 ];
 
-/** live 로그인 계정 → 직원. 지금은 더미 명단에서 이메일로 찾고, 없으면 Supabase 사용자 정보(user_metadata의 name · role)로.
- *  ponytail: 직원 계정 테이블이 생기면 거기서 읽는다. */
-export const staffOf = (u: { id: string; email?: string; user_metadata?: { name?: string; role?: string; phone?: string } }): Staff => {
-  const email = u.email ?? "";
-  const meta = u.user_metadata ?? {};
-  return (
-    seedStaff().find((s) => s.email.toLowerCase() === email.toLowerCase()) ?? {
-      id: u.id,
-      name: meta.name ?? email.split("@")[0],
-      role: meta.role === "담당자" ? "담당자" : "센터장",
-      phone: meta.phone ?? "",
-      email,
-      active: true,
-    }
-  );
-};
-
 /** 담당자는 맡은 어르신만 본다(기능정의서 2-3): 거를 담당자 이름. 센터장은 전체(undefined) */
 export const scopeOf = (s: Staff) => (s.role === "담당자" ? s.name : undefined);
 

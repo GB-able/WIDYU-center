@@ -13,9 +13,10 @@ import { RecordsScreen, weekCount } from "@/components/records/records-screen";
 import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
-import { seedCenter, type Center } from "@/lib/center";
-import { eldersOf, scopeOf, seedInvites, seedStaff, staffOf, type Staff } from "@/lib/staff";
-import { LIVE, supabase } from "@/lib/supabase";
+import { seedCenter, seedHours, seedOffs, type Center, type Hours, type Off } from "@/lib/center";
+import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
+import { changePassword, loadCenter, loadMe, saveCenter, saveHours, saveOffs, saveStaff } from "@/lib/live";
+import { LIVE, LIVE_HIDDEN, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { isUnread, seedHandovers } from "@/lib/handover";
@@ -34,7 +35,7 @@ const SCREENS: Record<string, string> = { "#map": "지도", "#attendance": "출�
 /** 로그인 전후를 가르는 바깥 틀. 계정 명단 · 초대 · 누구로 들어왔는지는 여기 하나로 (로그인 · 가입 · 관리 직원 탭이 같이 쓴다). */
 export function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash, () => "");
-  // ponytail: 계정 · 초대는 화면 안에서만. Supabase 연결 때 직원 계정 · 초대 테이블로.
+  // 직원 계정: demo는 더미, live는 Supabase staff. ponytail: 초대는 아직 화면 안에서만(담당자 가입 이슈에서 테이블로)
   const [staff, setStaff] = useState(seedStaff);
   const [invites, setInvites] = useState(seedInvites);
   const [me, setMe] = useState<Staff | null>(null);
@@ -43,18 +44,60 @@ export function App() {
   useEffect(() => {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "INITIAL_SESSION" && session) {
-        setMe(staffOf(session.user));
-        if (location.hash === "#login") location.hash = "#map";
-      }
       if (event === "SIGNED_OUT") setMe(null);
-      setReady(true);
+      if (event !== "INITIAL_SESSION") return;
+      // 저장된 로그인이 있어도 센터의 활성 직원일 때만 들어간다
+      (session ? loadMe(session.user.id) : Promise.resolve(null)).then((s) => {
+        if (s?.active) {
+          setMe(s);
+          if (location.hash === "#login") location.hash = "#map";
+        } else if (session) supabase!.auth.signOut();
+        setReady(true);
+      });
     });
     return () => data.subscription.unsubscribe();
   }, []);
-  // ponytail: 센터 정보(이름 · 안심구역 반경)도 화면 안에서만. 관리에서 고치면 지도 원 · 안심구역 창이 따라간다
+  // 센터 정보(이름 · 안심구역 반경): 관리에서 고치면 지도 원 · 안심구역 창이 따라간다
   const [center, setCenter] = useState(seedCenter);
   const [toast, show] = useToast();
+  // live: 들어오면 센터 · 운영 시간 · 쉬는 날 · 직원을 Supabase에서
+  const [centerId, setCenterId] = useState<string | null>(null);
+  const [hours, setHours] = useState<Hours>(seedHours);
+  const [offs, setOffs] = useState<Off[]>(seedOffs);
+  useEffect(() => {
+    if (!LIVE || !me) return;
+    loadCenter().then((d) => {
+      setCenterId(d.centerId);
+      setCenter(d.center);
+      setHours(d.hours);
+      setOffs(d.offs);
+      setStaff(d.staff);
+    }, () => show("센터 정보를 불러오지 못했어요. 새로고침해 주세요"));
+  }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- 계정이 바뀔 때만
+  // 화면은 바로 바꾸고 live면 뒤에서 저장한다. 실패하면 알린다
+  const fail = () => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요");
+  const data = {
+    staff,
+    onStaff: (next: Staff[]) => {
+      if (LIVE) saveStaff(staff, next).catch(fail);
+      setStaff(next);
+    },
+    center,
+    onCenter: (c: Center) => {
+      if (LIVE && centerId) saveCenter(centerId, c).catch(fail);
+      setCenter(c);
+    },
+    hours,
+    onHours: (h: Hours) => {
+      if (LIVE && centerId) saveHours(centerId, h).catch(fail);
+      setHours(h);
+    },
+    offs,
+    onOffs: (next: Off[]) => {
+      setOffs(next);
+      if (LIVE && centerId) saveOffs(centerId, offs, next).then(setOffs, fail);
+    },
+  };
   const login = (s: Staff) => {
     setMe(s);
     location.hash = "#map";
@@ -65,27 +108,37 @@ export function App() {
     setInvites(invites.map((i) => (i.code === code ? { ...i, state: "사용함" } : i)));
     login(made);
   };
-  if (!ready) return <main className="h-full bg-canvas" />;
+  if (!ready || (LIVE && me && !centerId)) return <main className="h-full bg-canvas" />;
   if (!me) {
     const inviteCode = hash.startsWith("#invite-") ? hash.slice(8) : undefined;
     return <LoginScreen key={hash} staff={staff} invites={invites} centerName={center.name} inviteCode={inviteCode} onLogin={login} onSignup={signup} />;
   }
-  return <Shell me={me} staff={staff} onStaff={setStaff} onMe={setMe} center={center} onCenter={setCenter} toast={toast} show={show} hash={hash} />;
+  return <Shell me={me} onMe={setMe} data={data} toast={toast} show={show} hash={hash} />;
 }
 
 /** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
-function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }: {
+function Shell({ me, onMe, data, toast, show, hash }: {
   me: Staff;
-  staff: Staff[];
-  onStaff: (s: Staff[]) => void;
   onMe: (s: Staff | null) => void;
-  center: Center;
-  onCenter: (c: Center) => void;
+  /** 센터 · 직원 · 운영 시간 · 쉬는 날과 저장 (live면 Supabase에도) */
+  data: {
+    staff: Staff[];
+    onStaff: (s: Staff[]) => void;
+    center: Center;
+    onCenter: (c: Center) => void;
+    hours: Hours;
+    onHours: (h: Hours) => void;
+    offs: Off[];
+    onOffs: (o: Off[]) => void;
+  };
   toast: string | null;
   show: (m: string) => void;
   hash: string;
 }) {
-  const screen = SCREENS[hash] ?? (hash ? null : "지도");
+  const { staff, onStaff, center } = data;
+  // live는 아직 실제 데이터가 아닌 화면을 열지 않는다(메뉴에서도 숨김)
+  const picked = SCREENS[hash] ?? (hash ? null : "지도");
+  const screen = LIVE && picked && LIVE_HIDDEN.has(picked) ? null : picked;
   // 담당자는 관리 화면이 없다: 담당자로 바꾸면(또는 주소로 들어오면) 지도로 (structure.md 3절)
   useEffect(() => {
     if (me.role !== "센터장" && hash === "#manage") location.hash = "#map";
@@ -215,7 +268,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
       ) : screen === "어르신" ? (
         <EldersScreen me={me} staff={staff} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} />
       ) : screen === "관리" ? (
-        <ManageScreen staff={staff} onStaff={onStaff} people={people} center={center} onCenter={onCenter} />
+        <ManageScreen {...data} people={people} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}
@@ -227,7 +280,11 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
           centerName={center.name}
           onClose={() => setInfo(false)}
           onToast={show}
-          onSave={(s) => {
+          onSave={async (s, pw) => {
+            if (LIVE && pw) {
+              const bad = await changePassword(me.email, pw.now, pw.next);
+              if (bad) return show(bad);
+            }
             onStaff(staff.map((x) => (x.id === s.id ? s : x)));
             onMe(s);
             setInfo(false);

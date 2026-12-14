@@ -151,12 +151,14 @@ function Line({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 /** 내 정보 창 (structure.md 3절): 이름 · 휴대폰(번호 바꾸기 → 인증) · 비밀번호 바꾸기 */
-export function MyInfoPage({ me, centerName, onClose, onSave, onToast }: { me: Staff; centerName: string; onClose: () => void; onSave: (s: Staff) => void; onToast: (m: string) => void }) {
+export function MyInfoPage({ me, centerName, onClose, onSave, onToast }: { me: Staff; centerName: string; onClose: () => void; onSave: (s: Staff, pw?: { now: string; next: string }) => void | Promise<void>; onToast: (m: string) => void }) {
   const [name, setName] = useState(me.name);
   const [phone, setPhone] = useState<{ v: string; verified: boolean } | null>(null);
   const [pw, setPw] = useState({ now: "", next: "", again: "" });
   const setP = (p: Partial<typeof pw>) => setPw({ ...pw, ...p });
   const changingPw = !!(pw.now || pw.next || pw.again);
+  // live 비밀번호 바꾸기는 1~2초 걸린다: 그동안 다시 누르지 못하게 (두 번 눌러 옛 비밀번호로 다시 확인하던 문제)
+  const [busy, setBusy] = useState(false);
   const n = name.trim();
   const bad = !n
     ? "이름을 넣어 주세요"
@@ -207,7 +209,14 @@ export function MyInfoPage({ me, centerName, onClose, onSave, onToast }: { me: S
           ))}
         </div>
       </div>
-      <Foot bad={bad} onSave={() => onSave({ ...me, name: n, phone: phone?.v ?? me.phone })} />
+      <Foot
+        bad={busy ? "저장하는 중" : bad}
+        onSave={async () => {
+          setBusy(true);
+          await onSave({ ...me, name: n, phone: phone?.v ?? me.phone }, changingPw ? pw : undefined);
+          setBusy(false);
+        }}
+      />
     </SidePage>
   );
 }

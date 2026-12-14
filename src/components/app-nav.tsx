@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useFold } from "@/components/ui";
 import { AccountMenu, NotifyMenu, type Alert } from "@/components/nav-menus";
 import type { Staff } from "@/lib/staff";
+import { LIVE, LIVE_HIDDEN } from "@/lib/supabase";
 
 const items = [
   { label: "지도", icon: Map, href: "#map" },
@@ -56,7 +57,7 @@ export function AppNav({ current, todo, me, others, centerName, managed, alerts,
       </div>
 
       <ul className="flex flex-col gap-0.5">
-        {items.filter((it) => it.label !== "관리" || me.role === "센터장").map(({ label, icon: Icon, href }) => {
+        {items.filter((it) => (it.label !== "관리" || me.role === "센터장") && !(LIVE && LIVE_HIDDEN.has(it.label))).map(({ label, icon: Icon, href }) => {
           const parts = (todo[label] ?? []).filter(([, n]) => n);
           const count = parts.reduce((sum, [, n]) => sum + n, 0);
           const what = parts.map(([k, n]) => `${k} ${n}`).join(" · ");
