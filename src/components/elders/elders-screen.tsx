@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { AddressPicker } from "@/components/elders/address-picker";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
-import { elders } from "@/lib/dummy";
 import {
   CERT_SOON_DAYS,
   END_REASONS,
@@ -33,7 +32,6 @@ import {
 import { llOf, vanOf } from "@/lib/transport";
 import { scopeOf, type Staff } from "@/lib/staff";
 
-const MANAGERS = [...new Set(elders.map((x) => x.manager))];
 const opts = (
   all: string,
   list: readonly string[],
@@ -103,17 +101,24 @@ export function EldersScreen({
   onPeople: setPeople,
   openFirst,
   onOpenMap,
+  onZone,
+  staff,
 }: {
   me: Staff;
+  /** 담당자 후보(거르기 · 정보 수정)는 직원 계정 하나에서: 활성 담당자 이름 */
+  staff: Staff[];
   /** 명단은 App에 있다: 송영 주소가 노선 관리 경유지로 이어진다 */
   people: Person[];
   onPeople: (p: Person[]) => void;
   /** 들어오자마자 세부 페이지를 열 분 (지도 「상세 보기」) */
   openFirst?: string | null;
   onOpenMap: (id: string) => void;
+  /** 「안심구역」: 지도로 가서 그분 안심구역 창을 연다 */
+  onZone: (id: string) => void;
 }) {
   // 담당자는 맡은 분만 보고, 등록 · 정보 수정 · 이용 종료는 센터장만 (기능정의서 2-3)
   const only = scopeOf(me);
+  const managers = staff.filter((s) => s.active && s.role === "담당자").map((s) => s.name);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openFirst ?? null);
   const [editing, setEditing] = useState<"info" | "end" | false>(false);
@@ -137,7 +142,7 @@ export function EldersScreen({
   const q = query.trim();
   const choices: Record<Kind, Record<string, string>> = {
     state: opts("", STATES),
-    manager: opts("", MANAGERS),
+    manager: opts("", managers),
     grade: opts("", GRADES),
     service: opts("", SERVICES),
     day: opts("", WEEK, (d) => `${d}요일${d === TODAY_DAY ? " · 오늘" : ""}`),
@@ -320,7 +325,9 @@ export function EldersScreen({
             <p className="grid h-32 place-items-center text-[15px] text-ink-3">
               {q
                 ? `「${q}」 어르신을 찾지 못했어요`
-                : "고른 필터에 맞는 분이 없어요"}
+                : only && !people.some((x) => x.manager === only)
+                  ? "센터장이 배정하면 보여요"
+                  : "고른 필터에 맞는 분이 없어요"}
             </p>
           )}
         </div>
@@ -328,6 +335,7 @@ export function EldersScreen({
 
       {adding ? (
         <RegisterPage
+          managers={managers}
           onClose={() => setAdding(false)}
           onSave={(p) => {
             setPeople([...people, p]);
@@ -370,6 +378,7 @@ export function EldersScreen({
       ) : open && editing ? (
         <RegisterPage
           key={`edit-${open.id}`}
+          managers={managers}
           init={open}
           onClose={() => setEditing(false)}
           onSave={(p) => {
@@ -388,6 +397,7 @@ export function EldersScreen({
           onOpenMap={
             open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
           }
+          onZone={open.state === "이용 중" ? () => onZone(open.id) : undefined}
         />
       ) : null}
       <Toast msg={toast} fixed />
@@ -519,6 +529,7 @@ function PersonPage({
   onEdit,
   onEnd,
   onOpenMap,
+  onZone,
 }: {
   p: Person;
   onClose: () => void;
@@ -526,6 +537,7 @@ function PersonPage({
   onEdit?: () => void;
   onEnd?: () => void;
   onOpenMap?: () => void;
+  onZone?: () => void;
 }) {
   const van = vanOf(p.id);
   const spot = p.ride ?? (p.homeAt ? { name: "집 앞" } : null);
@@ -553,6 +565,18 @@ function PersonPage({
                   <span className="text-ink-3">노선 없음</span>
                 ),
               ],
+              // 「안심구역」: 지도로 가서 그분 안심구역 창을 연다 (structure.md 11-1). 이용 종료한 분은 안심구역이 없다
+              ...(onZone
+                ? [
+                    [
+                      "안심구역",
+                      <button key="z" type="button" onClick={onZone} className="inline-flex items-center gap-0.5 font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+                        집 · 센터{p.ride ? ` · ${p.ride.name}` : ""}
+                        <ChevronRight size={15} className="text-ink-3" />
+                      </button>,
+                    ] as [string, React.ReactNode],
+                  ]
+                : []),
             ]}
           />
         </Section>
@@ -830,9 +854,11 @@ const LABEL =
 /** 어르신 등록 (structure.md 11절 「센터 정보 넣기」). 12/12: 이 사이트에서 바로 넣는다(위듀와 잇는 방식은 사용자 인터뷰로 정함, 기능정의서 8절 33). 송영은 노선 관리에서 */
 function RegisterPage({
   init,
+  managers,
   onClose,
   onSave,
 }: {
+  managers: string[];
   /** 있으면 정보 수정(structure.md 11절 「어르신 정보 창」): 그분 값으로 채워 열고, 칸에 없는 정보(상태 · 시작일 · 보호자)는 그대로 둔다 */
   init?: Person;
   onClose: () => void;
@@ -845,7 +871,7 @@ function RegisterPage({
       onClose={onClose}
       top="top-0"
     >
-      <RegisterForm init={init} onSave={onSave} />
+      <RegisterForm init={init} managers={managers} onSave={onSave} />
     </SidePage>
   );
 }
@@ -856,9 +882,11 @@ const ageOf = (birth: string) =>
 
 function RegisterForm({
   init: o,
+  managers,
   onSave,
 }: {
   init?: Person;
+  managers: string[];
   onSave: (p: Person) => void;
 }) {
   const [name, setName] = useState(o?.name ?? "");
@@ -869,7 +897,7 @@ function RegisterForm({
     o?.service ?? "주간보호",
   );
   const [days, setDays] = useState<string[]>(o?.days ?? [...WEEK]);
-  const [manager, setManager] = useState(o?.manager ?? MANAGERS[0]);
+  const [manager, setManager] = useState(o?.manager ?? managers[0]);
   // 더미 분들은 집 이름 · 핀이 없어 「집」 · 주소 자리로 채운다
   const [home, setHome] = useState<Draft>(
     o
@@ -1038,7 +1066,7 @@ function RegisterForm({
             ))}
           </div>
         </div>
-        {radios("담당자", MANAGERS, (v) => manager === v, setManager)}
+        {radios("담당자", managers, (v) => manager === v, setManager)}
         <PlaceFields
           title="집 주소"
           v={home}

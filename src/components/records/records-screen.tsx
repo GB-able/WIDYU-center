@@ -74,7 +74,7 @@ function StateRecords({ me, records, onSave }: Props) {
   const q = query.trim();
   const rows = scope.filter((r) => (view === "all" || (view === "missing" ? !r.rec : r.rec && isBad(r.rec))) && (!q || r.x.name.includes(q)));
   const editingElder = editing ? elders.find((x) => x.id === editing.id)! : null;
-  const empty = q ? `「${q}」 어르신을 찾지 못했어요` : view === "bad" ? "관찰 필요한 기록이 없어요" : now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요";
+  const empty = q ? `「${q}」 어르신을 찾지 못했어요` : !scope.length ? "센터장이 배정하면 보여요" : view === "bad" ? "관찰 필요한 기록이 없어요" : now ? "이번 주 기록을 모두 썼어요" : "이 주 기록을 모두 썼어요";
 
   return (
     <>

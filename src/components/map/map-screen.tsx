@@ -7,7 +7,6 @@ import { ElderPanel } from "@/components/map/elder-panel";
 import { NeighborhoodMap } from "@/components/map/neighborhood-map";
 import { ZonePage } from "@/components/map/zone-page";
 import { NoticeBanner } from "@/components/notice-banner";
-import { useFold } from "@/components/ui";
 import { dropSettled, groupElders, type Elder, type Status } from "@/lib/dummy";
 import type { Center } from "@/lib/center";
 import type { Person } from "@/lib/elders";
@@ -24,12 +23,14 @@ type Props = {
   onStatus: (id: string, status: Status) => void;
   onLog: (id: string, text: string) => void;
   onDetail: (id: string) => void;
+  /** 명단에서 「안심구역」으로 들어왔으면 그분으로 안심구역 창을 연 채 시작 */
+  zoneFirst?: string | null;
 };
 
 /** 지도: 「누가 어디 계신가」와 「지금 확인할 일」을 한 화면에서. 처리(상황 바꾸기 · 기록)는 정보 창에서. */
-export function MapScreen({ elders: all, people, center, now, selectedId, onSelect, onStatus, onLog, onDetail }: Props) {
-  const [folded, setPref] = useFold(); // 좁은 화면에서는 어르신 목록을 접은 채로 시작
-  const [zone, setZone] = useState(false);
+export function MapScreen({ elders: all, people, center, now, selectedId, onSelect, onStatus, onLog, onDetail, zoneFirst }: Props) {
+  const [folded, setPref] = useState(false); // 어르신 목록은 화면 폭과 관계없이 펼친 채로 시작 (12/14 사용자 결정)
+  const [zone, setZone] = useState(!!zoneFirst);
   const elders = dropSettled(all, now);
   const groups = groupElders(elders);
   const selected = elders.find((x) => x.id === selectedId) ?? null;

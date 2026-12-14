@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MapPin, Search } from "lucide-react";
 import { FIELD, SAVE } from "@/components/ui";
-import { BASE, KAKAO_KEY, loadSdk } from "@/components/map/kakao-map";
+import { KAKAO_KEY, loadSdk } from "@/components/map/kakao-map";
 import { llOf } from "@/lib/transport";
 import { seedPeople, type LL } from "@/lib/elders";
 

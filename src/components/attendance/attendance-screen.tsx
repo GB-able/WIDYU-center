@@ -28,7 +28,6 @@ const EMPTY: Record<View, string> = { all: "오늘 오실 분이 없어요", in:
  * 손이 필요한 줄(송영 중 · 예정)이 맨 위. 센터 안심구역에 들어오시면 저절로 입실(12/7), 센터에 계신 분은 흐리게.
  */
 export function AttendanceScreen(props: Props) {
-  const only = scopeOf(props.me);
   const [tab, setTab] = useState<"today" | "program" | "month">("today");
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
@@ -128,7 +127,7 @@ function Today({ me, att, onChange }: Props) {
               ))}
             </tbody>
           </table>
-          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : EMPTY[view]}</p>}
+          {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : !scope.length ? "센터장이 배정하면 보여요" : EMPTY[view]}</p>}
         </div>
       </div>
 
