@@ -1,6 +1,6 @@
-// live 지도: 어르신 명단(Supabase) + 위듀 지금 상태 → 지도 화면의 Elder. 확인할 일(item)은 다음 단계.
+// live 지도: 어르신 명단(Supabase) + 위듀 지금 상태 → 지도 화면의 Elder, 확인할 일(Supabase items) 붙이기.
 import type { Center } from "@/lib/center";
-import type { Elder } from "@/lib/dummy";
+import { DONE_STAYS_MS, STATUSES, span, statusLabel, type Elder, type Past, type Status } from "@/lib/dummy";
 import type { LL, Person } from "@/lib/elders";
 import type { LiveStatus } from "@/lib/widyu";
 
@@ -50,4 +50,65 @@ export function toMapElder(p: Person, s: LiveStatus | null | undefined, center: 
     ll: place === "center" ? undefined : (at ?? undefined),
     live: { centerName },
   };
+}
+
+// ── 확인할 일 (Supabase items → 화면 item) ──
+export type ItemRow = {
+  id: string;
+  elder_id: string;
+  kind: "heart" | "off" | "lost";
+  status: Status;
+  since: string;
+  changed_at: string | null;
+  changed_by: string | null;
+  item_logs: { at: string; by: string | null; text: string }[];
+};
+type Item = NonNullable<Elder["item"]>;
+
+const SAY: Record<ItemRow["kind"], string> = { heart: "심박이 평소와 달라요", off: "워치를 하루 넘게 벗어 두셨어요", lost: "하루 넘게 위치를 확인하지 못했어요" };
+const DOW = "일월화수목금토";
+const mins = (from: string, to: number) => Math.max(0, Math.floor((to - Date.parse(from)) / 60_000));
+const notes = (r: ItemRow) => [...r.item_logs].sort((a, b) => a.at.localeCompare(b.at)).map((l) => ({ at: clock(l.at, false), by: l.by ?? undefined, text: l.text }));
+
+/**
+ * 어르신에게 확인할 일을 붙인다. 열린 일 + 끝난 지 90초 안 된 일은 item(급한 것 먼저) · more, 나머지 끝난 일은 지난 처리 기록(past).
+ * now: 화면 시계(ms). 이어진 시간 · 90초를 이걸로 잰다.
+ */
+export function withItems(x: Elder, rows: ItemRow[], now: number): Elder {
+  const mine = rows.filter((r) => r.elder_id === x.id);
+  if (!mine.length) return x;
+  const shown = mine
+    .filter((r) => r.status !== "무사하심" || (r.changed_at && now - Date.parse(r.changed_at) <= DONE_STAYS_MS))
+    .sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
+  const where = x.place === "center" ? "센터 안" : x.place === "home" ? "댁" : x.placeNote;
+  const [item, ...more] = shown.map(
+    (r): Item => ({
+      id: r.id,
+      kind: r.kind,
+      status: r.status,
+      since: clock(r.since, false),
+      ago: span(mins(r.since, now)),
+      say: SAY[r.kind],
+      sub: r.kind === "lost" ? `마지막 위치 ${x.placeNote || "모르는 곳"}` : where,
+      family: "—", // 가족 앱 확인 여부는 아직 알 길이 없다 (8절 22)
+      alerts: [],
+      changed: r.changed_at ? { at: clock(r.changed_at, false), by: r.changed_by ?? "자동", ms: Date.parse(r.changed_at) } : undefined,
+      log: notes(r),
+    }),
+  );
+  const past = mine
+    .filter((r) => !shown.includes(r))
+    .sort((a, b) => b.since.localeCompare(a.since))
+    .map((r): Past => {
+      const d = new Date(r.since);
+      return {
+        day: `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`,
+        at: clock(r.since, false).slice(-5),
+        kind: r.kind,
+        note: span(mins(r.since, Date.parse(r.changed_at ?? r.since))),
+        end: statusLabel(r.status, r.kind),
+        log: notes(r),
+      };
+    });
+  return { ...x, item, more, past };
 }

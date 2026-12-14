@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, PanelLeftClose } from "lucide-react";
 import { FilterButton, REASON, Scroller, Tag } from "@/components/ui";
-import { NOW, PLACE, TODAY, lasting, needsContact, sinceText, statusLabel, type Elder } from "@/lib/dummy";
+import { NOW, PLACE, TODAY, lastingOf, needsContact, sinceText, statusLabel, type Elder } from "@/lib/dummy";
 
 /** 있는 곳 거르기. 안심구역 = 센터와 집처럼 등록된 안심구역 안에 계신 분. */
 const PLACE_FILTERS = [
@@ -208,7 +208,7 @@ function ElderRow({ elder: x, selected, onSelect }: { elder: Elder; selected: bo
             <span className={`shrink-0 text-[14px] font-bold ${caution ? red : it.kind === "off" && !selected ? "text-off" : ""}`}>{REASON[it.kind].label}</span>
             <span className={`truncate text-[12px] ${sub}`}>
               {it.kind === "heart" ? `${sinceText(it)}부터 ` : ""}
-              {lasting(it.since, it.day)}
+              {lastingOf(it)}
             </span>
           </span>
         ) : null}

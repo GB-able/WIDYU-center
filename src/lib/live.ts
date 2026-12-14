@@ -4,6 +4,8 @@ import type { Center, Hours, Off, Radius } from "@/lib/center";
 import type { Staff } from "@/lib/staff";
 import { TODAY_ISO, type Person } from "@/lib/elders";
 import type { LiveStatus } from "@/lib/widyu";
+import type { ItemRow } from "@/lib/live-map";
+import type { Status } from "@/lib/dummy";
 
 const db = () => supabase!;
 
@@ -141,3 +143,17 @@ async function relay<T>(path: string): Promise<T> {
 }
 /** 이어 둔 어르신들의 지금 상태. 키는 위듀 id(문자열) */
 export const fetchLive = (ids: number[]) => relay<Record<string, LiveStatus | null>>(`/api/widyu/live?ids=${ids.join(",")}`);
+
+// ── 확인할 일 (items · item_logs) ──
+// ponytail: 센터의 확인할 일을 끝난 것까지 통째로 읽는다. 쌓여서 느려지면 열린 일 + 최근 N일만.
+export async function loadItems() {
+  const { data, error } = await db().from("items").select("id, elder_id, kind, status, since, changed_at, changed_by, item_logs(at, by, text)").returns<ItemRow[]>();
+  if (error) throw error;
+  return data;
+}
+export const addItemLog = async (itemId: string, at: string, by: string, text: string) => ok(await db().from("item_logs").insert({ item_id: itemId, at, by, text }));
+/** 상황 바꾸기: 바꾼 시각 · 사람과 처리 기록 한 줄 */
+export async function saveItemStatus(itemId: string, status: Status, at: string, by: string, text: string) {
+  ok(await db().from("items").update({ status, changed_at: at, changed_by: by }).eq("id", itemId));
+  await addItemLog(itemId, at, by, text);
+}

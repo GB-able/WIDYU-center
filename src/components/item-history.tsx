@@ -27,7 +27,7 @@ import {
   clockAt,
   heartAt,
   isHit,
-  lasting,
+  lastingOf,
   minutesBetween,
   sinceText,
   statusLabel,
@@ -196,6 +196,7 @@ export function LogSheet({
   // 지난 처리 기록: null = 지금 처리 기록, "list" = 지난 기록 목록, 숫자 = 그 기록의 타임라인. ←와 Esc는 한 단계씩 돌아온다.
   const [past, setPast] = useState<null | "list" | number>(null);
   const memo = text.trim();
+  const pasts = x.past ?? PAST_ITEMS; // live는 이분의 끝난 일, demo는 고정 예시
   const done = it.status === "무사하심";
   const caution = it.kind === "heart" && !done;
   const start: Note = { at: sinceText(it), text: startText(it.kind) };
@@ -212,7 +213,7 @@ export function LogSheet({
     setText("");
   };
   if (typeof past === "number") {
-    const p = PAST_ITEMS[past];
+    const p = pasts[past];
     return (
       <SidePage title="지난 처리 기록" onClose={() => setPast("list")}>
         <section
@@ -244,11 +245,11 @@ export function LogSheet({
       <SidePage title="지난 처리 기록" onClose={() => setPast(null)}>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <ul className="rounded-box bg-surface px-2 py-1 text-[14px] tabular-nums">
-          {PAST_ITEMS.map((p, i) => {
+          {pasts.map((p, i) => {
             const PastIcon = REASON[p.kind as Item["kind"]].icon;
             return (
               <li
-                key={p.day + p.kind}
+                key={p.day + p.at + p.kind}
                 className="border-b border-line last:border-b-0"
               >
                 <button
@@ -305,7 +306,7 @@ export function LogSheet({
               ) : (
                 <span className="text-ink-3">
                   {" "}
-                  · {lasting(it.since, it.day)}
+                  · {lastingOf(it)}
                 </span>
               )}
             </>
@@ -314,17 +315,17 @@ export function LogSheet({
           wait={it.status === "확인 필요"}
           elder={x}
         />
-        <button
+        {pasts.length ? <button
           type="button"
           onClick={() => setPast("list")}
           className="mt-4 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-sunken text-[13px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink"
         >
           지난 처리 기록 보기
           <span className="ml-1 font-normal text-ink-3 tabular-nums">
-            {PAST_ITEMS.length}
+            {pasts.length}
           </span>
           <ChevronRight size={15} />
-        </button>
+        </button> : null}
       </section>
 
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">

@@ -6,16 +6,20 @@ import { HeartBadge } from "@/components/heart-badge";
 import { HeartSheet, LogSheet } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
 import { REASON, Tag, useSeconds } from "@/components/ui";
-import { CENTER, EVERY, NOW, clockAt, isHit, heartAt, lasting, withDate, liveBpm, minutesBetween, sinceText, type Elder, type Status } from "@/lib/dummy";
+import { CENTER, EVERY, NOW, clockAt, isHit, heartAt, lastingOf, withDate, liveBpm, minutesBetween, sinceText, type Elder, type Status } from "@/lib/dummy";
 
-type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status) => void; onLog: (id: string, text: string) => void; onDetail: (id: string) => void };
+/** itemId: live에서 어느 확인할 일인지(Supabase items id). demo는 어르신마다 하나라 없다 */
+type Props = { elder: Elder; onClose: () => void; onStatus: (id: string, status: Status, itemId?: string) => void; onLog: (id: string, text: string, itemId?: string) => void; onDetail: (id: string) => void };
 
 /** 고른 어르신: 확인할 일(이유 + 지금 상황) + 심박 요약 + 위치·워치·연락처. 심박 기록 · 처리 기록은 오른쪽 페이지로 */
 export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Props) {
   const it = x.item;
-  // 오른쪽 페이지는 한 번에 하나. 같은 버튼을 다시 누르면 닫힌다.
-  const [side, setSide] = useState<"heart" | "log" | null>(null);
-  const toggle = (v: "heart" | "log") => setSide((s) => (s === v ? null : v));
+  // 확인할 일이 둘이면(미착용 + 위치 확인 안 됨) 일마다 상자를 쌓는다 (structure.md 4절)
+  const items = it ? [it, ...(x.more ?? [])] : [];
+  // 오른쪽 페이지는 한 번에 하나(숫자 = 그 확인할 일의 처리 기록). 같은 버튼을 다시 누르면 닫힌다.
+  const [side, setSide] = useState<"heart" | number | null>(null);
+  const toggle = (v: "heart" | number) => setSide((s) => (s === v ? null : v));
+  const logOf = typeof side === "number" ? items[side] : undefined;
   return (
     <>
     <aside className="absolute top-4 left-4 z-20 max-h-[calc(100%-32px)] group-data-[folded]/map:max-h-[calc(100%-88px)] w-[344px] overflow-y-auto rounded-panel bg-surface shadow-float" aria-label={`${x.name} 어르신 정보`}>
@@ -35,17 +39,18 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
         </button>
       </header>
 
-      {it ? (
+      {items.map((it, i) => (
         <StatusBox
-          elder={x}
-          onStatus={onStatus}
-          className="mx-3"
+          key={it.id ?? i}
+          elder={{ ...x, item: it }}
+          onStatus={(id, s) => onStatus(id, s, it.id)}
+          className={i ? "mx-3 mt-2" : "mx-3"}
           footer={
             // 심박 기록 보기와 같은 꼴. 누르면 처리 기록 창
             <button
               type="button"
-              onClick={() => toggle("log")}
-              aria-expanded={side === "log"}
+              onClick={() => toggle(i)}
+              aria-expanded={side === i}
               className="mt-2.5 flex h-9 w-full items-center justify-center gap-0.5 rounded-control bg-surface/80 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-surface hover:text-ink"
             >
               처리 기록 보기
@@ -56,7 +61,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
         >
           <Why item={it} />
         </StatusBox>
-      ) : null}
+      ))}
 
       <HeartSummary elder={x} open={side === "heart"} onOpen={() => toggle("heart")} className={it ? "mt-2" : ""} />
 
@@ -95,7 +100,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
       </footer>
     </aside>
     {/* 심박 기록 · 처리 기록은 지도 오른쪽 끝에서 페이지처럼 나온다 */}
-    {it && side === "log" ? <LogSheet elder={x} onLog={onLog} onClose={() => setSide(null)} /> : null}
+    {logOf ? <LogSheet key={logOf.id} elder={{ ...x, item: logOf }} onLog={(id, text) => onLog(id, text, logOf.id)} onClose={() => setSide(null)} /> : null}
     {side === "heart" && x.heart === "caution" ? <HeartSheet elder={x} onClose={() => setSide(null)} /> : null}
     </>
   );
@@ -165,7 +170,7 @@ function Why({ item: it }: { item: NonNullable<Elder["item"]> }) {
         {label}
       </p>
       <p className="text-[12px] text-ink-3 tabular-nums">
-        {sinceText(it)}부터 {lasting(it.since, it.day)}
+        {sinceText(it)}부터 {lastingOf(it)}
       </p>
     </div>
   );
