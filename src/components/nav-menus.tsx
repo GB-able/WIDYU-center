@@ -122,9 +122,11 @@ export function AccountMenu({ at, me, others, centerName, managed, onInfo, onSwi
       <button type="button" onClick={() => (onInfo(), onClose())} className={ROW}>
         내 정보 · 비밀번호
       </button>
-      <p className="mt-2 flex items-center gap-1.5 border-t border-line px-3 pt-3 pb-1 text-[12px] font-semibold text-ink-3">
-        다른 계정으로 보기 <span className="rounded-full bg-sunken px-1.5 leading-4 font-semibold">시연용</span>
-      </p>
+      {others.length ? (
+        <p className="mt-2 flex items-center gap-1.5 border-t border-line px-3 pt-3 pb-1 text-[12px] font-semibold text-ink-3">
+          다른 계정으로 보기 <span className="rounded-full bg-sunken px-1.5 leading-4 font-semibold">시연용</span>
+        </p>
+      ) : null}
       {others.map((s) => (
         <button key={s.id} type="button" onClick={() => (onSwitch(s), onClose())} className={ROW}>
           {s.name} <span className="text-[13px] text-ink-3">{s.role}</span>

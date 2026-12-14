@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Toast } from "@/components/ui";
 import { BOX, BTN, Input, LINK, Panel, QUIET, StepFoot, badEmail, useToast } from "@/components/login/parts";
 import { HeadSignup, StaffSignup } from "@/components/login/signup";
-import { inviteProblem, type Invite, type Staff } from "@/lib/staff";
+import { inviteProblem, staffOf, type Invite, type Staff } from "@/lib/staff";
+import { LIVE, supabase } from "@/lib/supabase";
 
 type View = "login" | "reset" | "choose" | "head" | "staff" | { link: string };
 
@@ -72,7 +73,7 @@ export function LoginScreen({ staff, invites, centerName, inviteCode, onLogin, o
           />
         )}
 
-        {view === "login" ? (
+        {view === "login" && !LIVE ? (
           <div className="flex items-center gap-1 text-[13px] text-ink-3">
             <span className="mr-2 rounded-full bg-sunken px-2 leading-5 font-semibold">시연용</span>
             <button type="button" onClick={() => byName("이서윤")} className={LINK}>
@@ -94,12 +95,20 @@ export function LoginScreen({ staff, invites, centerName, inviteCode, onLogin, o
   );
 }
 
-/** 아이디 · 비밀번호. 초안은 활성 계정의 이메일만 본다(비밀번호는 확인하지 않음) */
+/** 아이디 · 비밀번호. demo는 활성 계정의 이메일만 본다(비밀번호는 확인하지 않음), live는 Supabase Auth */
 function LoginForm({ staff, onLogin, onMissing, onReset, onSignup }: { staff: Staff[]; onLogin: (s: Staff) => void; onMissing: (m: string) => void; onReset: () => void; onSignup: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const submit = (e: React.FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (supabase) {
+      setBusy(true);
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      setBusy(false);
+      if (error) return onMissing(error.code === "invalid_credentials" ? "아이디 또는 비밀번호가 맞지 않아요" : "로그인하지 못했어요. 잠시 뒤 다시 해 주세요");
+      return onLogin(staffOf(data.user));
+    }
     const s = staff.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
     if (!s) return onMissing("아이디를 찾을 수 없어요");
     if (!s.active) return onMissing("비활성화된 계정이에요");
@@ -110,11 +119,12 @@ function LoginForm({ staff, onLogin, onMissing, onReset, onSignup }: { staff: St
       <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="아이디 (이메일)" autoComplete="username" aria-label="아이디" className={`${BOX} h-12`} />
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="비밀번호" autoComplete="current-password" aria-label="비밀번호" className={`${BOX} h-12`} />
-        <button type="submit" disabled={!email || !password} className={`${BTN} mt-2 w-full`}>
+        <button type="submit" disabled={!email || !password || busy} className={`${BTN} mt-2 w-full`}>
           로그인
         </button>
       </form>
-      <div className="mt-5 flex justify-center gap-3 text-[14px]">
+      {/* ponytail: live는 비밀번호 찾기(재설정 페이지) · 회원가입(직원 테이블)이 아직 없어 숨긴다 */}
+      <div className={`mt-5 flex justify-center gap-3 text-[14px] ${LIVE ? "hidden" : ""}`}>
         <button type="button" onClick={onReset} className={LINK}>
           비밀번호 찾기
         </button>
