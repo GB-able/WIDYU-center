@@ -14,7 +14,8 @@ import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, type Center } from "@/lib/center";
-import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
+import { eldersOf, scopeOf, seedInvites, seedStaff, staffOf, type Staff } from "@/lib/staff";
+import { LIVE, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { isUnread, seedHandovers } from "@/lib/handover";
@@ -37,6 +38,20 @@ export function App() {
   const [staff, setStaff] = useState(seedStaff);
   const [invites, setInvites] = useState(seedInvites);
   const [me, setMe] = useState<Staff | null>(null);
+  // live: 저장된 로그인을 확인하기 전에는 아무것도 그리지 않는다(로그인 화면이 깜빡이지 않게)
+  const [ready, setReady] = useState(!LIVE);
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION" && session) {
+        setMe(staffOf(session.user));
+        if (location.hash === "#login") location.hash = "#map";
+      }
+      if (event === "SIGNED_OUT") setMe(null);
+      setReady(true);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   // ponytail: 센터 정보(이름 · 안심구역 반경)도 화면 안에서만. 관리에서 고치면 지도 원 · 안심구역 창이 따라간다
   const [center, setCenter] = useState(seedCenter);
   const [toast, show] = useToast();
@@ -50,6 +65,7 @@ export function App() {
     setInvites(invites.map((i) => (i.code === code ? { ...i, state: "사용함" } : i)));
     login(made);
   };
+  if (!ready) return <main className="h-full bg-canvas" />;
   if (!me) {
     const inviteCode = hash.startsWith("#invite-") ? hash.slice(8) : undefined;
     return <LoginScreen key={hash} staff={staff} invites={invites} centerName={center.name} inviteCode={inviteCode} onLogin={login} onSignup={signup} />;
@@ -82,6 +98,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
     setTimeout(() => setExample(false), 7000);
   };
   const logout = () => {
+    supabase?.auth.signOut();
     onMe(null);
     location.hash = "#login";
   };
@@ -173,7 +190,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
           "센터 기록": [["미작성", weekCount(records, 0, only).missing], ["안 읽음", seen.filter((h) => isUnread(h, me.name)).length]],
         }}
         me={me}
-        others={staff.filter((s) => s.active && s.id !== me.id)}
+        others={LIVE ? [] : staff.filter((s) => s.active && s.id !== me.id)}
         centerName={center.name}
         managed={eldersOf(people, me.name)}
         alerts={needs.map((x) => ({ id: x.id, name: x.name, say: x.item!.say, since: x.item!.since }))}
