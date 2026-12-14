@@ -79,7 +79,8 @@ export async function saveStaff(prev: Staff[], next: Staff[]) {
 /** 비밀번호 바꾸기: 지금 비밀번호를 먼저 확인한다 */
 export async function changePassword(email: string, now: string, next: string) {
   const check = await db().auth.signInWithPassword({ email, password: now });
-  if (check.error) return "지금 비밀번호가 맞지 않아요";
+  if (check.error) return check.error.code === "invalid_credentials" ? "지금 비밀번호가 맞지 않아요" : "비밀번호를 확인하지 못했어요. 잠시 뒤 다시 해 주세요";
+  if (now === next) return "지금 비밀번호와 다른 비밀번호로 바꿔 주세요";
   const { error } = await db().auth.updateUser({ password: next });
-  return error ? "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요" : null;
+  return error ? (error.code === "weak_password" ? "더 어려운 비밀번호로 바꿔 주세요" : "비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요") : null;
 }
