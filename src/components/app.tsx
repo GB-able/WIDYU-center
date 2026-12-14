@@ -5,7 +5,7 @@ import { AppNav } from "@/components/app-nav";
 import { AttendanceScreen } from "@/components/attendance/attendance-screen";
 import { EldersScreen } from "@/components/elders/elders-screen";
 import { MapScreen } from "@/components/map/map-screen";
-import { RecordsScreen } from "@/components/records/records-screen";
+import { RecordsScreen, weekCount } from "@/components/records/records-screen";
 import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
@@ -85,7 +85,13 @@ export function App() {
 
   return (
     <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
-      <AppNav current={screen ?? ""} todo={waiting} unread={handovers.filter(isUnread).length} />
+      <AppNav
+        current={screen ?? ""}
+        todo={{
+          지도: [["확인할 일", waiting]],
+          "센터 기록": [["미작성", weekCount(records, 0).missing], ["안 읽음", handovers.filter(isUnread).length]],
+        }}
+      />
       {screen === "지도" ? (
         <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
       ) : screen === "출결" ? (

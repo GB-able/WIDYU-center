@@ -129,8 +129,8 @@ export function Tabs({ label, children }: { label: string; children: React.React
 export const TABLE = "w-full table-fixed border-collapse text-[14px] tabular-nums";
 export const TD = "h-12 px-3.5 whitespace-nowrap border-b border-line/70";
 
-/** 밑줄 탭 (12/7 시안 A): 화면 폭 전체에 옅은 선, 고른 탭만 굵게 + 아래 검은 2px 줄. 개수는 작은 배지(미작성은 빨강). */
-export function TabButton({ on, onClick, label, count = 0, countLabel, caution }: { on: boolean; onClick: () => void; label: string; count?: number; countLabel?: string; caution?: boolean }) {
+/** 밑줄 탭 (12/7 시안 A): 화면 폭 전체에 옅은 선, 고른 탭만 굵게 + 아래 검은 2px 줄. 개수는 작은 주황 배지(메뉴 점과 같은 색). */
+export function TabButton({ on, onClick, label, count = 0, countLabel }: { on: boolean; onClick: () => void; label: string; count?: number; countLabel?: string }) {
   return (
     <button
       type="button"
@@ -141,7 +141,7 @@ export function TabButton({ on, onClick, label, count = 0, countLabel, caution }
     >
       {label}
       {count ? (
-        <span className={`rounded-full px-[7px] text-[13px] leading-5 font-semibold tabular-nums ${caution ? "bg-caution-tint text-caution" : "bg-line text-ink-2"}`}>
+        <span className={`rounded-full px-[7px] text-[13px] leading-5 font-semibold tabular-nums bg-brand-tint text-brand-ink`}>
           <span className="sr-only">{countLabel} </span>
           {count}
         </span>

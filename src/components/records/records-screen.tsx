@@ -16,7 +16,7 @@ type Props = { records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) =>
 type View = "all" | "missing" | "bad";
 
 /** 그 주에 기록이 있어야 하는 분(이용 시작 뒤)과 그중 안 쓴 분 수 */
-const weekCount = (records: Props["records"], week: number) => {
+export const weekCount = (records: Props["records"], week: number) => {
   const due = elders.filter((x) => startWeek[x.id] >= week);
   return { due: due.length, missing: due.filter((x) => !records[x.id].some((r) => r.week === week)).length };
 };
@@ -32,7 +32,7 @@ export function RecordsScreen({ records, onSave, handovers, ...handoverActions }
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
       <Tabs label="센터 기록">
-        <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing} countLabel="미작성" caution />
+        <TabButton on={tab === "state"} onClick={() => setTab("state")} label="상태변화기록" count={missing} countLabel="미작성" />
         <TabButton on={tab === "handover"} onClick={() => setTab("handover")} label="인수인계" count={unread} countLabel="안 읽음" />
         <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월별 기록지" />
       </Tabs>
