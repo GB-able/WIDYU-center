@@ -522,8 +522,9 @@ function RoutePage({ r, when, routes, vehicles, drivers, ranToday, onClose, onSa
 }
 
 /** 삭제: 한 번 누르면 「한 번 더 누르면 삭제돼요」, 다시 눌러야 삭제한다. 막혔으면 흐리게 두고, 누르면 이유를 토스트로. 오른쪽 페이지 맨 아래 줄 왼쪽(저장은 오른쪽) */
-export function RemoveButton({ label, ask = "한 번 더 누르면 삭제돼요", blocked, onBlocked, onRemove }: { label: string; ask?: string; blocked: string | null; onBlocked: (why: string) => void; onRemove: () => void }) {
-  const [asking, setAsking] = useState(false);
+export function RemoveButton({ label, ask = "한 번 더 누르면 삭제돼요", blocked, onBlocked, onRemove, onAsk }: { label: string; ask?: string; blocked: string | null; onBlocked: (why: string) => void; onRemove: () => void; onAsk?: (asking: boolean) => void }) {
+  const [asking, ask_] = useState(false);
+  const setAsking = (b: boolean) => (ask_(b), onAsk?.(b));
   return (
     <div className="flex items-center gap-1">
       <button

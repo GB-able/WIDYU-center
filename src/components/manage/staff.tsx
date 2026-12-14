@@ -101,6 +101,7 @@ function Line({ k, children }: { k: string; children: React.ReactNode }) {
 /** 계정 수정: 이름 · 휴대폰만. 역할 · 아이디는 바꿀 수 없다. 담당자만 비활성화 · 다시 활성화 */
 function StaffPage({ s, onClose, onSave, onActive }: { s: Staff; onClose: () => void; onSave: (s: Staff) => void; onActive: (on: boolean) => void }) {
   const [f, setF] = useState(s);
+  const [asking, setAsking] = useState(false);
   const name = f.name.trim();
   const bad = !name ? "이름을 넣어 주세요" : f.phone.replace(/\D/g, "").length < 10 ? "휴대폰을 끝까지 넣어 주세요" : name === s.name && f.phone === s.phone ? "바꾼 것이 없어요" : null;
   return (
@@ -120,9 +121,9 @@ function StaffPage({ s, onClose, onSave, onActive }: { s: Staff; onClose: () => 
           <Line k="맡은 어르신">{s.role === "센터장" ? "전체" : `${eldersOf(s.name)}명`}</Line>
         </div>
       </div>
-      <Foot bad={bad} onSave={() => onSave({ ...f, name })}>
+      <Foot bad={bad} hideSave={asking} onSave={() => onSave({ ...f, name })}>
         {s.role === "센터장" ? null : s.active ? (
-          <RemoveButton label="비활성화" ask="한 번 더 누르면 비활성화돼요" blocked={null} onBlocked={() => {}} onRemove={() => onActive(false)} />
+          <RemoveButton label="비활성화" ask="한 번 더 누르면 비활성화돼요" blocked={null} onBlocked={() => {}} onRemove={() => onActive(false)} onAsk={setAsking} />
         ) : (
           <button type="button" onClick={() => onActive(true)} className="h-12 rounded-control bg-surface px-4 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink">
             다시 활성화

@@ -34,13 +34,16 @@ export function KV({ rows }: { rows: [string, React.ReactNode][] }) {
 
 export const LABEL = "flex h-10 w-24 shrink-0 items-center text-[14px] font-semibold text-ink-2";
 
-export function Foot({ bad, onSave, children }: { bad: string | null; onSave: () => void; children?: React.ReactNode }) {
+/** hideSave: 왼쪽 버튼이 「한 번 더」를 묻는 동안 저장을 숨긴다(두 줄로 접히지 않게) */
+export function Foot({ bad, onSave, hideSave, children }: { bad: string | null; onSave: () => void; hideSave?: boolean; children?: React.ReactNode }) {
   return (
     <footer className="flex items-center gap-2 px-5 py-4">
       {children}
-      <button type="button" disabled={!!bad} onClick={onSave} className={`${SAVE} ml-auto`}>
-        {bad ?? "저장"}
-      </button>
+      {hideSave ? null : (
+        <button type="button" disabled={!!bad} onClick={onSave} className={`${SAVE} ml-auto whitespace-nowrap`}>
+          {bad ?? "저장"}
+        </button>
+      )}
     </footer>
   );
 }

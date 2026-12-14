@@ -247,10 +247,6 @@ function CenterPage({ c, onClose, onSave }: { c: Center; onClose: () => void; on
           <input inputMode="numeric" value={f.cap} onChange={(e) => set({ cap: e.target.value.replace(/\D/g, "").slice(0, 3) })} className={`${FIELD} w-24`} />
           <span className="text-[14px] text-ink-2">명</span>
         </label>
-        <label className="flex items-center gap-2">
-          <span className={LABEL}>대표 전화</span>
-          <input type="tel" inputMode="numeric" value={f.phone} onChange={(e) => set({ phone: phoneFmt(e.target.value) })} className={`${FIELD} min-w-0 flex-1`} />
-        </label>
         <div className="flex items-center gap-2">
           <span className={LABEL}>주소</span>
           <button type="button" onClick={() => setPicking(true)} className={`${FIELD} flex min-w-0 flex-1 items-center gap-2 text-left`}>
@@ -258,6 +254,10 @@ function CenterPage({ c, onClose, onSave }: { c: Center; onClose: () => void; on
             <span className="truncate">{f.addr}</span>
           </button>
         </div>
+        <label className="flex items-center gap-2">
+          <span className={LABEL}>대표 전화</span>
+          <input type="tel" inputMode="numeric" value={f.phone} onChange={(e) => set({ phone: phoneFmt(e.target.value) })} className={`${FIELD} min-w-0 flex-1`} />
+        </label>
       </div>
       <Foot bad={bad} onSave={() => onSave({ ...f, name, cap })} />
       {picking ? (
