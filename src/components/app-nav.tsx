@@ -9,7 +9,7 @@ const items = [
   { label: "송영", icon: Bus, href: "#transport" },
   { label: "센터 기록", icon: NotebookPen, href: "#records" },
   { label: "어르신", icon: Users, href: "#elders" },
-  { label: "관리", icon: Settings, href: "#admin" },
+  { label: "관리", icon: Settings, href: "#manage" },
 ];
 
 /**

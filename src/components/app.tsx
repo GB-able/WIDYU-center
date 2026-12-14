@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppNav } from "@/components/app-nav";
 import { AttendanceScreen } from "@/components/attendance/attendance-screen";
 import { EldersScreen } from "@/components/elders/elders-screen";
+import { ManageScreen } from "@/components/manage/manage-screen";
 import { MapScreen } from "@/components/map/map-screen";
 import { RecordsScreen, weekCount } from "@/components/records/records-screen";
 import { TransportScreen } from "@/components/transport/transport-screen";
@@ -19,7 +20,7 @@ const subscribe = (fn: () => void) => {
   window.addEventListener("hashchange", fn);
   return () => window.removeEventListener("hashchange", fn);
 };
-const SCREENS: Record<string, string> = { "#map": "지도", "#attendance": "출결", "#transport": "송영", "#records": "센터 기록", "#elders": "어르신" };
+const SCREENS: Record<string, string> = { "#map": "지도", "#attendance": "출결", "#transport": "송영", "#records": "센터 기록", "#elders": "어르신", "#manage": "관리" };
 
 /** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
 export function App() {
@@ -102,6 +103,8 @@ export function App() {
         <RecordsScreen records={records} onSave={saveRecord} handovers={handovers} {...handoverActions} />
       ) : screen === "어르신" ? (
         <EldersScreen openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
+      ) : screen === "관리" ? (
+        <ManageScreen />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}
