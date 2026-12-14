@@ -350,10 +350,10 @@ function Row({ l, a, done, next, onCheck, onFix, onMiss, onBlocked }: { l: Line;
   );
 }
 
-/** 기록한 시각. 누르면 시각 고치기 · 체크 풀기 */
+/** 기록한 시각. 누르면 시각 수정 · 체크 풀기 */
 function Checked({ v, label, onClick }: { v: NonNullable<Leg["up"]>; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} title={`${label} 시각 고치기`} className="-mx-1.5 inline-flex h-8 items-center gap-1.5 rounded-control px-1.5 align-middle hover:bg-sunken">
+    <button type="button" onClick={onClick} title={`${label} 시각 수정`} className="-mx-1.5 inline-flex h-8 items-center gap-1.5 rounded-control px-1.5 align-middle hover:bg-sunken">
       {hm(v.at)}
       {v.auto ? <span className="text-[12px] text-ink-3">자동</span> : null}
     </button>
@@ -387,7 +387,7 @@ function Overlay({ title, onClose, onEnter, children }: { title: string; onClose
   );
 }
 
-/** 승차 · 하차 시각 고치기 + 체크 풀기. 지금보다 늦거나, 하차가 승차보다 이르면 막는다 */
+/** 승차 · 하차 시각 수정 + 체크 풀기. 지금보다 늦거나, 하차가 승차보다 이르면 막는다 */
 function TimeEdit({ label, leg, a, which, morning, undoBlock, onClose, onSave }: { label: string; leg: Leg; a: Att; which: Which; morning: boolean; undoBlock?: string; onClose: () => void; onSave: (m: number | undefined) => void }) {
   const [t, setT] = useState(hm(leg[which]?.at ?? NOW_MIN));
   const m = toMin(t);

@@ -31,7 +31,7 @@ const using = seedPeople().filter((p) => p.state === "이용 중").length;
 
 /**
  * 관리 (structure.md 12절, 센터장만). 12/14: 담당 배정 탭은 없앰(담당자는 어르신 명단에서 바꿈).
- * 센터 정보는 위 → 아래로 한 줄, 판마다 「고치기」 → 오른쪽 페이지.
+ * 센터 정보는 위 → 아래로 한 줄, 판마다 「수정」 → 오른쪽 페이지.
  */
 export function ManageScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("센터 정보");
@@ -62,7 +62,7 @@ export function ManageScreen() {
 
       {tab === "센터 정보" ? (
         <div className="min-h-0 flex-1 overflow-y-auto pr-4 pb-8">
-          <div className="flex max-w-[760px] flex-col gap-3">
+          <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3">
             <Section title="센터" onEdit={() => show("center")}>
               <KV
                 rows={[
@@ -100,7 +100,7 @@ export function ManageScreen() {
               </ul>
             </Section>
 
-            <Section title="쉬는 날" action="쉬는 날 더하기" onEdit={() => show({ off: "add" })}>
+            <Section title="쉬는 날" action="쉬는 날 추가" onEdit={() => show({ off: "add" })}>
               {upcoming.length ? (
                 <ul className="mt-2.5 text-[15px] tabular-nums">
                   {upcoming.map((o) => (
@@ -168,7 +168,7 @@ export function ManageScreen() {
           }}
           onSave={(o) => {
             setOffs(offs.some((x) => x.id === o.id) ? offs.map((x) => (x.id === o.id ? o : x)) : [...offs, o]);
-            done(offOpen === "add" ? `「${o.name}」 쉬는 날을 더했어요` : `「${o.name}」 쉬는 날을 고쳤어요`);
+            done(offOpen === "add" ? `「${o.name}」 쉬는 날을 추가했어요` : `「${o.name}」 쉬는 날을 수정했어요`);
           }}
         />
       ) : null}
@@ -178,8 +178,8 @@ export function ManageScreen() {
   );
 }
 
-/** 흰 판 하나: 제목 + 오른쪽 「고치기」(또는 고칠 수 없는 까닭) */
-function Section({ title, action = "고치기", note, onEdit, children }: { title: string; action?: string; note?: string; onEdit?: () => void; children: React.ReactNode }) {
+/** 흰 판 하나: 제목 + 오른쪽 「수정」(또는 고칠 수 없는 까닭) */
+function Section({ title, action = "수정", note, onEdit, children }: { title: string; action?: string; note?: string; onEdit?: () => void; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="rounded-box bg-surface px-5.5 pt-4 pb-5">
       <header className="flex min-h-9 items-center justify-between gap-3">
@@ -256,7 +256,7 @@ function Foot({ bad, onSave, children }: { bad: string | null; onSave: () => voi
   );
 }
 
-/** 센터 고치기 (12-3): 이름이 없거나 정원이 숫자가 아니면 막는다 */
+/** 센터 수정 (12-3): 이름이 없거나 정원이 숫자가 아니면 막는다 */
 function CenterPage({ c, onClose, onSave }: { c: Center; onClose: () => void; onSave: (c: Center) => void }) {
   const [f, setF] = useState({ ...c, cap: String(c.cap) });
   const [picking, setPicking] = useState(false);
@@ -271,7 +271,7 @@ function CenterPage({ c, onClose, onSave }: { c: Center; onClose: () => void; on
         ? "대표 전화를 끝까지 넣어 주세요"
         : null;
   return (
-    <SidePage title="센터 고치기" onClose={onClose} top="top-0">
+    <SidePage title="센터 수정" onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <label className="flex items-center gap-2">
           <span className={LABEL}>센터 이름</span>
@@ -323,7 +323,7 @@ function CenterPage({ c, onClose, onSave }: { c: Center; onClose: () => void; on
 function ZonePage({ c, onClose, onSave }: { c: Center; onClose: () => void; onSave: (r: Radius) => void }) {
   const [r, setR] = useState(c.radius);
   return (
-    <SidePage title="센터 안심구역 고치기" onClose={onClose} top="top-0">
+    <SidePage title="센터 안심구역 수정" onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <div role="radiogroup" aria-label="반경" className="flex items-center gap-1.5">
           <span className={`${LABEL} mr-0.5`}>반경</span>
@@ -355,7 +355,7 @@ function HoursPage({ h, onClose, onSave }: { h: Hours; onClose: () => void; onSa
   const typo = DAYS.find((d) => f[d] && !(HM.test(f[d]!.from) && HM.test(f[d]!.to)));
   const wrong = DAYS.find((d) => f[d] && !(f[d]!.from < f[d]!.to));
   return (
-    <SidePage title="운영 시간 고치기" onClose={onClose} top="top-0">
+    <SidePage title="운영 시간 수정" onClose={onClose} top="top-0">
       <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
         {DAYS.map((d) => {
           const v = f[d];
@@ -386,13 +386,13 @@ function HoursPage({ h, onClose, onSave }: { h: Hours; onClose: () => void; onSa
   );
 }
 
-/** 쉬는 날 더하기 · 고치기. 하루면 끝 날은 비워 둔다 */
+/** 쉬는 날 추가 · 수정. 하루면 끝 날은 비워 둔다 */
 function OffPage({ o, onClose, onSave, onRemove }: { o?: Off; onClose: () => void; onSave: (o: Off) => void; onRemove: (o: Off) => void }) {
   const [f, setF] = useState<Off>(() => o ?? { id: `o${Date.now()}`, from: "", name: "" });
   const name = f.name.trim();
   const bad = !name ? "이름을 넣어 주세요" : !f.from ? "날짜를 골라 주세요" : f.to && f.to < f.from ? "끝 날을 시작 날 뒤로 해 주세요" : null;
   return (
-    <SidePage title={o ? o.name : "쉬는 날 더하기"} onClose={onClose} top="top-0">
+    <SidePage title={o ? o.name : "쉬는 날 추가"} onClose={onClose} top="top-0">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         <label className="flex items-center gap-2">
           <span className={LABEL}>이름</span>
