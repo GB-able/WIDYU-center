@@ -2,6 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppNav } from "@/components/app-nav";
+import { LoginScreen } from "@/components/login/login-screen";
+import { useToast } from "@/components/login/parts";
+import { MyInfoPage, PushExample } from "@/components/nav-menus";
 import { AttendanceScreen } from "@/components/attendance/attendance-screen";
 import { EldersScreen } from "@/components/elders/elders-screen";
 import { ManageScreen } from "@/components/manage/manage-screen";
@@ -9,6 +12,9 @@ import { MapScreen } from "@/components/map/map-screen";
 import { RecordsScreen, weekCount } from "@/components/records/records-screen";
 import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
+import { Toast } from "@/components/ui";
+import { seedCenter } from "@/lib/center";
+import { eldersOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { MY_NAME, isUnread, seedHandovers } from "@/lib/handover";
@@ -22,10 +28,59 @@ const subscribe = (fn: () => void) => {
 };
 const SCREENS: Record<string, string> = { "#map": "지도", "#attendance": "출결", "#transport": "송영", "#records": "센터 기록", "#elders": "어르신", "#manage": "관리" };
 
-/** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
+const CENTER_NAME = seedCenter().name;
+
+/** 로그인 전후를 가르는 바깥 틀. 계정 명단 · 초대 · 누구로 들어왔는지는 여기 하나로 (로그인 · 가입 · 관리 직원 탭이 같이 쓴다). */
 export function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash, () => "");
+  // ponytail: 계정 · 초대는 화면 안에서만. Supabase 연결 때 직원 계정 · 초대 테이블로.
+  const [staff, setStaff] = useState(seedStaff);
+  const [invites, setInvites] = useState(seedInvites);
+  const [me, setMe] = useState<Staff | null>(null);
+  const [toast, show] = useToast();
+  const login = (s: Staff) => {
+    setMe(s);
+    location.hash = "#map";
+  };
+  const signup = (s: Omit<Staff, "id" | "active">, code: string) => {
+    const made = { ...s, id: `s${Date.now()}`, active: true };
+    setStaff([...staff, made]);
+    setInvites(invites.map((i) => (i.code === code ? { ...i, state: "사용함" } : i)));
+    login(made);
+  };
+  if (!me) {
+    const inviteCode = hash.startsWith("#invite-") ? hash.slice(8) : undefined;
+    return <LoginScreen key={hash} staff={staff} invites={invites} centerName={CENTER_NAME} inviteCode={inviteCode} onLogin={login} onSignup={signup} />;
+  }
+  return <Shell me={me} staff={staff} onStaff={setStaff} onMe={setMe} toast={toast} show={show} hash={hash} />;
+}
+
+/** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
+function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
+  me: Staff;
+  staff: Staff[];
+  onStaff: (s: Staff[]) => void;
+  onMe: (s: Staff | null) => void;
+  toast: string | null;
+  show: (m: string) => void;
+  hash: string;
+}) {
   const screen = SCREENS[hash] ?? (hash ? null : "지도");
+  // 담당자는 관리 화면이 없다: 담당자로 바꾸면(또는 주소로 들어오면) 지도로 (structure.md 3절)
+  useEffect(() => {
+    if (me.role !== "센터장" && hash === "#manage") location.hash = "#map";
+  }, [me.role, hash]);
+  const [info, setInfo] = useState(false);
+  const [push, setPush] = useState(false);
+  const [example, setExample] = useState(false);
+  const showExample = () => {
+    setExample(true);
+    setTimeout(() => setExample(false), 7000);
+  };
+  const logout = () => {
+    onMe(null);
+    location.hash = "#login";
+  };
 
   const [elders, setElders] = useState(seed);
   const [mapSel, setMapSel] = useState<string | null>("e01");
@@ -82,16 +137,29 @@ export function App() {
   // ponytail: 송영 체크도 화면 안에서만. 센터 하차 · 센터 승차는 출결 입실 · 퇴실 시각을 그대로 쓴다.
   const [rides, setRides] = useState(seedRides);
   const setRideOf = (id: string, r: Ride) => setRides((all) => ({ ...all, [id]: r }));
-  const waiting = elders.filter((x) => x.item?.status === "확인 필요").length;
+  const needs = elders.filter((x) => x.item?.status === "확인 필요");
+  const sample = elders.find((x) => x.name === "김영순")!;
 
   return (
-    <div className="flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
+    <div className="relative flex h-full min-h-[720px] min-w-[1280px] bg-canvas">
       <AppNav
         current={screen ?? ""}
         todo={{
-          지도: [["확인할 일", waiting]],
+          지도: [["확인할 일", needs.length]],
           "센터 기록": [["미작성", weekCount(records, 0).missing], ["안 읽음", handovers.filter(isUnread).length]],
         }}
+        me={me}
+        others={staff.filter((s) => s.active && s.id !== me.id)}
+        centerName={CENTER_NAME}
+        managed={eldersOf(me.name)}
+        alerts={needs.map((x) => ({ id: x.id, name: x.name, say: x.item!.say, since: x.item!.since }))}
+        push={push}
+        onPush={(on) => (setPush(on), on && show("창을 닫아도 주의 알림이 떠요"))}
+        onExample={showExample}
+        onPick={handoverActions.onOpenElder}
+        onInfo={() => setInfo(true)}
+        onSwitch={(s) => (onMe(s), show(`${s.name} ${s.role}으로 보고 있어요`))}
+        onLogout={logout}
       />
       {screen === "지도" ? (
         <MapScreen elders={elders} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
@@ -104,10 +172,27 @@ export function App() {
       ) : screen === "어르신" ? (
         <EldersScreen openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
       ) : screen === "관리" ? (
-        <ManageScreen />
+        <ManageScreen staff={staff} onStaff={onStaff} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}
+
+      {info ? (
+        <MyInfoPage
+          me={me}
+          centerName={CENTER_NAME}
+          onClose={() => setInfo(false)}
+          onToast={show}
+          onSave={(s) => {
+            onStaff(staff.map((x) => (x.id === s.id ? s : x)));
+            onMe(s);
+            setInfo(false);
+            show("내 정보를 저장했어요");
+          }}
+        />
+      ) : null}
+      {example ? <PushExample name={sample.name} say={sample.item!.say} onPick={() => handoverActions.onOpenElder(sample.id)} onEnd={() => setExample(false)} /> : null}
+      <Toast msg={toast} fixed />
     </div>
   );
 }

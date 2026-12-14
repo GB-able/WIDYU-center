@@ -1,7 +1,10 @@
 "use client";
 
 import { Bell, Bus, ClipboardCheck, LogOut, Map, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, Users } from "lucide-react";
+import { useState } from "react";
 import { useFold } from "@/components/ui";
+import { AccountMenu, NotifyMenu, type Alert } from "@/components/nav-menus";
+import type { Staff } from "@/lib/staff";
 
 const items = [
   { label: "지도", icon: Map, href: "#map" },
@@ -17,7 +20,27 @@ const items = [
  * 메뉴 점은 한 가지 뜻: 그 화면에 내가 처리할 일이 있다(예: 센터 기록 = 미작성 · 안 읽음). 주황 점 하나로만 보인다(빨강은 주의 상태에만).
  * 내역은 마우스를 올리면 「센터 기록 · 미작성 3 · 안 읽음 2」.
  */
-export function AppNav({ current, todo }: { current: string; todo: Partial<Record<string, [string, number][]>> }) {
+export function AppNav({ current, todo, me, others, centerName, managed, alerts, push, onPush, onExample, onPick, onInfo, onSwitch, onLogout }: {
+  current: string;
+  todo: Partial<Record<string, [string, number][]>>;
+  me: Staff;
+  /** 다른 계정으로 보기(시연용)에 보이는 활성 계정 */
+  others: Staff[];
+  centerName: string;
+  managed: number;
+  alerts: Alert[];
+  push: boolean;
+  onPush: (on: boolean) => void;
+  onExample: () => void;
+  onPick: (id: string) => void;
+  onInfo: () => void;
+  onSwitch: (s: Staff) => void;
+  onLogout: () => void;
+}) {
+  // 열린 작은 창(알림 · 계정)과 그 버튼 자리
+  const [menu, setMenu] = useState<{ kind: "bell" | "me"; at: DOMRect } | null>(null);
+  const openMenu = (kind: "bell" | "me") => (e: React.MouseEvent<HTMLButtonElement>) => setMenu(menu?.kind === kind ? null : { kind, at: e.currentTarget.getBoundingClientRect() });
+  const closeMenu = () => setMenu(null);
   // 좁은 화면에서는 접힌 채로 시작. ponytail: 손으로 바꾼 접힘은 화면 안에서만. 새로 고침해도 남기려면 localStorage에 둔다.
   const [folded, setFolded] = useFold();
   const Toggle = folded ? PanelLeftOpen : PanelLeftClose;
@@ -33,7 +56,7 @@ export function AppNav({ current, todo }: { current: string; todo: Partial<Recor
       </div>
 
       <ul className="flex flex-col gap-0.5">
-        {items.map(({ label, icon: Icon, href }) => {
+        {items.filter((it) => it.label !== "관리" || me.role === "센터장").map(({ label, icon: Icon, href }) => {
           const parts = (todo[label] ?? []).filter(([, n]) => n);
           const count = parts.reduce((sum, [, n]) => sum + n, 0);
           const what = parts.map(([k, n]) => `${k} ${n}`).join(" · ");
@@ -61,17 +84,24 @@ export function AppNav({ current, todo }: { current: string; todo: Partial<Recor
         })}
       </ul>
 
-      {/* ponytail: 알림 메뉴(브라우저 알림 켜기·예시·최근 3건)는 아직 안 열린다. 공통 틀 만들 때 붙인다. */}
-      <button type="button" aria-label="알림" title={folded ? "알림" : undefined} className={`mt-auto ${row}`}>
+      <button type="button" onClick={openMenu("bell")} aria-expanded={menu?.kind === "bell"} aria-label="알림" title={folded ? "알림" : undefined} className={`mt-auto ${row}`}>
         <Bell size={18} className="shrink-0" />
         <span className={fade}>알림</span>
       </button>
-      <div className="mt-2 flex items-center gap-2 px-2 pb-2 text-[14px] text-ink-2" title={folded ? "이서윤 센터장" : undefined}>
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-[12px] font-semibold">서윤</span>
-        <span className={fade}>이서윤 센터장</span>
-      </div>
-      {/* ponytail: 로그인 화면이 아직 없어 누르면 아무 일도 없다. */}
-      <button type="button" aria-label="로그아웃" title={folded ? "로그아웃" : undefined} className={row}>
+      <button
+        type="button"
+        onClick={openMenu("me")}
+        aria-expanded={menu?.kind === "me"}
+        aria-label={`계정: ${me.name} ${me.role}`}
+        title={folded ? `${me.name} ${me.role}` : undefined}
+        className="mt-2 flex h-11 items-center gap-2 rounded-control px-2 text-left text-[14px] text-ink-2 transition-colors hover:bg-surface/50 hover:text-ink"
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-[12px] font-semibold">{me.name.slice(1)}</span>
+        <span className={fade}>
+          {me.name} {me.role}
+        </span>
+      </button>
+      <button type="button" onClick={onLogout} aria-label="로그아웃" title={folded ? "로그아웃" : undefined} className={row}>
         <LogOut size={18} className="shrink-0" />
         <span className={fade}>로그아웃</span>
       </button>
@@ -85,6 +115,12 @@ export function AppNav({ current, todo }: { current: string; todo: Partial<Recor
         <Toggle size={18} className="shrink-0" />
         <span className={fade}>메뉴 접기</span>
       </button>
+
+      {menu?.kind === "bell" ? (
+        <NotifyMenu at={menu.at} alerts={alerts} push={push} onPush={onPush} onExample={onExample} onPick={onPick} onClose={closeMenu} />
+      ) : menu?.kind === "me" ? (
+        <AccountMenu at={menu.at} me={me} others={others} centerName={centerName} managed={managed} onInfo={onInfo} onSwitch={onSwitch} onLogout={onLogout} onClose={closeMenu} />
+      ) : null}
     </nav>
   );
 }

@@ -6,15 +6,14 @@ import { Foot, LABEL } from "@/components/manage/parts";
 import { RemoveButton } from "@/components/transport/routes-board";
 import { phoneFmt } from "@/components/transport/drivers";
 import { FIELD, TABLE, TD, Toast } from "@/components/ui";
-import { eldersOf, seedStaff, type Staff } from "@/lib/staff";
+import { eldersOf, type Staff } from "@/lib/staff";
 
 type Open = { staff: string } | null;
 
 /** 직원 (structure.md 12-1): 계정 표. 기사 · 차량 탭과 같은 표, 줄을 누르면 오른쪽 페이지 */
-export function StaffTab() {
-  // ponytail: 담당자 초대는 12/14 일단 뺐다(문자 · 휴대폰 인증에 문자 업체가 필요). 담당자 가입 화면을 만들 때 같이 넣는다.
-  // ponytail: 화면 안에서만 바뀐다. 비활성화하면 맡던 어르신을 미배정으로 돌리는 것은 Supabase 연결 때 같이 한다.
-  const [staff, setStaff] = useState(seedStaff);
+export function StaffTab({ staff, onChange }: { staff: Staff[]; onChange: (s: Staff[]) => void }) {
+  // ponytail: 담당자 초대는 12/14 일단 뺐다(문자 · 휴대폰 인증에 문자 업체가 필요). 초대 코드 자체는 로그인의 담당자 가입이 쓴다(src/lib/staff.ts seedInvites).
+  // ponytail: 계정 명단은 App 상태(로그인 · 가입과 같이 씀). 비활성화하면 맡던 어르신을 미배정으로 돌리는 것은 Supabase 연결 때 같이 한다.
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -24,7 +23,7 @@ export function StaffTab() {
   }, [toast]);
   const show = (o: Open) => (setToast(null), setOpen(o));
   const done = (msg: string) => (setToast(msg), setOpen(null));
-  const putStaff = (s: Staff) => setStaff(staff.map((x) => (x.id === s.id ? s : x)));
+  const putStaff = (s: Staff) => onChange(staff.map((x) => (x.id === s.id ? s : x)));
 
   const sel = open?.staff ?? null;
   const curStaff = staff.find((x) => x.id === sel);
