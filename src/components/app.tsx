@@ -15,7 +15,7 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, seedHours, seedOffs, type Center, type Hours, type Off } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { changePassword, fetchLive, loadCenter, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
+import { addItemLog, changePassword, fetchLive, loadCenter, loadItems, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
 import { LIVE, LIVE_HIDDEN, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
@@ -23,7 +23,7 @@ import { isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
 import { homesOf, seedRides, type Ride } from "@/lib/transport";
 import { seedPeople, type Person } from "@/lib/elders";
-import { toMapElder } from "@/lib/live-map";
+import { toMapElder, withItems, type ItemRow } from "@/lib/live-map";
 import type { LiveStatus } from "@/lib/widyu";
 
 // 주소의 #map 등으로 화면을 고른다 (structure.md 1절의 화면 주소)
@@ -171,11 +171,15 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   };
   // live: 이어 둔 어르신의 위치 · 심박 · 워치를 30초마다 (위듀 심박은 30초 안에 잰 값이 없으면 UNKNOWN, 3-1)
   const [statuses, setStatuses] = useState<Record<string, LiveStatus | null>>({});
+  // live: 확인할 일 · 처리 기록(Supabase). 중계 서버가 읽는 김에 만들고 끝내므로 지금 상태를 읽은 뒤에 읽는다
+  const [items, setItems] = useState<ItemRow[]>([]);
+  const [now, setNow] = useState(0); // 첫 화면에서는 시계를 읽지 않는다 (Next.js 사전 렌더)
+  const pullItems = () => loadItems().then((rows) => (setItems(rows), setNow(Date.now())), () => {});
   const watchIds = LIVE ? people.filter((p) => p.state === "이용 중" && p.widyuId).map((p) => p.widyuId!) : [];
   const watchKey = watchIds.join(",");
   useEffect(() => {
     if (!watchKey) return;
-    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {});
+    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {}).then(pullItems);
     pull();
     const t = setInterval(pull, 30_000);
     return () => clearInterval(t);
@@ -183,7 +187,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   // ponytail: 담당자 출처는 명단(people) 하나. 지도 상태는 여기서 맞추고, 모듈 더미 elders(출결 · 송영 · 센터 기록이 바로 읽음)는 syncManagers로. Supabase 때는 join으로.
   const managerOf = new Map(people.map((p) => [p.id, p.manager ?? ""]));
   const elders = LIVE
-    ? people.filter((p) => p.state === "이용 중" && p.widyuId).map((p) => toMapElder(p, statuses[String(p.widyuId)], center, center.name))
+    ? people.filter((p) => p.state === "이용 중" && p.widyuId).map((p) => withItems(toMapElder(p, statuses[String(p.widyuId)], center, center.name), items, now))
     : eldersState.map((x) => (managerOf.has(x.id) && x.manager !== managerOf.get(x.id) ? { ...x, manager: managerOf.get(x.id)! } : x));
   useEffect(() => syncManagers(managerOf), [people]); // eslint-disable-line react-hooks/exhaustive-deps -- managerOf는 people에서만 나온다
   const homes = homesOf(people);
@@ -205,16 +209,36 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   };
   if (zoneOpen && screen !== "지도") setZoneOpen(null);
   // 무사하심이 된 줄이 1~2분 뒤 내려가도록 시계를 10초마다 갱신한다
-  const [now, setNow] = useState(0); // 첫 화면에서는 시계를 읽지 않는다 (Next.js 사전 렌더)
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(t);
   }, []);
 
-  // ponytail: 화면 안에서만 바뀌는 기록. Supabase 연결 때 확인할 일 · 처리 기록 테이블에 저장한다.
-  const addLog = (id: string, text: string) =>
+  // live: 화면은 바로 바꾸고 뒤에서 저장한다. 실패하면 알리고 다시 읽는다
+  const saved = (p: Promise<void>) => p.catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요")).then(pullItems);
+  const patchItem = (itemId: string, at: string, text: string, more?: Partial<ItemRow>) =>
+    setItems((rows) => rows.map((r) => (r.id === itemId ? { ...r, ...more, item_logs: [...r.item_logs, { at, by: me.name, text }] } : r)));
+  // demo: 화면 안에서만 바뀌는 기록
+  const addLog = (id: string, text: string, itemId?: string) => {
+    if (LIVE) {
+      if (!itemId) return;
+      const at = new Date().toISOString();
+      patchItem(itemId, at, text);
+      return void saved(addItemLog(itemId, at, me.name, text));
+    }
     setElders((list) => list.map((x) => (x.id === id && x.item ? { ...x, item: { ...x.item, log: [...x.item.log, { at: NOW, by: me.name, text }] } } : x)));
-  const setStatus = (id: string, status: Status) =>
+  };
+  const setStatus = (id: string, status: Status, itemId?: string) => {
+    if (LIVE) {
+      const row = items.find((r) => r.id === itemId);
+      if (!row) return;
+      const at = new Date().toISOString();
+      const label = statusLabel(status, row.kind);
+      const text = `상황을 「${label}」${ro(label)} 바꿨어요`;
+      patchItem(row.id, at, text, { status, changed_at: at, changed_by: me.name });
+      setNow(Date.now());
+      return void saved(saveItemStatus(row.id, status, at, me.name, text));
+    }
     setElders((list) =>
       list.map((x) => {
         if (x.id !== id || !x.item) return x;
@@ -225,6 +249,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
         return { ...x, heart, item: { ...x.item, status, log, changed: { at: NOW, by: me.name, ms: Date.now() } } };
       }),
     );
+  };
   // ponytail: 상태변화기록도 화면 안에서만 바뀐다. Supabase 연결 때 상태변화기록 테이블에 저장한다.
   const [records, setRecords] = useState(seedRecordsByElder);
   const saveRecord = (id: string, rec: Rec) =>

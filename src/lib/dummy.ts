@@ -52,6 +52,10 @@ export type Elder = {
   heart: HeartState;
   heartSince?: string; // 주의 시작 · 벗어 두신 시각
   item?: {
+    /** live: Supabase items 줄의 id */
+    id?: string;
+    /** live: 이어진 시간(「1일 2시간」). 있으면 가짜 시계(lasting) 대신 쓴다 */
+    ago?: string;
     kind: Exclude<Kind, "eval">;
     status: Status;
     changed?: { at: string; by: string; ms?: number }; // 마지막으로 상황을 바꾼 시각·사람 (ms: 화면에서 바꾼 실제 시각)
@@ -63,6 +67,10 @@ export type Elder = {
     alerts: Note[]; // 알림이 간 순서
     log: Note[]; // 처리 기록 (상황 바꿈 · 메모 · 전화), 오래된 것부터
   };
+  /** live: 같이 열려 있는 다른 확인할 일(미착용 + 위치 확인 안 됨). 정보 창에 상자를 쌓는다 */
+  more?: NonNullable<Elder["item"]>[];
+  /** live: 이분의 지난 처리 기록. 없으면 고정 예시(PAST_ITEMS) */
+  past?: Past[];
   phone: string; // 본인 (워치 번호)
   family: { name: string; relation: string; phone: string }; // 가족 대표
   pos?: { x: number; y: number }; // 지도에 따로 그리는 분만 (센터·차량·위치 모름 제외)
@@ -261,19 +269,23 @@ export const withDate = (v: string) =>
   });
 
 /** 기준 시각까지 이어진 시간: 「15분째」 · 「2시간 14분째」 · 「1일 2시간째」. day는 since가 며칠 전인지(「어제」) */
-export const lasting = (since: string, day?: string) => {
-  const m = minutesBetween(since, NOW) + (day ? DAYS_AGO[day] ?? 0 : 0) * 1440;
+export const lasting = (since: string, day?: string) => `${span(minutesBetween(since, NOW) + (day ? DAYS_AGO[day] ?? 0 : 0) * 1440)}째`;
+/** 분 → 「15분」 · 「2시간 14분」 · 「1일 2시간」 */
+export const span = (m: number) => {
   const h = Math.floor((m % 1440) / 60);
-  if (m >= 1440) return `${Math.floor(m / 1440)}일${h ? ` ${h}시간` : ""}째`;
-  return m < 60 ? `${m}분째` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}째`;
+  if (m >= 1440) return `${Math.floor(m / 1440)}일${h ? ` ${h}시간` : ""}`;
+  return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}`;
 };
+/** 확인할 일이 이어진 시간: live는 실제 시각에서 잰 값(ago), demo는 가짜 시계 */
+export const lastingOf = (it: { since: string; day?: string; ago?: string }) => (it.ago ? `${it.ago}째` : lasting(it.since, it.day));
 
 /** 일이 시작된 때: 「13:57」 · 「어제 11:58」 */
 export const sinceText = (it: { since: string; day?: string }) => (it.day ? `${it.day} ${it.since}` : it.since);
 
 // ponytail: 지난 일은 모두 같은 고정 예시 (기능정의서 8절 30). 어르신별 확인할 일 기록이 쌓이면 거기서 읽는다.
 /** 처리 기록 페이지의 「지난 처리 기록」. 기록의 by가 없으면 그 어르신의 담당자가 한 것으로 본다. */
-export const PAST_ITEMS: { day: string; at: string; kind: Kind; note: string; end: string; log: Note[] }[] = [
+export type Past = { day: string; at: string; kind: Kind; note: string; end: string; log: Note[] };
+export const PAST_ITEMS: Past[] = [
   { day: "11월 12일 (목)", at: "10:24", kind: "heart", note: "109 BPM · 8분", end: "무사하심", log: [{ at: "10:27", text: "상황을 「본인에게 연락 중」으로 바꿨어요" }, { at: "10:31", text: "상황을 「무사하심」으로 바꿨어요" }, { at: "10:32", text: "체조 시간 뒤라 잠깐 높았음. 쉬시고 80대로 돌아옴" }] },
   { day: "11월 3일 (화)", at: "15:40", kind: "heart", note: "114 BPM · 12분", end: "무사하심", log: [{ at: "15:44", text: "상황을 「가족에게 연락 중」으로 바꿨어요" }, { at: "15:50", text: "따님과 통화. 낮잠에서 깨신 뒤 놀라셔서 높았다고 함" }, { at: "15:52", text: "상황을 「무사하심」으로 바꿨어요" }] },
   { day: "10월 27일 (월)", at: "09:10", kind: "off", note: "26시간", end: "종료", log: [{ at: "09:30", text: "상황을 「본인에게 연락 중」으로 바꿨어요" }, { at: "09:40", text: "상황을 「종료」로 바꿨어요" }, { at: "09:41", text: "주말에 댁에 두고 오심. 월요일 송영 때 챙겨 오심" }] },

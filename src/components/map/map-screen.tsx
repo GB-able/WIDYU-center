@@ -21,8 +21,8 @@ type Props = {
   now: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  onStatus: (id: string, status: Status) => void;
-  onLog: (id: string, text: string) => void;
+  onStatus: (id: string, status: Status, itemId?: string) => void;
+  onLog: (id: string, text: string, itemId?: string) => void;
   onDetail: (id: string) => void;
   /** 명단에서 「안심구역」으로 들어왔으면 그분으로 안심구역 창을 연 채 시작 */
   zoneFirst?: string | null;
