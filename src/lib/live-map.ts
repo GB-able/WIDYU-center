@@ -42,7 +42,7 @@ export function toMapElder(p: Person, s: LiveStatus | null | undefined, center: 
     address: p.address,
     bpm: s?.isWearing ? (h?.heartRate ?? null) : null,
     lastRx: h?.measuredAt ? clock(h.measuredAt) : "",
-    locRx: loc ? clock(loc.updatedAt, false) : "",
+    locRx: loc ? clock(new Date(loc.measuredAtMs).toISOString(), false) : "",
     heart: !s?.isWearing ? "off" : h && ["CAUTION", "EMERGENCY", "ANOMALY"].includes(h.heartRateStatus) ? "caution" : "normal",
     heartSince: !s?.isWearing && h?.measuredAt ? clock(h.measuredAt, false) : undefined,
     phone: "",

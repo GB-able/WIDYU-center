@@ -55,7 +55,8 @@ export async function staffClient(req: Request) {
 export type Senior = { memberId: number; name: string; profileImage: string | null };
 export type LiveStatus = {
   memberId: number;
-  location: { latitude: number; longitude: number; updatedAt: string; ageSeconds: number; locationName: string | null } | null;
+  /** updatedAt은 응답 만든 시각이라 쓰지 않는다. 잰 시각은 measuredAtMs, ageSeconds는 그로부터 지난 초 */
+  location: { latitude: number; longitude: number; measuredAtMs: number; ageSeconds: number; locationName: string | null } | null;
   heartRate: { heartRateStatus: "NORMAL" | "CAUTION" | "EMERGENCY" | "ANOMALY" | "UNKNOWN"; heartRate: number | null; measuredAt: string | null } | null;
   isWearing: boolean;
 };
