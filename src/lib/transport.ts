@@ -1,6 +1,8 @@
 // 오늘 송영 더미 (structure.md 6-1 · 15절, 기능정의서 4-5). 기준 11월 19일(목) 14:12, 등원 2호차 운행 중.
 import { elders, toMin, type Elder } from "@/lib/dummy";
 import type { Att } from "@/lib/attendance";
+import type { LL, Person } from "@/lib/elders";
+import { BASE } from "@/components/map/kakao-map";
 
 /** 12/9: 등원 · 귀가 대신 용도로. 등원 = 집 → 센터, 귀가 = 센터 → 집 */
 export type When = "등원" | "귀가";
@@ -121,8 +123,25 @@ const morning: Record<string, Stop[]> = Object.fromEntries(
     return [id, out];
   }),
 );
-/** 어르신 경유지(승차지 · 하차지는 같다). 등원 노선 정류장에서 한 번 정한다. 없으면 「경유지 없음」 */
+/** 가짜 주소 → 위경도: 노선 그림 자리를 센터 기준으로 옮긴다(그림 1칸 ≈ 4m) */
+export const llOf = (addr: string): LL => {
+  const p = ptOf(addr);
+  return {
+    lat: BASE.lat - ((p.y - CENTER_PT.y) * 4) / 111320,
+    lng: BASE.lng + ((p.x - CENTER_PT.x) * 4) / (111320 * Math.cos((BASE.lat * Math.PI) / 180)),
+  };
+};
+
+/** 등원 노선 정류장에서 어르신 명단(seedPeople)의 집 · 송영 주소를 한 번 채운다. 그 뒤로는 명단이 출처(homesOf) */
 export const HOMES = new Map(Object.values(morning).flatMap((list) => list.map((s) => [s.elder.id, s.spot] as const)));
+/** 어르신 경유지(승차지 · 하차지는 같다): 따로 넣은 송영 주소, 없으면 핀을 찍은 집. 둘 다 없으면 「경유지 없음」 */
+export const homesOf = (people: Person[]) =>
+  new Map(
+    people.flatMap((p) => {
+      const s = p.ride ? { place: p.ride.name, addr: p.ride.addr } : p.homeAt ? { place: "집 앞", addr: p.address } : null;
+      return s ? [[p.id, s] as const] : [];
+    }),
+  );
 const morningOf = (elderId: string) => ROUTES.find((r) => r.when === "등원" && morning[r.id].some((s) => s.elder.id === elderId));
 
 /** 출결 표의 송영 칸 (등원 노선 호차). 노선이 없으면 가족이 모시고 오는 분 */

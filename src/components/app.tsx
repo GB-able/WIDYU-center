@@ -19,7 +19,8 @@ import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { MY_NAME, isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
-import { seedRides, type Ride } from "@/lib/transport";
+import { homesOf, seedRides, type Ride } from "@/lib/transport";
+import { seedPeople } from "@/lib/elders";
 
 // 주소의 #map 등으로 화면을 고른다 (structure.md 1절의 화면 주소)
 const subscribe = (fn: () => void) => {
@@ -83,6 +84,9 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
   };
 
   const [elders, setElders] = useState(seed);
+  // ponytail: 어르신 명단도 화면 안에서만. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다. 송영 주소 · 집 핀이 노선 관리 경유지(homes)로 이어진다
+  const [people, setPeople] = useState(seedPeople);
+  const homes = homesOf(people);
   const [mapSel, setMapSel] = useState<string | null>("e01");
   // 지도 정보 창 「상세 보기」 → 어르신 명단에서 그분 세부 페이지를 연 채로 (12/14: 상세 화면은 따로 두지 않음)
   const [eldersOpen, setEldersOpen] = useState<string | null>(null);
@@ -172,11 +176,11 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
       ) : screen === "출결" ? (
         <AttendanceScreen me={me} att={att} onChange={setAttOf} />
       ) : screen === "송영" ? (
-        <TransportScreen me={me} att={att} rides={rides} onAtt={setAttOf} onRide={setRideOf} />
+        <TransportScreen me={me} homes={homes} att={att} rides={rides} onAtt={setAttOf} onRide={setRideOf} />
       ) : screen === "센터 기록" ? (
         <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (
-        <EldersScreen me={me} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
+        <EldersScreen me={me} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
       ) : screen === "관리" ? (
         <ManageScreen staff={staff} onStaff={onStaff} />
       ) : (

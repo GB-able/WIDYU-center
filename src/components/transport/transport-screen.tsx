@@ -10,10 +10,12 @@ import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
 import { NOW_MIN, hm, type Att } from "@/lib/attendance";
 import { scopeOf, type Staff } from "@/lib/staff";
-import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Stop, type When } from "@/lib/transport";
+import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Spot, type Stop, type When } from "@/lib/transport";
 
 type Props = {
   me: Staff;
+  /** 어르신 경유지 (어르신 명단의 송영 주소 · 집) */
+  homes: Map<string, Spot>;
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   onAtt: (id: string, a: Att) => void;
@@ -47,7 +49,7 @@ export function TransportScreen(props: Props) {
         ) : null}
       </Tabs>
       {tab === "today" ? <Today {...props} /> : tab === "routes" ? (
-        <RoutesBoard att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
+        <RoutesBoard homes={props.homes} att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
       ) : tab === "cars" ? (
         <Vehicles att={props.att} rides={props.rides} vehicles={vehicles} setVehicles={setVehicles} routes={routes} />
       ) : (

@@ -1,5 +1,6 @@
 // 어르신 명단 더미 (structure.md 10절, 기능정의서 3절 「어르신 센터 정보」). 지도 더미(dummy.ts)의 28명에 센터에서 넣는 정보를 붙인다.
 import { elders, type Elder } from "@/lib/dummy";
+import { HOMES, llOf } from "@/lib/transport";
 
 export const GRADES = [
   "1등급",
@@ -45,7 +46,7 @@ export type Person = {
   tags: string[];
   family: Elder["family"];
   address: string;
-  /** 12/12: 등록할 때 주소 검색 + 핀으로 정한 집(이름 · 핀)과 따로 정한 송영 주소. 더미 분들은 없음 */
+  /** 12/12: 등록할 때 주소 검색 + 핀으로 정한 집(이름 · 핀)과 따로 정한 송영 주소. 송영 노선에 계신 더미 분은 정류장에서 채운다(homesOf) */
   homeName?: string;
   homeAt?: LL;
   ride?: Place;
@@ -223,24 +224,32 @@ const START = [
 ];
 
 export const seedPeople = (): Person[] => [
-  ...elders.map((x, i): Person => ({
-    id: x.id,
-    name: x.name,
-    age: x.age,
-    state: "이용 중",
-    grade: G[i % G.length],
-    service: x.service,
-    days: D[i % D.length],
-    manager: x.manager,
-    tags: T[i % T.length],
-    family: x.family,
-    address:
-      x.place === "home" || x.place === "out"
-        ? x.address.replace(" 부근", "")
-        : HOME[i % HOME.length],
-    startedOn: x.name === "안병철" ? "2026-11-17" : START[i % START.length],
-    ...extra(x.name, x.age, i, x.family.phone),
-  })),
+  ...elders.map((x, i): Person => {
+    // 등원 노선 정류장이 「집 앞」이면 그곳이 집, 아니면(딸네 집 · 경로당) 따로 넣은 송영 주소
+    const spot = HOMES.get(x.id);
+    const atHome = spot?.place === "집 앞";
+    return {
+      id: x.id,
+      name: x.name,
+      age: x.age,
+      state: "이용 중",
+      grade: G[i % G.length],
+      service: x.service,
+      days: D[i % D.length],
+      manager: x.manager,
+      tags: T[i % T.length],
+      family: x.family,
+      address: atHome
+        ? spot.addr
+        : x.place === "home" || x.place === "out"
+          ? x.address.replace(" 부근", "")
+          : HOME[i % HOME.length],
+      homeAt: atHome ? llOf(spot.addr) : undefined,
+      ride: spot && !atHome ? { name: spot.place, addr: spot.addr, at: llOf(spot.addr) } : undefined,
+      startedOn: x.name === "안병철" ? "2026-11-17" : START[i % START.length],
+      ...extra(x.name, x.age, i, x.family.phone),
+    };
+  }),
   {
     id: "x01",
     name: "노순례",

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Plus, Search, X } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { AddressPicker, llOf } from "@/components/elders/address-picker";
+import { AddressPicker } from "@/components/elders/address-picker";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import { elders } from "@/lib/dummy";
@@ -25,13 +25,12 @@ import {
   WEEK,
   daysLeft,
   daysText,
-  seedPeople,
   type Copay,
   type Grade,
   type LL,
   type Person,
 } from "@/lib/elders";
-import { HOMES, vanOf } from "@/lib/transport";
+import { llOf, vanOf } from "@/lib/transport";
 import { scopeOf, type Staff } from "@/lib/staff";
 
 const MANAGERS = [...new Set(elders.map((x) => x.manager))];
@@ -100,18 +99,21 @@ const HEAD =
  */
 export function EldersScreen({
   me,
+  people,
+  onPeople: setPeople,
   openFirst,
   onOpenMap,
 }: {
   me: Staff;
+  /** 명단은 App에 있다: 송영 주소가 노선 관리 경유지로 이어진다 */
+  people: Person[];
+  onPeople: (p: Person[]) => void;
   /** 들어오자마자 세부 페이지를 열 분 (지도 「상세 보기」) */
   openFirst?: string | null;
   onOpenMap: (id: string) => void;
 }) {
   // 담당자는 맡은 분만 보고, 등록 · 정보 수정 · 이용 종료는 센터장만 (기능정의서 2-3)
   const only = scopeOf(me);
-  // ponytail: 명단은 이 화면 안에서만 바뀐다. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다.
-  const [people, setPeople] = useState(seedPeople);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openFirst ?? null);
   const [editing, setEditing] = useState<"info" | "end" | false>(false);
@@ -526,7 +528,7 @@ function PersonPage({
   onOpenMap?: () => void;
 }) {
   const van = vanOf(p.id);
-  const spot = HOMES.get(p.id);
+  const spot = p.ride ?? (p.homeAt ? { name: "집 앞" } : null);
   return (
     <SidePage
       title={p.name}
@@ -546,7 +548,7 @@ function PersonPage({
               [
                 "송영",
                 van ? (
-                  `등원 ${van}${spot ? ` · 승차 ${spot.place}` : ""}`
+                  `등원 ${van}${spot ? ` · 승차 ${spot.name}` : ""}`
                 ) : (
                   <span className="text-ink-3">노선 없음</span>
                 ),
