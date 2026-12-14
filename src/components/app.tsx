@@ -13,7 +13,7 @@ import { RecordsScreen, weekCount } from "@/components/records/records-screen";
 import { TransportScreen } from "@/components/transport/transport-screen";
 import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
-import { seedCenter } from "@/lib/center";
+import { seedCenter, type Center } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
 import { ME, NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
@@ -29,7 +29,6 @@ const subscribe = (fn: () => void) => {
 };
 const SCREENS: Record<string, string> = { "#map": "지도", "#attendance": "출결", "#transport": "송영", "#records": "센터 기록", "#elders": "어르신", "#manage": "관리" };
 
-const CENTER_NAME = seedCenter().name;
 
 /** 로그인 전후를 가르는 바깥 틀. 계정 명단 · 초대 · 누구로 들어왔는지는 여기 하나로 (로그인 · 가입 · 관리 직원 탭이 같이 쓴다). */
 export function App() {
@@ -38,6 +37,8 @@ export function App() {
   const [staff, setStaff] = useState(seedStaff);
   const [invites, setInvites] = useState(seedInvites);
   const [me, setMe] = useState<Staff | null>(null);
+  // ponytail: 센터 정보(이름 · 안심구역 반경)도 화면 안에서만. 관리에서 고치면 지도 원 · 안심구역 창이 따라간다
+  const [center, setCenter] = useState(seedCenter);
   const [toast, show] = useToast();
   const login = (s: Staff) => {
     setMe(s);
@@ -51,17 +52,19 @@ export function App() {
   };
   if (!me) {
     const inviteCode = hash.startsWith("#invite-") ? hash.slice(8) : undefined;
-    return <LoginScreen key={hash} staff={staff} invites={invites} centerName={CENTER_NAME} inviteCode={inviteCode} onLogin={login} onSignup={signup} />;
+    return <LoginScreen key={hash} staff={staff} invites={invites} centerName={center.name} inviteCode={inviteCode} onLogin={login} onSignup={signup} />;
   }
-  return <Shell me={me} staff={staff} onStaff={setStaff} onMe={setMe} toast={toast} show={show} hash={hash} />;
+  return <Shell me={me} staff={staff} onStaff={setStaff} onMe={setMe} center={center} onCenter={setCenter} toast={toast} show={show} hash={hash} />;
 }
 
 /** 로그인 뒤 공통 틀. 화면이 바뀌어도 어르신과 확인할 일 상태는 여기 하나로 이어진다. */
-function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
+function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }: {
   me: Staff;
   staff: Staff[];
   onStaff: (s: Staff[]) => void;
   onMe: (s: Staff | null) => void;
+  center: Center;
+  onCenter: (c: Center) => void;
   toast: string | null;
   show: (m: string) => void;
   hash: string;
@@ -158,7 +161,7 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
         }}
         me={me}
         others={staff.filter((s) => s.active && s.id !== me.id)}
-        centerName={CENTER_NAME}
+        centerName={center.name}
         managed={eldersOf(me.name)}
         alerts={needs.map((x) => ({ id: x.id, name: x.name, say: x.item!.say, since: x.item!.since }))}
         push={push}
@@ -172,7 +175,7 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
       {/* key: 계정을 바꾸면 화면 안 거르기(담당자 고르기)도 처음부터 */}
       <Fragment key={me.id}>
       {screen === "지도" ? (
-        <MapScreen elders={mine} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
+        <MapScreen elders={mine} radius={center.radius} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} />
       ) : screen === "출결" ? (
         <AttendanceScreen me={me} att={att} onChange={setAttOf} />
       ) : screen === "송영" ? (
@@ -182,7 +185,7 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
       ) : screen === "어르신" ? (
         <EldersScreen me={me} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
       ) : screen === "관리" ? (
-        <ManageScreen staff={staff} onStaff={onStaff} />
+        <ManageScreen staff={staff} onStaff={onStaff} center={center} onCenter={onCenter} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}
@@ -191,7 +194,7 @@ function Shell({ me, staff, onStaff, onMe, toast, show, hash }: {
       {info ? (
         <MyInfoPage
           me={me}
-          centerName={CENTER_NAME}
+          centerName={center.name}
           onClose={() => setInfo(false)}
           onToast={show}
           onSave={(s) => {

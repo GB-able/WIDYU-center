@@ -10,6 +10,8 @@ import { dropSettled, groupElders, type Elder, type Status } from "@/lib/dummy";
 
 type Props = {
   elders: Elder[];
+  /** 센터 안심구역 반경(m). 관리 › 센터 정보를 따른다 */
+  radius: number;
   now: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /** 지도: 「누가 어디 계신가」와 「지금 확인할 일」을 한 화면에서. 처리(상황 바꾸기 · 기록)는 정보 창에서. */
-export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, onLog, onDetail }: Props) {
+export function MapScreen({ elders: all, radius, now, selectedId, onSelect, onStatus, onLog, onDetail }: Props) {
   const [folded, setPref] = useFold(); // 좁은 화면에서는 어르신 목록을 접은 채로 시작
   const elders = dropSettled(all, now);
   const groups = groupElders(elders);
@@ -31,7 +33,7 @@ export function MapScreen({ elders: all, now, selectedId, onSelect, onStatus, on
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <NoticeBanner />
         <div data-folded={folded || undefined} className="group/map relative flex min-h-0 flex-1">
-          <NeighborhoodMap elders={elders} selectedId={selectedId} onSelect={onSelect} />
+          <NeighborhoodMap elders={elders} radius={radius} selectedId={selectedId} onSelect={onSelect} />
           {/* 목록을 접으면 왼쪽 아래 동그란 펼치기 버튼. 정보 창은 이 버튼 위까지만 내려온다(data-folded). */}
           {folded ? (
             <button
