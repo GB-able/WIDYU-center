@@ -90,7 +90,7 @@ export async function changePassword(email: string, now: string, next: string) {
 // ── 어르신 (elders) ──
 /** info jsonb에 두는 칸: 화면 Person에서 따로 열이 있는 것 · 계산하는 나이를 뺀 나머지 */
 type PersonInfo = Omit<Person, "id" | "widyuId" | "state" | "manager" | "age">;
-type ElderRow = { id: string; widyu_id: number; manager_id: string | null; state: Person["state"]; info: PersonInfo };
+type ElderRow = { id: string; widyu_id: number | null; manager_id: string | null; state: Person["state"]; info: PersonInfo };
 
 /** 오늘 기준 만 나이 */
 export const ageOf = (birth: string, today = new Date()) => {
@@ -101,7 +101,7 @@ export const ageOf = (birth: string, today = new Date()) => {
 const toPerson = (r: ElderRow, staff: Staff[]): Person => ({
   ...r.info,
   id: r.id,
-  widyuId: r.widyu_id,
+  widyuId: r.widyu_id ?? undefined,
   // 시작 전 = 이용 시작일이 내일 이후 (기능정의서 5절). 날짜가 지나면 저절로 이용 중
   state: r.state === "이용 종료" ? r.state : (r.info.startedOn ?? "") > TODAY_ISO ? "시작 전" : "이용 중",
   manager: staff.find((s) => s.id === r.manager_id)?.name,
@@ -109,7 +109,7 @@ const toPerson = (r: ElderRow, staff: Staff[]): Person => ({
 });
 const toRow = (p: Person, staff: Staff[]) => {
   const { id: _id, widyuId, state, manager, age: _age, ...info } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return { widyu_id: widyuId!, state, manager_id: staff.find((s) => s.name === manager)?.id ?? null, info };
+  return { widyu_id: widyuId ?? null, state, manager_id: staff.find((s) => s.name === manager)?.id ?? null, info };
 };
 
 export async function loadPeople(staff: Staff[]) {

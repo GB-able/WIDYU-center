@@ -6,7 +6,6 @@ import { SidePage } from "@/components/item-history";
 import { AddressPicker } from "@/components/elders/address-picker";
 import { SeniorPick } from "@/components/elders/senior-pick";
 import { LIVE } from "@/lib/supabase";
-import type { Senior } from "@/lib/widyu";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import {
@@ -124,7 +123,7 @@ export function EldersScreen({
   const managers = staff.filter((s) => s.active && s.role === "담당자").map((s) => s.name);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openFirst ?? null);
-  const [editing, setEditing] = useState<"info" | "end" | false>(false);
+  const [editing, setEditing] = useState<"info" | "end" | "link" | false>(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -339,12 +338,11 @@ export function EldersScreen({
       {adding ? (
         <RegisterPage
           managers={managers}
-          taken={new Set(people.flatMap((p) => (p.widyuId ? [p.widyuId] : [])))}
           onClose={() => setAdding(false)}
           onSave={(p) => {
             setPeople([...people, p]);
             setAdding(false);
-            setToast(LIVE ? `${p.name} 님을 등록했어요. 지금부터 지도에 나와요` : `${p.name} 님은 내일부터 출결 · 송영에 나와요`);
+            setToast(LIVE ? `${p.name} 님을 등록했어요. 위듀 계정을 이으면 지도에 나와요` : `${p.name} 님은 내일부터 출결 · 송영에 나와요`);
           }}
         />
       ) : open?.state === "이용 종료" ? (
@@ -364,6 +362,17 @@ export function EldersScreen({
             )
           }
         />
+      ) : open && editing === "link" ? (
+        <SidePage title="위듀 계정 잇기" sub={open.name} onClose={() => setEditing(false)} top="top-0">
+          <SeniorPick
+            taken={new Set(people.flatMap((x) => (x.widyuId ? [x.widyuId] : [])))}
+            onPick={(s) => {
+              setPeople(people.map((x) => (x.id === open.id ? { ...x, widyuId: s.memberId } : x)));
+              setEditing(false);
+              setToast(`${open.name} 님을 위듀 「${s.name}」 계정과 이었어요. 이제 지도에 나와요`);
+            }}
+          />
+        </SidePage>
       ) : open && editing === "end" ? (
         <EndPage
           key={`end-${open.id}`}
@@ -398,10 +407,20 @@ export function EldersScreen({
           onClose={() => setOpenId(null)}
           onEdit={only ? undefined : () => (setToast(null), setEditing("info"))}
           onEnd={only ? undefined : () => (setToast(null), setEditing("end"))}
+          // live: 위듀를 이은 분만 지도에 나온다 (12/14)
           onOpenMap={
-            open.state === "이용 중" ? () => onOpenMap(open.id) : undefined
+            open.state === "이용 중" && (!LIVE || open.widyuId) ? () => onOpenMap(open.id) : undefined
           }
-          onZone={open.state === "이용 중" ? () => onZone(open.id) : undefined}
+          onZone={open.state === "이용 중" && (!LIVE || open.widyuId) ? () => onZone(open.id) : undefined}
+          onLink={LIVE && !only ? () => (setToast(null), setEditing("link")) : undefined}
+          onUnlink={
+            LIVE && !only && open.widyuId
+              ? () => {
+                  setPeople(people.map((x) => (x.id === open.id ? { ...x, widyuId: undefined } : x)));
+                  setToast(`${open.name} 님의 위듀 계정 잇기를 풀었어요. 지도에서 빠져요`);
+                }
+              : undefined
+          }
         />
       ) : null}
       <Toast msg={toast} fixed />
@@ -534,8 +553,13 @@ function PersonPage({
   onEnd,
   onOpenMap,
   onZone,
+  onLink,
+  onUnlink,
 }: {
   p: Person;
+  /** live · 센터장: 위듀 계정 잇기 / 풀기 (12/14: 등록과 따로) */
+  onLink?: () => void;
+  onUnlink?: () => void;
   onClose: () => void;
   /** 센터장만. 담당자에게는 버튼이 없다 */
   onEdit?: () => void;
@@ -561,6 +585,30 @@ function PersonPage({
               ["이용 시작일", p.startedOn],
               ["이용 요일", <Days key="d" days={p.days} />],
               ["담당자", p.manager],
+              ...(LIVE
+                ? [
+                    [
+                      "위듀 계정",
+                      p.widyuId ? (
+                        <span key="w" className="flex items-center gap-2">
+                          <span className="tabular-nums">위듀 {p.widyuId}</span>
+                          {onUnlink ? (
+                            <button type="button" onClick={onUnlink} className="text-[14px] text-ink-3 underline-offset-4 hover:text-ink hover:underline">
+                              잇기 풀기
+                            </button>
+                          ) : null}
+                        </span>
+                      ) : onLink ? (
+                        <button key="w" type="button" onClick={onLink} className="inline-flex items-center gap-0.5 font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+                          위듀 계정 잇기
+                          <ChevronRight size={15} className="text-ink-3" />
+                        </button>
+                      ) : (
+                        <span key="w" className="text-ink-3">잇지 않았어요</span>
+                      ),
+                    ] as [string, React.ReactNode],
+                  ]
+                : []),
               [
                 "송영",
                 van ? (
@@ -859,29 +907,23 @@ const LABEL =
 function RegisterPage({
   init,
   managers,
-  taken,
   onClose,
   onSave,
 }: {
   managers: string[];
-  /** live 새 등록: 이미 이어 둔 위듀 id (고를 수 없음) */
-  taken?: Set<number>;
   /** 있으면 정보 수정(structure.md 11절 「어르신 정보 창」): 그분 값으로 채워 열고, 칸에 없는 정보(상태 · 시작일 · 보호자)는 그대로 둔다 */
   init?: Person;
   onClose: () => void;
   onSave: (p: Person) => void;
 }) {
-  // live 새 등록은 위듀 어르신을 먼저 고른다 (12/14 결정, 8절 34)
-  const [picked, setPicked] = useState<Senior | null>(null);
-  const picking = LIVE && !init && !picked;
   return (
     <SidePage
-      title={init ? "정보 수정" : picking ? "어르신 등록 · 위듀에서 고르기" : "어르신 등록"}
-      sub={init?.name ?? picked?.name}
+      title={init ? "정보 수정" : "어르신 등록"}
+      sub={init?.name}
       onClose={onClose}
       top="top-0"
     >
-      {picking ? <SeniorPick taken={taken ?? new Set()} onPick={setPicked} /> : <RegisterForm init={init} widyu={picked ?? undefined} managers={managers} onSave={onSave} />}
+      <RegisterForm init={init} managers={managers} onSave={onSave} />
     </SidePage>
   );
 }
@@ -892,17 +934,14 @@ const ageOf = (birth: string) =>
 
 function RegisterForm({
   init: o,
-  widyu,
   managers,
   onSave,
 }: {
   init?: Person;
-  /** live: 고른 위듀 어르신. 이름은 위듀 이름 그대로(고칠 수 없음) */
-  widyu?: Senior;
   managers: string[];
   onSave: (p: Person) => void;
 }) {
-  const [name, setName] = useState(o?.name ?? widyu?.name ?? "");
+  const [name, setName] = useState(o?.name ?? "");
   const [sex, setSex] = useState<Person["sex"]>(o?.sex ?? "여");
   const [birth, setBirth] = useState(o?.birth ?? "");
   const [grade, setGrade] = useState<Grade | null>(o?.grade ?? null);
@@ -1008,12 +1047,10 @@ function RegisterForm({
         <label className="flex items-center gap-2">
           <span className={LABEL}>이름</span>
           <input
-            readOnly={!!widyu || !!o?.widyuId}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="홍길동"
-            title={widyu || o?.widyuId ? "위듀 이름 그대로 써요" : undefined}
-            className={`${FIELD} w-40 read-only:text-ink-2`}
+            className={`${FIELD} w-40`}
           />
         </label>
         {radios("성별", ["여", "남"] as const, (v) => sex === v, setSex)}
@@ -1215,7 +1252,6 @@ function RegisterForm({
               state: LIVE ? "이용 중" : "시작 전",
               startedOn: LIVE ? TODAY_ISO : TOMORROW,
               ...o,
-              widyuId: o?.widyuId ?? widyu?.memberId,
               name: name.trim(),
               age: ageOf(birth),
               sex,
