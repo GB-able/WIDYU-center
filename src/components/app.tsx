@@ -15,7 +15,7 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, type Center } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { NOW, elders as seed, statusLabel, type Status } from "@/lib/dummy";
+import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
 import { seedAttendance, type Att } from "@/lib/attendance";
 import { isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
@@ -86,9 +86,13 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
     location.hash = "#login";
   };
 
-  const [elders, setElders] = useState(seed);
+  const [eldersState, setElders] = useState(seed);
   // ponytail: 어르신 명단도 화면 안에서만. Supabase 연결 때 어르신 센터 정보 · 이용 종료 테이블에 저장한다. 송영 주소 · 집 핀이 노선 관리 경유지(homes)로 이어진다
   const [people, setPeople] = useState(seedPeople);
+  // ponytail: 담당자 출처는 명단(people) 하나. 지도 상태는 여기서 맞추고, 모듈 더미 elders(출결 · 송영 · 센터 기록이 바로 읽음)는 syncManagers로. Supabase 때는 join으로.
+  const managerOf = new Map(people.map((p) => [p.id, p.manager ?? ""]));
+  const elders = eldersState.map((x) => (managerOf.has(x.id) && x.manager !== managerOf.get(x.id) ? { ...x, manager: managerOf.get(x.id)! } : x));
+  useEffect(() => syncManagers(managerOf), [people]); // eslint-disable-line react-hooks/exhaustive-deps -- managerOf는 people에서만 나온다
   const homes = homesOf(people);
   const [mapSel, setMapSel] = useState<string | null>("e01");
   // 지도 정보 창 「상세 보기」 → 어르신 명단에서 그분 세부 페이지를 연 채로 (12/14: 상세 화면은 따로 두지 않음)
@@ -163,7 +167,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
         me={me}
         others={staff.filter((s) => s.active && s.id !== me.id)}
         centerName={center.name}
-        managed={eldersOf(me.name)}
+        managed={eldersOf(people, me.name)}
         alerts={needs.map((x) => ({ id: x.id, name: x.name, say: x.item!.say, since: x.item!.since }))}
         push={push}
         onPush={(on) => (setPush(on), on && show("창을 닫아도 주의 알림이 떠요"))}
@@ -186,7 +190,7 @@ function Shell({ me, staff, onStaff, onMe, center, onCenter, toast, show, hash }
       ) : screen === "어르신" ? (
         <EldersScreen me={me} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} />
       ) : screen === "관리" ? (
-        <ManageScreen staff={staff} onStaff={onStaff} center={center} onCenter={onCenter} />
+        <ManageScreen staff={staff} onStaff={onStaff} people={people} center={center} onCenter={onCenter} />
       ) : (
         <main className="grid flex-1 place-items-center text-[15px] text-ink-3">이 화면은 아직 준비 중이에요</main>
       )}

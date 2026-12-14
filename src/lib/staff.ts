@@ -1,5 +1,5 @@
 // 직원 계정 (structure.md 12-1, 15절). 모두 [가짜].
-import { seedPeople } from "@/lib/elders";
+import type { Person } from "@/lib/elders";
 
 export type Staff = { id: string; name: string; role: "센터장" | "담당자"; phone: string; email: string; active: boolean };
 export const seedStaff = (): Staff[] => [
@@ -12,12 +12,8 @@ export const seedStaff = (): Staff[] => [
 /** 담당자는 맡은 어르신만 본다(기능정의서 2-3): 거를 담당자 이름. 센터장은 전체(undefined) */
 export const scopeOf = (s: Staff) => (s.role === "담당자" ? s.name : undefined);
 
-/** 담당자별 맡은 어르신 수 (이용 중만) */
-export const eldersOf = (() => {
-  const n: Record<string, number> = {};
-  for (const p of seedPeople()) if (p.state === "이용 중" && p.manager) n[p.manager] = (n[p.manager] ?? 0) + 1;
-  return (name: string) => n[name] ?? 0;
-})();
+/** 담당자가 맡은 어르신 수 (이용 중만). 출처는 어르신 명단(App의 people) 하나 */
+export const eldersOf = (people: Person[], name: string) => people.filter((p) => p.state === "이용 중" && p.manager === name).length;
 
 /** 담당자 초대 (structure.md 2-4). 코드 · 받는 분 · 기한. 모두 [가짜] */
 export type Invite = { code: string; name: string; phone: string; until: string; state: "기다리는 중" | "사용함" | "만료" | "취소" };

@@ -196,6 +196,11 @@ elders.forEach((x, i) => {
   x.family = { name, relation, phone: `010-${String(5300 + i * 271).slice(-4)}-${String(1900 + i * 433).slice(-4)}` };
 });
 
+/** 담당자 출처는 어르신 명단(App의 people) 하나: 명단이 바뀌면 더미 elders의 담당자도 따라간다. 지도 밖 화면은 elders를 바로 읽기 때문 */
+export const syncManagers = (managerOf: Map<string, string>) => {
+  for (const x of elders) x.manager = managerOf.get(x.id) ?? x.manager;
+};
+
 export const van = {
   name: "2호차",
   seats: 8,

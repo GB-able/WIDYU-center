@@ -7,11 +7,12 @@ import { RemoveButton } from "@/components/transport/routes-board";
 import { phoneFmt } from "@/components/transport/drivers";
 import { FIELD, TABLE, TD, Toast } from "@/components/ui";
 import { eldersOf, type Staff } from "@/lib/staff";
+import type { Person } from "@/lib/elders";
 
 type Open = { staff: string } | null;
 
 /** 직원 (structure.md 12-1): 계정 표. 기사 · 차량 탭과 같은 표, 줄을 누르면 오른쪽 페이지 */
-export function StaffTab({ staff, onChange }: { staff: Staff[]; onChange: (s: Staff[]) => void }) {
+export function StaffTab({ staff, onChange, people }: { staff: Staff[]; onChange: (s: Staff[]) => void; people: Person[] }) {
   // ponytail: 담당자 초대는 12/14 일단 뺐다(문자 · 휴대폰 인증에 문자 업체가 필요). 초대 코드 자체는 로그인의 담당자 가입이 쓴다(src/lib/staff.ts seedInvites).
   // ponytail: 계정 명단은 App 상태(로그인 · 가입과 같이 씀). 비활성화하면 맡던 어르신을 미배정으로 돌리는 것은 Supabase 연결 때 같이 한다.
   const [open, setOpen] = useState<Open>(null);
@@ -61,7 +62,7 @@ export function StaffTab({ staff, onChange }: { staff: Staff[]; onChange: (s: St
                     </button>
                     {s.role === "센터장" ? <span className="ml-1.5 text-[13px] text-ink-3">센터장</span> : null}
                   </td>
-                  <td className={TD}>{s.role === "센터장" ? "전체" : s.active ? `${eldersOf(s.name)}명` : "–"}</td>
+                  <td className={TD}>{s.role === "센터장" ? "전체" : s.active ? `${eldersOf(people, s.name)}명` : "–"}</td>
                   <td className={TD}>{s.phone}</td>
                   <td className={`${TD} truncate text-ink-2`}>{s.email}</td>
                   <td className={TD}>{s.active ? "활성" : "비활성"}</td>
@@ -77,6 +78,7 @@ export function StaffTab({ staff, onChange }: { staff: Staff[]; onChange: (s: St
         <StaffPage
           key={curStaff.id + curStaff.active}
           s={curStaff}
+          people={people}
           onClose={() => setOpen(null)}
           onSave={(s) => (putStaff(s), done(`${s.name} 님 정보를 저장했어요`))}
           onActive={(active) => (putStaff({ ...curStaff, active }), done(active ? `${curStaff.name} 님을 다시 활성화했어요` : `${curStaff.name} 님을 비활성화했어요`))}
@@ -98,7 +100,7 @@ function Line({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 /** 계정 수정: 이름 · 휴대폰만. 역할 · 아이디는 바꿀 수 없다. 담당자만 비활성화 · 다시 활성화 */
-function StaffPage({ s, onClose, onSave, onActive }: { s: Staff; onClose: () => void; onSave: (s: Staff) => void; onActive: (on: boolean) => void }) {
+function StaffPage({ s, people, onClose, onSave, onActive }: { s: Staff; people: Person[]; onClose: () => void; onSave: (s: Staff) => void; onActive: (on: boolean) => void }) {
   const [f, setF] = useState(s);
   const [asking, setAsking] = useState(false);
   const name = f.name.trim();
@@ -117,7 +119,7 @@ function StaffPage({ s, onClose, onSave, onActive }: { s: Staff; onClose: () => 
         <div className="border-t border-line/70 pt-2">
           <Line k="역할">{s.role}</Line>
           <Line k="아이디">{s.email}</Line>
-          <Line k="맡은 어르신">{s.role === "센터장" ? "전체" : `${eldersOf(s.name)}명`}</Line>
+          <Line k="맡은 어르신">{s.role === "센터장" ? "전체" : `${eldersOf(people, s.name)}명`}</Line>
         </div>
       </div>
       <Foot bad={bad} hideSave={asking} onSave={() => onSave({ ...f, name })}>
