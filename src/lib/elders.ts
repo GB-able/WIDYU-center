@@ -50,6 +50,8 @@ export type Person = {
   grade?: Grade;
   service?: Elder["service"];
   days: string[]; // 월~금 중 오는 날
+  /** 이용 시간 (12/15): 오시는 시각 ~ 가시는 시각, 이용 요일 모두 같게. 출결의 입실 예정 · 예정 퇴실 */
+  time?: { from: string; to: string };
   manager?: string; // 이용 종료면 마지막 담당자
   tags: string[];
   family: Elder["family"];

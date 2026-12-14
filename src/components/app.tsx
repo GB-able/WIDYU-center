@@ -279,10 +279,9 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   };
   const DOW = "일월화수목금토";
   const attList: AttElder[] = LIVE
-    ? people.filter((p) => p.state === "이용 중").map((p) => ({ id: p.id, name: p.name, age: p.age, manager: p.manager ?? "", service: p.service ?? "주간보호", days: p.days.map((d) => DOW.indexOf(d)) }))
+    ? people.filter((p) => p.state === "이용 중").map((p) => ({ id: p.id, name: p.name, age: p.age, manager: p.manager ?? "", service: p.service ?? "주간보호", days: p.days.map((d) => DOW.indexOf(d)), time: p.time }))
     : attEldersDemo();
-  // 예정 퇴실: 센터 오늘 문 닫는 시각, 주간보호는 17:30을 넘지 않게 (ponytail: 어르신별 귀가 시각이 생기면 그걸로)
-  // 입실 예정: 센터 오늘 문 여는 시각
+  // 이용 시간을 안 넣은 분: 예정 퇴실은 센터 오늘 문 닫는 시각, 주간보호는 17:30을 넘지 않게
   const todayHours = data.hours[TODAY_DAY as keyof typeof data.hours];
   const close = toMin(todayHours?.to ?? "17:30");
   const att = LIVE ? todayOf(attList, attRows, TODAY_ISO, toMin(todayHours?.from ?? "08:00"), (x) => (x.service === "주간보호" ? Math.min(close, toMin("17:30")) : close)) : demoAtt;

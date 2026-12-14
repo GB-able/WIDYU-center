@@ -559,6 +559,7 @@ function PersonPage({
               ["서비스", p.service],
               ["이용 시작일", p.startedOn],
               ["이용 요일", <Days key="d" days={p.days} />],
+              ["이용 시간", p.time ? <span key="t" className="tabular-nums">{p.time.from} ~ {p.time.to}</span> : "—"],
               ["담당자", p.manager],
               ...(LIVE
                 ? [
@@ -913,6 +914,8 @@ function RegisterForm({
     o?.service ?? "주간보호",
   );
   const [days, setDays] = useState<string[]>(o?.days ?? [...WEEK]);
+  const [from, setFrom] = useState(o?.time?.from ?? "09:00");
+  const [to, setTo] = useState(o?.time?.to ?? "17:30");
   // 이용 시작일 (12/14): 등록 · 수정 모두. 내일 이후면 시작 전, 오늘 이전이면 이용 중 (기능정의서 5절)
   const [start, setStart] = useState(o?.startedOn ?? (LIVE ? TODAY_ISO : TOMORROW));
   const [manager, setManager] = useState(o?.manager ?? managers[0]);
@@ -962,6 +965,8 @@ function RegisterForm({
               ? "이용 시작일을 넣어 주세요"
             : !days.length
               ? "이용 요일을 하나 이상 골라 주세요"
+              : !from || !to || to <= from
+                ? "가시는 시각이 오시는 시각보다 늦어야 해요"
               : !home.name.trim()
                 ? "집 이름을 넣어 주세요"
                 : !home.at
@@ -1089,6 +1094,12 @@ function RegisterForm({
               </button>
             ))}
           </div>
+        </div>
+        <div role="group" aria-label="이용 시간" className="flex items-center gap-2">
+          <span className={LABEL}>이용 시간</span>
+          <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="오시는 시각" className={`${FIELD} w-32 tabular-nums`} />
+          <span className="text-ink-3">~</span>
+          <input type="time" value={to} onChange={(e) => setTo(e.target.value)} aria-label="가시는 시각" className={`${FIELD} w-32 tabular-nums`} />
         </div>
         {radios("담당자", managers, (v) => manager === v, setManager)}
         <PlaceFields
@@ -1238,6 +1249,7 @@ function RegisterForm({
               grade: grade!,
               service,
               days,
+              time: { from, to },
               manager,
               family: fam,
               address: home.addr,

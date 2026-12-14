@@ -95,7 +95,7 @@ export const visitDays = (i: number) => (i % 4 === 0 ? [1, 3, 4] : [1, 2, 3, 4, 
 export const visitDaysLabel = (days: number[]) => days.map((d) => "일월화수목금토"[d]).join("·");
 
 /** 출결 화면에 나오는 어르신 한 분. days: 이용 요일 (0=일) */
-export type AttElder = Pick<Elder, "id" | "name" | "age" | "manager" | "service"> & { days: number[] };
+export type AttElder = Pick<Elder, "id" | "name" | "age" | "manager" | "service"> & { days: number[]; time?: { from: string; to: string } };
 export const attEldersDemo = (): AttElder[] => elders.map((x, i) => ({ id: x.id, name: x.name, age: x.age, manager: x.manager, service: x.service, days: visitDays(i) }));
 
 // ponytail: 날마다 같은 값이 나오게 이름 · 날짜로 섞는다. Supabase 연결 때 출결 테이블로 바꾼다.
@@ -190,25 +190,22 @@ export function recsOf(rows: AttDbRow[]): Record<string, Record<string, DayRec>>
 }
 
 /**
- * 오늘 출결: 오늘이 이용 요일이거나 오늘 줄이 있는 분. from = 센터 문 여는 시각, plan = 예정 퇴실(분).
+ * 오늘 출결: 오늘이 이용 요일이거나 오늘 줄이 있는 분. 입실 예정 · 예정 퇴실은 어르신 이용 시간, 없으면 open(센터 문 여는 시각) · plan.
  * live에는 아직 송영이 없다(송영 중 · 차량 없음, 다음 이슈에서 잇는다).
  */
-export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, from: number, plan: (x: AttElder) => number): Record<string, Att> {
+export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, open: number, plan: (x: AttElder) => number): Record<string, Att> {
   const dow = new Date(`${today}T00:00:00`).getDay();
   const out: Record<string, Att> = {};
   for (const x of list) {
     const r = rows.find((r) => r.elder_id === x.id && r.day === today);
     if (!r && !x.days.includes(dow)) continue;
-    const base = { from: usualIn(x.id, from), plan: plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
+    const base = { from: x.time ? toMin(x.time.from) : usualIn(x.id, open), plan: x.time ? toMin(x.time.to) : plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
     out[x.id] = r?.absent ? { ...base, st: "결석", why: r.absent, memo: r.memo ?? undefined } : { ...base, st: r?.out_at ? "퇴실" : r?.in_at ? "입실" : "예정" };
   }
   return out;
 }
 
-/**
- * 입실 예정: 어르신마다 정해진 이용 시각(입실 기록과는 따로). 문 여는 시각부터 1시간 안에서 10분 단위로 어르신마다 고정.
- * ponytail: 어르신 정보에 이용 시각 칸이 생기면 그 값으로.
- */
+/** 이용 시간을 아직 안 넣은 분의 입실 예정: 문 여는 시각부터 1시간 안에서 10분 단위로 어르신마다 고정 */
 const usualIn = (id: string, open: number) => open + 10 * (mix(id) % 7);
 
 /** 오늘 출결이 바뀐 것을 DB 칸과 출결 히스토리 한 줄로 */
