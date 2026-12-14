@@ -7,7 +7,9 @@ import { AddressPicker } from "@/components/elders/address-picker";
 import { KAKAO_KEY, loadSdk } from "@/components/map/kakao-map";
 import { RemoveButton } from "@/components/transport/routes-board";
 import { phoneFmt } from "@/components/transport/drivers";
-import { FIELD, RADIO, SAVE, TabButton, Tabs, Toast } from "@/components/ui";
+import { FIELD, RADIO, TabButton, Tabs, Toast } from "@/components/ui";
+import { Foot, KV, LABEL, Section } from "@/components/manage/parts";
+import { StaffTab } from "@/components/manage/staff";
 import { seedPeople, TODAY_ISO, type LL } from "@/lib/elders";
 import {
   DAYS,
@@ -127,7 +129,7 @@ export function ManageScreen() {
           </div>
         </div>
       ) : (
-        <p className="grid flex-1 place-items-center text-[15px] text-ink-3">직원 탭은 다음에 만들어요</p>
+        <StaffTab />
       )}
 
       {open === "center" ? (
@@ -178,38 +180,6 @@ export function ManageScreen() {
   );
 }
 
-/** 흰 판 하나: 제목 + 오른쪽 「수정」(또는 고칠 수 없는 까닭) */
-function Section({ title, action = "수정", note, onEdit, children }: { title: string; action?: string; note?: string; onEdit?: () => void; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="rounded-box bg-surface px-5.5 pt-4 pb-5">
-      <header className="flex min-h-9 items-center justify-between gap-3">
-        <h2 className="text-[16px] font-bold tracking-[-0.02em]">{title}</h2>
-        {onEdit ? (
-          <button type="button" onClick={onEdit} className="h-9 rounded-control bg-sunken px-3.5 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-line hover:text-ink">
-            {action}
-          </button>
-        ) : (
-          <span className="text-[13px] text-ink-3">{note}</span>
-        )}
-      </header>
-      {children}
-    </section>
-  );
-}
-
-function KV({ rows }: { rows: [string, React.ReactNode][] }) {
-  return (
-    <dl className="mt-3 grid grid-cols-[136px_1fr] gap-y-3 text-[15px] tabular-nums">
-      {rows.map(([k, v]) => (
-        <div key={k} className="contents">
-          <dt className="pt-px text-[14px] text-ink-3">{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** 센터 자리와 안심구역 원. 보기만 하는 지도(끌기 · 확대 없음). 반경이 바뀌면 key로 다시 그린다 */
 function ZoneMap({ at, radius, className }: { at: LL; radius: Radius; className: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -240,19 +210,6 @@ function ZoneMap({ at, radius, className }: { at: LL; radius: Radius; className:
     <div className={`relative overflow-hidden rounded-control bg-sunken ${className}`}>
       {fail ? <p className="grid h-full place-items-center text-[14px] text-ink-3">지도를 불러오지 못했어요</p> : <div ref={box} className="kakao-map absolute inset-0" />}
     </div>
-  );
-}
-
-const LABEL = "flex h-10 w-24 shrink-0 items-center text-[14px] font-semibold text-ink-2";
-
-function Foot({ bad, onSave, children }: { bad: string | null; onSave: () => void; children?: React.ReactNode }) {
-  return (
-    <footer className="flex items-center gap-2 px-5 py-4">
-      {children}
-      <button type="button" disabled={!!bad} onClick={onSave} className={`${SAVE} ml-auto`}>
-        {bad ?? "저장"}
-      </button>
-    </footer>
   );
 }
 
