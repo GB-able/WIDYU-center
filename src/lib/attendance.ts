@@ -199,20 +199,17 @@ export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, from:
   for (const x of list) {
     const r = rows.find((r) => r.elder_id === x.id && r.day === today);
     if (!r && !x.days.includes(dow)) continue;
-    const base = { from: usualIn(x.id, rows, from), plan: plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
+    const base = { from: usualIn(x.id, from), plan: plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
     out[x.id] = r?.absent ? { ...base, st: "결석", why: r.absent, memo: r.memo ?? undefined } : { ...base, st: r?.out_at ? "퇴실" : r?.in_at ? "입실" : "예정" };
   }
   return out;
 }
 
 /**
- * 입실 예정: 지난 입실 시각의 가운데 값(최근 20번). 기록이 없으면 문 여는 시각부터 1시간 안에서 분마다 다르게.
- * ponytail: 송영 노선이 생기면 등원 도착 예정 시각으로 바꾼다.
+ * 입실 예정: 어르신마다 정해진 이용 시각(입실 기록과는 따로). 문 여는 시각부터 1시간 안에서 10분 단위로 어르신마다 고정.
+ * ponytail: 어르신 정보에 이용 시각 칸이 생기면 그 값으로.
  */
-function usualIn(id: string, rows: AttDbRow[], open: number) {
-  const ins = rows.filter((r) => r.elder_id === id && r.in_at).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 20).map((r) => toMin(r.in_at!)).sort((a, b) => a - b);
-  return ins.length ? ins[Math.floor(ins.length / 2)] : open + 10 * (mix(id) % 7);
-}
+const usualIn = (id: string, open: number) => open + 10 * (mix(id) % 7);
 
 /** 오늘 출결이 바뀐 것을 DB 칸과 출결 히스토리 한 줄로 */
 export function attChange(prev: Att, next: Att) {
