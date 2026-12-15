@@ -5,11 +5,11 @@ import type { LL, Person } from "@/lib/elders";
 import type { LiveStatus } from "@/lib/widyu";
 
 /** 이보다 오래된 위치는 「마지막 위치」로 (위듀는 위치를 15분까지만 저장한다, 3-1) */
-const STALE_SEC = 15 * 60;
+export const STALE_SEC = 15 * 60;
 /** 집 핀에서 이만큼 안이면 「집」 */
 const HOME_M = 100;
 
-const meters = (a: LL, b: LL) => {
+export const meters = (a: LL, b: LL) => {
   const r = Math.PI / 180;
   const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r);
   const y = (b.lat - a.lat) * r;

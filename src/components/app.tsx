@@ -15,14 +15,14 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, seedHours, seedOffs, type Center, type Hours, type Off } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { addItemLog, changePassword, fetchLive, loadCenter, loadItems, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
+import { addItemLog, changePassword, fetchLive, loadAttendance, loadCenter, loadItems, saveAtt, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
 import { LIVE, LIVE_HIDDEN, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
-import { seedAttendance, type Att } from "@/lib/attendance";
+import { attChange, attEldersDemo, dayFields, recsOf, seedAttendance, seedMonths, toMin, todayOf, type Att, type AttDbRow, type AttElder, type DayRec } from "@/lib/attendance";
 import { isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
 import { homesOf, seedRides, type Ride } from "@/lib/transport";
-import { seedPeople, type Person } from "@/lib/elders";
+import { TODAY_DAY, TODAY_ISO, seedPeople, type Person } from "@/lib/elders";
 import { toMapElder, withItems, type ItemRow } from "@/lib/live-map";
 import type { LiveStatus } from "@/lib/widyu";
 
@@ -175,11 +175,20 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   const [items, setItems] = useState<ItemRow[]>([]);
   const [now, setNow] = useState(0); // 첫 화면에서는 시계를 읽지 않는다 (Next.js 사전 렌더)
   const pullItems = () => loadItems().then((rows) => (setItems(rows), setNow(Date.now())), () => {});
+  // 출결: demo는 화면 안에서만, live는 Supabase attendance. 오늘 출결 · 월간 출결이 같은 줄에서 나온다
+  const [demoAtt, setDemoAtt] = useState(seedAttendance);
+  const [demoRecs, setDemoRecs] = useState(seedMonths);
+  const [attRows, setAttRows] = useState<AttDbRow[]>([]);
+  const pullAtt = () => loadAttendance().then(setAttRows, () => {});
+  useEffect(() => {
+    if (LIVE) pullAtt(); // 들어올 때 한 번. 그다음은 30초 읽기와 같이
+  }, []);
   const watchIds = LIVE ? people.filter((p) => p.state === "이용 중" && p.widyuId).map((p) => p.widyuId!) : [];
   const watchKey = watchIds.join(",");
   useEffect(() => {
     if (!watchKey) return;
-    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {}).then(pullItems);
+    // 자동 입실 · 퇴실도 중계 서버가 읽는 김에 적으므로 출결도 같이 다시 읽는다
+    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {}).then(() => Promise.all([pullItems(), pullAtt()]));
     pull();
     const t = setInterval(pull, 30_000);
     return () => clearInterval(t);
@@ -268,9 +277,42 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       location.hash = "#map";
     },
   };
-  // ponytail: 오늘 출결도 화면 안에서만. Supabase 연결 때 출결 테이블에 저장하고 송영 체크와 잇는다(기능정의서 7절).
-  const [att, setAtt] = useState(seedAttendance);
-  const setAttOf = (id: string, a: Att) => setAtt((all) => ({ ...all, [id]: a }));
+  const DOW = "일월화수목금토";
+  const attList: AttElder[] = LIVE
+    ? people.filter((p) => p.state === "이용 중").map((p) => ({ id: p.id, name: p.name, age: p.age, manager: p.manager ?? "", service: p.service ?? "주간보호", days: p.days.map((d) => DOW.indexOf(d)), time: p.time }))
+    : attEldersDemo();
+  // 이용 시간을 안 넣은 분: 예정 퇴실은 센터 오늘 문 닫는 시각, 주간보호는 17:30을 넘지 않게
+  const todayHours = data.hours[TODAY_DAY as keyof typeof data.hours];
+  const close = toMin(todayHours?.to ?? "17:30");
+  const att = LIVE ? todayOf(attList, attRows, TODAY_ISO, toMin(todayHours?.from ?? "08:00"), (x) => (x.service === "주간보호" ? Math.min(close, toMin("17:30")) : close)) : demoAtt;
+  const recs = LIVE ? recsOf(attRows) : demoRecs;
+  /** live: 화면 줄을 바로 고치고 뒤에서 저장, 다시 읽는다 */
+  const putAtt = (elderId: string, day: string, fields: Partial<AttDbRow>, text: string) => {
+    const at = new Date().toISOString();
+    const log = { at, by: me.name, text };
+    setAttRows((rows) => {
+      const r = rows.find((r) => r.elder_id === elderId && r.day === day);
+      return r
+        ? rows.map((x) => (x === r ? { ...x, ...fields, attendance_logs: [...x.attendance_logs, log] } : x))
+        : [...rows, { id: `new-${elderId}-${day}`, elder_id: elderId, day, in_at: null, out_at: null, auto_in: false, auto_out: false, no_auto_out: false, absent: null, memo: null, planned_by: null, ...fields, attendance_logs: [log] }];
+    });
+    saveAtt(elderId, day, fields, at, me.name, text).catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요")).then(pullAtt);
+  };
+  const setAttOf = (id: string, a: Att) => {
+    if (!LIVE) return setDemoAtt((all) => ({ ...all, [id]: a }));
+    const { fields, text } = attChange(att[id], a);
+    putAtt(id, TODAY_ISO, fields, text);
+  };
+  const setRecOf = (id: string, day: string, rec: DayRec | undefined) => {
+    if (LIVE) return putAtt(id, day, dayFields(rec), rec?.log.at(-1)?.text ?? "결석 예정을 뺐어요");
+    const key = day.split("-").map(Number).join("-");
+    setDemoRecs((all) => {
+      const mine = { ...all[id] };
+      if (rec) mine[key] = rec;
+      else delete mine[key];
+      return { ...all, [id]: mine };
+    });
+  };
   // ponytail: 송영 체크도 화면 안에서만. 센터 하차 · 센터 승차는 출결 입실 · 퇴실 시각을 그대로 쓴다.
   const [rides, setRides] = useState(seedRides);
   const setRideOf = (id: string, r: Ride) => setRides((all) => ({ ...all, [id]: r }));
@@ -308,7 +350,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       {screen === "지도" ? (
         <MapScreen elders={mine} people={minePeople} center={center} now={now} selectedId={mapSel} onSelect={setMapSel} onStatus={setStatus} onLog={addLog} onDetail={openDetail} zoneFirst={zoneOpen} />
       ) : screen === "출결" ? (
-        <AttendanceScreen me={me} att={att} onChange={setAttOf} />
+        <AttendanceScreen me={me} list={attList} att={att} onChange={setAttOf} recs={recs} onRec={setRecOf} />
       ) : screen === "송영" ? (
         <TransportScreen me={me} homes={homes} att={att} rides={rides} onAtt={setAttOf} onRide={setRideOf} />
       ) : screen === "센터 기록" ? (

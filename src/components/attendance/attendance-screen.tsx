@@ -7,11 +7,19 @@ import { ProgramWeek } from "@/components/attendance/program-week";
 import { SidePage } from "@/components/item-history";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
-import { NOW, TODAY, elders, type Elder } from "@/lib/dummy";
-import { ABSENT_WHY, NOW_MIN, ORDER, band, dur, edgeHint, hm, toMin, usedMin, type Att } from "@/lib/attendance";
+import { ABSENT_WHY, ORDER, TODAY_LABEL, band, dur, edgeHint, hm, nowMin, toMin, usedMin, type Att, type AttElder, type DayRec } from "@/lib/attendance";
 import { scopeOf, type Staff } from "@/lib/staff";
 
-type Props = { me: Staff; att: Record<string, Att>; onChange: (id: string, a: Att) => void };
+type Elder = AttElder;
+type Props = {
+  me: Staff;
+  /** 출결 화면에 나오는 어르신 (이용 중). 오늘 출결은 이 중 att가 있는 분 */
+  list: Elder[];
+  att: Record<string, Att>;
+  onChange: (id: string, a: Att) => void;
+  recs: Record<string, Record<string, DayRec>>;
+  onRec: (id: string, day: string, rec: DayRec | undefined) => void;
+};
 type View = "all" | "in" | "van" | "absent" | "out";
 const VIEWS: { v: View; label: string; has: (a: Att) => boolean }[] = [
   { v: "all", label: "전체", has: () => true },
@@ -39,7 +47,7 @@ export function AttendanceScreen(props: Props) {
       {tab === "today" ? (
         <Today {...props} />
       ) : tab === "month" ? (
-        <MonthAttendance me={props.me} att={props.att} onToday={() => setTab("today")} />
+        <MonthAttendance me={props.me} list={props.list} att={props.att} recs={props.recs} onRec={props.onRec} onToday={() => setTab("today")} />
       ) : (
         <ProgramWeek />
       )}
@@ -47,7 +55,7 @@ export function AttendanceScreen(props: Props) {
   );
 }
 
-function Today({ me, att, onChange }: Props) {
+function Today({ me, list, att, onChange }: Props) {
   const only = scopeOf(me);
   const [view, setView] = useState<View>("all");
   const [query, setQuery] = useState("");
@@ -60,14 +68,14 @@ function Today({ me, att, onChange }: Props) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const scope = elders.filter((x) => !manager || x.manager === manager).sort((a, b) => ORDER.indexOf(att[a.id].st) - ORDER.indexOf(att[b.id].st));
+  const scope = list.filter((x) => att[x.id] && (!manager || x.manager === manager)).sort((a, b) => ORDER.indexOf(att[a.id].st) - ORDER.indexOf(att[b.id].st));
   const count = (v: View) => scope.filter((x) => VIEWS.find((f) => f.v === v)!.has(att[x.id])).length;
   const q = query.trim();
   const has = VIEWS.find((f) => f.v === view)!.has;
   const rows = scope.filter((x) => has(att[x.id]) && (!q || x.name.includes(q)));
 
   const act = (x: Elder, a: Att, msg: string) => (onChange(x.id, a), setToast(`${x.name} 님 ${msg}`));
-  const absentElder = absentFor ? elders.find((x) => x.id === absentFor)! : null;
+  const absentElder = absentFor ? list.find((x) => x.id === absentFor)! : null;
 
   return (
     <>
@@ -95,7 +103,7 @@ function Today({ me, att, onChange }: Props) {
           })}
         </div>
         <p className="ml-auto text-[13px] text-ink-3 tabular-nums">
-          {TODAY} {NOW} 기준
+          {TODAY_LABEL} {hm(nowMin())} 기준
         </p>
       </div>
 
@@ -174,7 +182,9 @@ const EDGE_H = [3, 6, 8, 10, 13];
  * 막대 양 끝에 시각, 막대 위에는 입실부터 3 · 6 · 8 · 10 · 13시간 지점을 흰 금으로 끊는다 (12/7 C안).
  */
 function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
-  const start = a.inn ?? NOW_MIN;
+  const NOW_MIN = nowMin();
+  // 입실 전: 입실 예정(문 여는 시각)과 지금 중 늦은 때부터. demo는 입실 예정이 없어 지금부터
+  const start = a.inn ?? Math.max(NOW_MIN, a.from ?? NOW_MIN);
   const now = a.out ?? NOW_MIN;
   const end = a.out ?? a.plan;
   const rest = dark ? "bg-on-plate-2/40" : "bg-line";
@@ -185,7 +195,7 @@ function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
     <div className="relative h-full">
       {dark ? null : HOURS.map((h) => <i key={h} className="absolute inset-y-0 w-px bg-line/70" style={{ left: at(h * 60) }} />)}
       {/* 남은 시간 (송영 중이면 가는 막대) */}
-      {a.out == null ? <i className={`absolute top-4 h-3 ${a.inn == null ? "rounded-full" : "rounded-r-full"} ${rest}`} style={span(a.inn == null ? NOW_MIN : now, end)} /> : null}
+      {a.out == null ? <i className={`absolute top-4 h-3 ${a.inn == null ? "rounded-full" : "rounded-r-full"} ${rest}`} style={span(a.inn == null ? start : now, end)} /> : null}
       {a.inn != null ? <i className={`absolute top-4 h-3 ${a.out == null ? "rounded-l-full" : "rounded-full"} ${tone}`} style={span(start, now)} /> : null}
       {a.inn != null
         ? EDGE_H.filter((h) => start + h * 60 < end).map((h) => (
@@ -195,8 +205,8 @@ function DayBar({ a, tone, dark }: { a: Att; tone: string; dark: boolean }) {
             </span>
           ))
         : null}
-      {a.inn != null ? (
-        <span className={`absolute top-[13px] pr-1.5 text-[12px] ${dark ? "text-on-plate" : "text-ink-2"}`} style={{ right: `calc(100% - ${at(start)})` }}>
+      {a.inn != null || a.from != null ? (
+        <span className={`absolute top-[13px] pr-1.5 text-[12px] ${a.inn == null ? sub : dark ? "text-on-plate" : "text-ink-2"}`} style={{ right: `calc(100% - ${at(start)})` }}>
           {hm(start)}
         </span>
       ) : null}
@@ -323,6 +333,7 @@ function Row({ elder: x, a, picked, act, onAbsent }: { elder: Elder; a: Att; pic
 function TimeEdit({ a, edit, dark, onClose, onSave }: { a: Att; edit: Edit; dark: boolean; onClose: () => void; onSave: (a: Att, msg: string) => void }) {
   const isIn = edit.which === "in";
   const word = isIn ? "입실" : "퇴실";
+  const NOW_MIN = nowMin();
   const [t, setT] = useState(hm((isIn ? a.inn : a.out) ?? NOW_MIN));
   const m = toMin(t);
   const err = !/^\d\d:\d\d$/.test(t) ? "시각을 넣어 주세요" : m > NOW_MIN ? "지금보다 늦을 수 없어요" : isIn ? (a.out != null && m >= a.out ? "퇴실보다 일러야 해요" : null) : m <= a.inn! ? "입실보다 늦어야 해요" : null;
@@ -372,7 +383,7 @@ function AbsentPage({ elder: x, onClose, onSave }: { elder: Elder; onClose: () =
   return (
     <SidePage title={x.name} sub={`${x.age}세 · 담당 ${x.manager} · ${x.service}`} onClose={onClose} top="top-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        <p className="text-[15px] font-semibold">오늘 결석 처리 · {TODAY}</p>
+        <p className="text-[15px] font-semibold">오늘 결석 처리 · {TODAY_LABEL}</p>
         <div role="radiogroup" aria-label="결석 사유" className="mt-4 flex flex-wrap gap-1.5">
           {ABSENT_WHY.map((o) => {
             const on = why === o;

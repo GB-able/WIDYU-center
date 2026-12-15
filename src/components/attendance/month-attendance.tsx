@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight, Clock, FileDown } from "lucide-react";
 import { SidePage, Timeline } from "@/components/item-history";
 import { RADIO, SAVE, Tag, Toast } from "@/components/ui";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
-import { NOW, elders, type Elder } from "@/lib/dummy";
 import { scopeOf, type Staff } from "@/lib/staff";
 import {
   ABSENT_WHY,
@@ -19,18 +18,21 @@ import {
   dur,
   hm,
   lastFix,
-  seedMonths,
+  stamp,
   toMin,
-  visitDays,
   visitDaysLabel,
   usedMin,
   type Att,
+  type AttElder,
   type DayRec,
   type Month,
 } from "@/lib/attendance";
+import { LIVE } from "@/lib/supabase";
 
-const STAMP = `11/${TODAY_DAY} ${NOW}`;
-const OLDEST: Month = { y: 2026, m: 9 };
+type Elder = AttElder;
+// live는 12월부터 기록이 있다
+const OLDEST: Month = LIVE ? { y: 2026, m: 11 } : { y: 2026, m: 9 };
+const pad = (n: number) => String(n).padStart(2, "0");
 const DOW = "일월화수목금토";
 const same = (a: Month, b: Month) => a.y === b.y && a.m === b.m;
 
@@ -54,13 +56,20 @@ function todayCell(a: Att): Cell {
  * 월간 출결 (structure.md 5-3, 12/7 시안 A 「글자 칸」): 어르신 × 날짜 표, 칸마다 구간 약어.
  * 지난 평일 칸 → 출결 수정, 오늘 칸 → 오늘 출결 탭, 앞날 이용 요일 칸 → 결석 예정. 주말은 반응 없음.
  */
-export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<string, Att>; onToday: () => void }) {
+export function MonthAttendance({ me, list: all, att, recs, onRec, onToday }: {
+  me: Staff;
+  list: Elder[];
+  att: Record<string, Att>;
+  /** 어르신 → 날짜(dayKey) → 하루 출결 */
+  recs: Record<string, Record<string, DayRec>>;
+  /** 하루를 고치거나 결석 예정을 넣고 뺀다. day: 2026-11-19 */
+  onRec: (id: string, day: string, rec: DayRec | undefined) => void;
+  onToday: () => void;
+}) {
   const only = scopeOf(me);
   const [month, setMonth] = useState(THIS_MONTH);
   const [query, setQuery] = useState("");
   const [manager, setManager] = useState(only ?? "");
-  // ponytail: 고친 기록 · 결석 예정은 화면 안에서만. Supabase 연결 때 출결 테이블에 저장한다.
-  const [recs, setRecs] = useState(seedMonthsOnce);
   const [open, setOpen] = useState<{ id: string; d: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -72,31 +81,26 @@ export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<s
   const isNow = same(month, THIS_MONTH);
   const days = Array.from({ length: daysIn(month) }, (_, i) => i + 1);
   const q = query.trim();
-  const list = elders.map((x, i) => ({ x, i })).filter(({ x }) => (!manager || x.manager === manager) && (!q || x.name.includes(q)));
+  const list = all.filter((x) => (!manager || x.manager === manager) && (!q || x.name.includes(q)));
   const go = (n: number) => setMonth(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
   const arrow = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong";
 
-  const cellOf = (x: Elder, i: number, d: number): Cell => {
+  const cellOf = (x: Elder, d: number): Cell => {
     const w = dow(month, d);
     if (w === 0 || w === 6) return { kind: "weekend" };
-    if (!visitDays(i).includes(w)) return { kind: "off" };
-    const rec = recs[x.id][dayKey(month, d)];
+    if (!x.days.includes(w)) return { kind: "off" };
+    const rec = recs[x.id]?.[dayKey(month, d)];
     if (!isNow || d < TODAY_DAY) return { kind: "past", rec };
-    if (d === TODAY_DAY) return todayCell(att[x.id]);
+    if (d === TODAY_DAY) return att[x.id] ? todayCell(att[x.id]) : { kind: "future" };
     return { kind: "future", plan: rec };
   };
   const set = (id: string, d: number, rec: DayRec | undefined, msg: string) => {
-    setRecs((all) => {
-      const mine = { ...all[id] };
-      if (rec) mine[dayKey(month, d)] = rec;
-      else delete mine[dayKey(month, d)];
-      return { ...all, [id]: mine };
-    });
+    onRec(id, `${month.y}-${pad(month.m + 1)}-${pad(d)}`, rec);
     setOpen(null);
     setToast(msg);
   };
 
-  const opened = open ? { x: elders.find((e) => e.id === open.id)!, d: open.d } : null;
+  const opened = open ? { x: all.find((e) => e.id === open.id)!, d: open.d } : null;
 
   return (
     <>
@@ -114,14 +118,15 @@ export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<s
         </div>
         <NameSearch value={query} onChange={setQuery} />
         {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
-        <button
+        {/* ponytail: 엑셀 내보내기는 demo 시연만. live에서 파일을 만들 때 연다 */}
+        {LIVE ? null : <button
           type="button"
           onClick={() => setToast("엑셀로 내보냈어요 (시연 · 파일은 만들지 않아요)")}
           className="ml-auto flex h-10 items-center gap-1.5 rounded-control bg-surface px-3 text-[14px] font-medium text-ink-2 hover:text-ink"
         >
           <FileDown size={16} />
           엑셀로 내보내기
-        </button>
+        </button>}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col pr-4 pb-2">
@@ -144,19 +149,20 @@ export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<s
               </tr>
             </thead>
             <tbody>
-              {list.map(({ x, i }) => {
-                const cells = days.map((d) => cellOf(x, i, d));
-                const past = Object.entries(recs[x.id]).filter(([k]) => k.startsWith(`${month.y}-${month.m + 1}-`) && (!isNow || Number(k.split("-")[2]) < TODAY_DAY));
+              {list.map((x) => {
+                const a = att[x.id] as Att | undefined;
+                const cells = days.map((d) => cellOf(x, d));
+                const past = Object.entries(recs[x.id] ?? {}).filter(([k]) => k.startsWith(`${month.y}-${month.m + 1}-`) && (!isNow || Number(k.split("-")[2]) < TODAY_DAY));
                 const came = past.filter(([, r]) => r.inn != null);
                 const absentDays = past.filter(([, r]) => r.why).length;
-                const minutes = came.reduce((n, [, r]) => n + (r.out! - r.inn!), 0) + (isNow ? usedMin(att[x.id]) : 0);
-                const todayIn = isNow && (att[x.id].st === "입실" || att[x.id].st === "퇴실");
-                const absent = absentDays + (isNow && att[x.id].st === "결석" ? 1 : 0);
+                const minutes = came.reduce((n, [, r]) => n + (r.out! - r.inn!), 0) + (isNow && a ? usedMin(a) : 0);
+                const todayIn = isNow && (a?.st === "입실" || a?.st === "퇴실");
+                const absent = absentDays + (isNow && a?.st === "결석" ? 1 : 0);
                 return (
                   <tr key={x.id} className="[&>td]:border-b [&>td]:border-line/70 [&:last-child>td]:border-b-0">
                     <td className="sticky left-0 z-[1] bg-surface py-1 pr-2 pl-4 whitespace-nowrap">
                       <span className="text-[14px] font-semibold">{x.name}</span>
-                      <span className="block text-[11px] text-ink-3">{visitDaysLabel(i)}</span>
+                      <span className="block text-[11px] text-ink-3">{visitDaysLabel(x.days)}</span>
                     </td>
                     {cells.map((c, j) => (
                       <DayCell key={j} c={c} onClick={c.kind === "today" ? onToday : c.kind === "past" || c.kind === "future" ? () => setOpen({ id: x.id, d: j + 1 }) : undefined} />
@@ -183,9 +189,9 @@ export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<s
 
       {opened ? (
         isNow && opened.d > TODAY_DAY ? (
-          <PlanPage key={`${open!.id}-${opened.d}`} me={me} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id][dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
+          <PlanPage key={`${open!.id}-${opened.d}`} me={me} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id]?.[dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
         ) : (
-          <FixPage key={`${open!.id}-${opened.d}`} me={me} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id][dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
+          <FixPage key={`${open!.id}-${opened.d}`} me={me} elder={opened.x} month={month} d={opened.d} rec={recs[opened.x.id]?.[dayKey(month, opened.d)]} onClose={() => setOpen(null)} onSet={(r, msg) => set(opened.x.id, opened.d, r, msg)} />
         )
       ) : null}
 
@@ -193,10 +199,6 @@ export function MonthAttendance({ me, att, onToday }: { me: Staff; att: Record<s
     </>
   );
 }
-
-// 시드는 한 번만 (탭을 오가도 고친 값이 남게 화면 밖에 둔다)
-let seeded: ReturnType<typeof seedMonths> | null = null;
-const seedMonthsOnce = () => (seeded ??= seedMonths());
 
 function DayCell({ c, onClick }: { c: Cell; onClick?: () => void }) {
   if (c.kind === "weekend") return <td className="bg-canvas/60" />;
@@ -296,7 +298,7 @@ function FixPage({ me, elder: x, month, d, rec, onClose, onSet }: { me: Staff; e
   const save = () => {
     if (bad) return;
     const msg = `${x.name} 님 ${month.m + 1}/${d} 출결을 고쳤어요`;
-    const note = { at: STAMP, by: me.name, text: changeText(rec, kind, inn, out, why) };
+    const note = { at: stamp(), by: me.name, text: changeText(rec, kind, inn, out, why) };
     const log = [...(rec?.log ?? []), note];
     onSet(kind === "in" ? { inn: toMin(inn), out: toMin(out), log } : kind === "absent" ? { why, log } : { log }, msg);
   };
@@ -381,7 +383,7 @@ function PlanPage({ me, elder: x, month, d, rec, onClose, onSet }: { me: Staff; 
             결석 예정 빼기
           </button>
         ) : (
-          <button type="button" disabled={!!w.bad} onClick={() => onSet({ why, plan: me.name, log: [{ at: STAMP, by: me.name, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
+          <button type="button" disabled={!!w.bad} onClick={() => onSet({ why, plan: me.name, log: [{ at: stamp(), by: me.name, text: `결석 예정으로 넣었어요 · ${why}` }] }, `${x.name} 님 ${month.m + 1}/${d} 결석 예정을 넣었어요`)} className={SAVE}>
             {w.bad ?? "결석 예정으로 넣기"}
           </button>
         )}

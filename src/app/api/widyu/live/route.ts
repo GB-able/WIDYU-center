@@ -1,9 +1,11 @@
 import type { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { judge } from "@/lib/item-rules";
+import { AUTO_IN, AUTO_OUT, autoAtt, seoul, type AttRow } from "@/lib/att-rules";
+import { STALE_SEC, meters } from "@/lib/live-map";
 import { staffClient, widyu, type LiveStatus } from "@/lib/widyu";
 
-type Row = { id: string; widyu_id: number; off_since: string | null };
+type Row = { id: string; widyu_id: number; off_since: string | null; state: string; info: { days?: string[]; startedOn?: string } };
 const OVER = { off: "워치를 다시 차셔서 끝났어요", lost: "위치를 다시 받아서 끝났어요" } as const;
 
 /**
@@ -40,6 +42,41 @@ async function syncItems(sb: SupabaseClient, rows: Row[], list: (LiveStatus | nu
   }
 }
 
+/**
+ * 센터 안심구역 자동 입실 · 퇴실 (기능정의서 4-4, 12/7). 15분 안에 잰 위치로만, 시각은 위치를 잰 시각.
+ * 여럿이 같이 읽어도 한 번만: 비어 있는 칸만 채우고, 실제로 바뀐 줄이 있을 때만 기록을 남긴다.
+ * ponytail: 확인할 일처럼 화면이 읽을 때만 돈다. 아무도 안 켜 두면 늦게 잡힌다(입실은 위치를 잰 시각으로 남아 괜찮고, 퇴실은 늦게).
+ */
+async function syncAttendance(sb: SupabaseClient, rows: Row[], list: (LiveStatus | null)[]) {
+  const today = seoul(Date.now());
+  const [{ data: c, error: ce }, { data: att, error: ae }] = await Promise.all([
+    sb.from("centers").select("lat, lng, radius").single<{ lat: number; lng: number; radius: number }>(),
+    sb.from("attendance").select("id, elder_id, in_at, out_at, absent, no_auto_out").eq("day", today.day).in("elder_id", rows.map((r) => r.id)),
+  ]);
+  if (ce ?? ae) throw ce ?? ae;
+  for (const [i, r] of rows.entries()) {
+    const loc = list[i]?.location;
+    const fresh = loc && loc.ageSeconds <= STALE_SEC && seoul(loc.measuredAtMs).day === today.day;
+    const inside = fresh ? meters({ lat: loc.latitude, lng: loc.longitude }, { lat: c.lat, lng: c.lng }) <= c.radius : null;
+    const visit = r.state !== "이용 종료" && (r.info.startedOn ?? "") <= today.day && !!r.info.days?.includes(today.dow);
+    const row = att!.find((a) => a.elder_id === r.id) as (AttRow & { id: string }) | undefined;
+    const act = autoAtt(row, inside, visit);
+    if (!act) continue;
+    const at = seoul(loc!.measuredAtMs).hm;
+    let id: string | undefined;
+    if (act === "in" && !row) {
+      const { data } = await sb.from("attendance").upsert({ elder_id: r.id, day: today.day, in_at: at, auto_in: true }, { onConflict: "elder_id,day", ignoreDuplicates: true }).select("id");
+      id = data?.[0]?.id;
+    } else {
+      // 입실과 같은 분이면 퇴실이 DB check(out_at > in_at)에 걸려 다음 읽기로 넘어간다
+      const q = act === "in" ? sb.from("attendance").update({ in_at: at, auto_in: true }).is("in_at", null).is("absent", null) : sb.from("attendance").update({ out_at: at, auto_out: true }).is("out_at", null).eq("no_auto_out", false);
+      const { data } = await q.eq("id", row!.id).select("id");
+      id = data?.[0]?.id;
+    }
+    if (id) await sb.from("attendance_logs").insert({ attendance_id: id, text: act === "in" ? AUTO_IN : AUTO_OUT });
+  }
+}
+
 /** 어르신 지금 상태(위치 · 심박 · 워치) 여러 분을 한 번에: ?ids=1,2,3. 센터 직원이 자기 센터에 이어 둔 분만 */
 export async function GET(req: NextRequest) {
   const sb = await staffClient(req);
@@ -53,6 +90,10 @@ export async function GET(req: NextRequest) {
   // 한 분이 실패해도 나머지는 보여 준다 (그분은 null → 화면에서 「위치 수신 지연」 등으로)
   const list = await Promise.all(ids.map((id) => widyu<LiveStatus>(`/api/v1/admin/seniors/${id}/live-status`).catch(() => null)));
   // 확인할 일은 읽는 김에 맞춘다. 실패해도(테이블 없음 등) 지금 상태는 돌려준다
-  await syncItems(sb, ids.map((id) => mine!.find((r) => String(r.widyu_id) === id)!), list).catch((e) => console.error("확인할 일 맞추기 실패", e));
+  const rows = ids.map((id) => mine!.find((r) => String(r.widyu_id) === id)!);
+  await Promise.all([
+    syncItems(sb, rows, list).catch((e) => console.error("확인할 일 맞추기 실패", e)),
+    syncAttendance(sb, rows, list).catch((e) => console.error("자동 입실 · 퇴실 실패", e)),
+  ]);
   return Response.json(Object.fromEntries(ids.map((id, i) => [id, list[i]])));
 }
