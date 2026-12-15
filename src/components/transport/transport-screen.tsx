@@ -7,10 +7,11 @@ import { Vehicles } from "@/components/transport/vehicles";
 import { Drivers } from "@/components/transport/drivers";
 import { ManagerSelect, NameSearch, SortSelect } from "@/components/records/toolbar";
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
-import { NOW, TODAY, toMin, type Elder } from "@/lib/dummy";
-import { nowMin, hm, type Att } from "@/lib/attendance";
+import { toMin, type Elder } from "@/lib/dummy";
+import { nowMin, hm, TODAY_LABEL, type Att } from "@/lib/attendance";
+import { LIVE } from "@/lib/supabase";
 import { scopeOf, type Staff } from "@/lib/staff";
-import { DRIVERS, ROUTES, VEHICLES, boardOf, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Spot, type Stop, type When } from "@/lib/transport";
+import { ROUTES, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Spot, type Stop, type Vehicle, type Driver, type When } from "@/lib/transport";
 
 type Props = {
   me: Staff;
@@ -20,7 +21,23 @@ type Props = {
   rides: Record<string, Ride>;
   onAtt: (id: string, a: Att) => void;
   onRide: (id: string, r: Ride) => void;
+  /** 노선 계획 (노선 · 정류장 · 차량 · 기사님). 탭 · 화면을 오가도 남도록 바깥(app)에 둔다 */
+  plan: {
+    routes: Route[];
+    setRoutes: (r: Route[]) => void;
+    boards: Boards;
+    setBoards: (b: Boards) => void;
+    vehicles: Vehicle[];
+    setVehicles: (v: Vehicle[]) => void;
+    drivers: Driver[];
+    setDrivers: (d: Driver[]) => void;
+  };
 };
+
+/** 오늘 운행하는 노선과 정류장. demo는 시연 노선 그대로(12/10: 고친 노선은 다음 운행부터), live는 지금 노선 계획에서 오늘 오시는 분만 */
+export type Todays = { route: Route; stops: Stop[] }[];
+const todaysOf = ({ plan, att }: Props): Todays =>
+  LIVE ? plan.routes.map((route) => ({ route, stops: (plan.boards[route.when][route.id] ?? []).filter((s) => att[s.elder.id]) })) : ROUTES.map((route) => ({ route, stops: stopsOf(route, att) }));
 
 /**
  * 송영 (structure.md 6절). 오늘 송영 (12/9 시안 「어르신 표 한 판」): 오늘 송영 받는 분을 표 한 장에.
@@ -28,12 +45,8 @@ type Props = {
  */
 export function TransportScreen(props: Props) {
   const [tab, setTab] = useState<"today" | "routes" | "cars" | "drivers">("today");
-  // 노선 계획 · 차량은 탭을 오가도 남도록 여기에 둔다. 고친 노선은 다음 운행부터 반영(오늘 송영은 ROUTES 그대로)
-  // ponytail: 화면 안에서만 바뀐다. Supabase 연결 때 노선 · 정류장 · 차량 테이블에 저장한다.
-  const [routes, setRoutes] = useState(ROUTES);
-  const [boards, setBoards] = useState<Boards>(() => ({ 등원: boardOf("등원", props.att), 귀가: boardOf("귀가", props.att) }));
-  const [vehicles, setVehicles] = useState(VEHICLES);
-  const [drivers, setDrivers] = useState(DRIVERS);
+  const { routes, setRoutes, boards, setBoards, vehicles, setVehicles, drivers, setDrivers } = props.plan;
+  const todays = todaysOf(props);
   // 노선 관리 · 차량 · 기사님은 센터장만 (기능정의서 2-3)
   const head = props.me.role === "센터장";
   return (
@@ -48,10 +61,10 @@ export function TransportScreen(props: Props) {
           </>
         ) : null}
       </Tabs>
-      {tab === "today" ? <Today {...props} /> : tab === "routes" ? (
-        <RoutesBoard homes={props.homes} att={props.att} rides={props.rides} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
+      {tab === "today" ? <Today {...props} todays={todays} /> : tab === "routes" ? (
+        <RoutesBoard homes={props.homes} att={props.att} rides={props.rides} todays={todays} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
       ) : tab === "cars" ? (
-        <Vehicles att={props.att} rides={props.rides} vehicles={vehicles} setVehicles={setVehicles} routes={routes} />
+        <Vehicles att={props.att} rides={props.rides} todays={todays} vehicles={vehicles} setVehicles={setVehicles} routes={routes} />
       ) : (
         <Drivers drivers={drivers} setDrivers={setDrivers} routes={routes} setRoutes={setRoutes} />
       )}
@@ -77,7 +90,7 @@ const SORTS = {
 } as const;
 type SortKey = keyof typeof SORTS;
 
-function Today({ me, att, rides, onAtt, onRide }: Props) {
+function Today({ me, att, rides, onAtt, onRide, todays }: Props & { todays: Todays }) {
   const only = scopeOf(me);
   const [pick, setPick] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -90,8 +103,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const all = ROUTES.map((route) => {
-    const stops = stopsOf(route, att);
+  const all = todays.map(({ route, stops }) => {
     const center = centerAt(route, stops);
     const lines = stops.map((stop, i) => ({
       route,
@@ -112,7 +124,8 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
   // 전체에서는 결석하신 분을 등원 줄에만 한 번 보인다 (귀가 노선을 고르면 그 노선에도 보임)
   const allListed = scoped.filter((l) => !(l.leg.out === "결석" && l.route.when === "귀가"));
   const listed = pick ? scoped.filter((l) => l.route.id === pick) : allListed;
-  const byRoute = (a: Line, b: Line) => ROUTES.indexOf(a.route) - ROUTES.indexOf(b.route) || a.n - b.n;
+  const order = todays.map((t) => t.route.id);
+  const byRoute = (a: Line, b: Line) => order.indexOf(a.route.id) - order.indexOf(b.route.id) || a.n - b.n;
   const rows = [...listed].sort((a, b) => {
     if (sort === "name") return a.stop.elder.name.localeCompare(b.stop.elder.name, "ko") || byRoute(a, b);
     if (sort === "route") return byRoute(a, b);
@@ -120,8 +133,8 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
     return (pick ? 0 : rank(a, stOf[a.route.id]) - rank(b, stOf[b.route.id])) || byRoute(a, b);
   });
   // 노선 카드: 고른 노선, 없으면 운행 중인 노선, 그것도 없으면 다음에 출발할 노선
-  const side = all.find((g) => g.route.id === pick) ?? all.find((g) => g.st === "운행 중") ?? all.find((g) => g.st === "대기") ?? all[0];
-  const batchWhich: Which = side.route.when === "등원" ? "down" : "up";
+  const side: (typeof all)[number] | undefined = all.find((g) => g.route.id === pick) ?? all.find((g) => g.st === "운행 중") ?? all.find((g) => g.st === "대기") ?? all[0];
+  const batchWhich: Which = side?.route.when === "등원" ? "down" : "up";
   const batchLines = pick ? rows.filter(({ leg }) =>
     !leg.out && !leg.miss && !leg[batchWhich] && !(batchWhich === "up" ? leg.upBlock : leg.downBlock),
   ) : [];
@@ -143,7 +156,8 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
   const check = (l: Line, which: Which) => {
     apply(l, which, nowMin());
     const label = LABEL[l.route.when][which];
-    const tail = l.route.when === "등원" ? (which === "up" ? " · 출결 송영 중" : ` · 입실 ${NOW}`) : which === "up" ? ` · 퇴실 ${NOW}` : "";
+    const now = hm(nowMin());
+    const tail = l.route.when === "등원" ? (which === "up" ? " · 출결 송영 중" : ` · 입실 ${now}`) : which === "up" ? ` · 퇴실 ${now}` : "";
     say(l.stop.elder, `${label} 체크했어요${tail}`);
   };
   const miss = (l: Line, on: boolean) => {
@@ -183,7 +197,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
             </div>
           ))}
         </nav>
-        <RouteCard route={side.route} st={side.st} lines={side.lines} />
+        {side ? <RouteCard route={side.route} st={side.st} lines={side.lines} /> : null}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -193,7 +207,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
           <SortSelect value={sort} onChange={setSort} options={SORTS} />
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
             {hidden ? `다른 담당자가 맡은 어르신 ${hidden}명은 보이지 않아요 · ` : ""}
-            {TODAY} {NOW} 기준
+            {TODAY_LABEL} {hm(nowMin())} 기준
           </p>
         </div>
 
@@ -241,7 +255,7 @@ function Today({ me, att, rides, onAtt, onRide }: Props) {
                 ))}
               </tbody>
             </table>
-            {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : "이 노선에 타시는 분이 없어요"}</p>}
+            {rows.length ? null : <p className="grid h-40 place-items-center text-[15px] text-ink-3">{q ? `「${q}」 어르신을 찾지 못했어요` : all.length ? "이 노선에 타시는 분이 없어요" : "아직 노선이 없어요"}</p>}
           </div>
           {pick ? (
             <div className="flex justify-end pt-3">

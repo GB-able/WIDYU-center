@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { GripVertical, Search, X } from "lucide-react";
 import { hm, type Att } from "@/lib/attendance";
 import { toMin } from "@/lib/dummy";
-import { CENTER_PT, ROUTES, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, stopsOf, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import { CENTER_PT, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
+import type { Todays } from "@/components/transport/transport-screen";
+import { LIVE } from "@/lib/supabase";
 import { SidePage } from "@/components/item-history";
 import { SAVE, Scroller, Toast } from "@/components/ui";
 
@@ -17,11 +19,12 @@ type Drag = { id: string; from: string };
  * 12/10: 노선은 계획이라 고친 것은 다음 운행부터 반영(오늘 운행 · 탑승과 무관하게 옮길 수 있다).
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
-export function RoutesBoard({ homes, att, rides, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
+export function RoutesBoard({ homes, att, rides, todays, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
   /** 어르신 경유지 (어르신 명단의 송영 주소 · 집). 없는 분은 노선에 못 넣는다 */
   homes: Map<string, Spot>;
   att: Record<string, Att>;
   rides: Record<string, Ride>;
+  todays: Todays;
   routes: Route[];
   setRoutes: (r: Route[]) => void;
   boards: Boards;
@@ -111,8 +114,8 @@ export function RoutesBoard({ homes, att, rides, routes: allRoutes, setRoutes, b
   const full = !!route && stops.length > route.seats;
   // 오늘 이미 운행한(대기가 아닌) 노선은 지울 수 없다 (6-2)
   const ranToday = (r: Route) => {
-    const today = ROUTES.find((x) => x.id === r.id);
-    return !!today && routeState(stopsOf(today, att).map((s) => legOf(today, s.elder, att[s.elder.id], rides[s.elder.id]))) !== "대기";
+    const today = todays.find((x) => x.route.id === r.id);
+    return !!today && routeState(today.stops.map((s) => legOf(today.route, s.elder, att[s.elder.id], rides[s.elder.id]))) !== "대기";
   };
   const saveRoute = (r: Route) => {
     const isNew = !allRoutes.some((x) => x.id === r.id);
@@ -355,7 +358,8 @@ export function RoutesBoard({ homes, att, rides, routes: allRoutes, setRoutes, b
             )}
           </section>
 
-          <RouteMap route={route} stops={stops} />
+          {/* ponytail: 노선 그림은 가짜 동네 주소용. live는 정류장 위경도로 카카오 지도를 붙일 때까지 뺀다 */}
+          {LIVE ? null : <RouteMap route={route} stops={stops} />}
         </div>
         ) : (
           <p className="grid h-40 place-items-center rounded-box bg-surface text-[15px] text-ink-3">{when} 노선이 없어요</p>

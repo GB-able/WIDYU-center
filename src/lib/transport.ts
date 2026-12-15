@@ -173,6 +173,51 @@ export function boardOf(when: When, att: Record<string, Att>): Record<string, St
   return cols;
 }
 
+/** live: routes 테이블 한 줄 (정류장 순서까지) */
+export type RouteRow = { id: string; trip: When; car: number; depart: string; driver: string; seats: number; stops: { elder_id: string; place: string; addr: string; plan: string }[] };
+
+/** 노선 · 보드 → 테이블 줄 (「노선 없음」 칸은 저장하지 않는다) */
+export const rowsOf = (routes: Route[], boards: Boards): RouteRow[] =>
+  routes.map((r) => ({
+    id: r.id,
+    trip: r.when,
+    car: r.car,
+    depart: r.depart,
+    driver: r.driver,
+    seats: r.seats,
+    stops: (boards[r.when][r.id] ?? []).map((s) => ({ elder_id: s.elder.id, place: s.spot.place, addr: s.spot.addr, plan: `${String(Math.floor(s.plan / 60)).padStart(2, "0")}:${String(s.plan % 60).padStart(2, "0")}` })),
+  }));
+
+/** 테이블 줄 → 노선 · 보드. 어르신은 id만 채운다(그리는 때 viewOf가 명단으로 채운다). 연락처 · 번호판은 기사님 · 차량에서 */
+export function planOf(rows: RouteRow[], vehicles: Vehicle[], drivers: Driver[]) {
+  const routes: Route[] = rows.map((r) => ({
+    id: r.id,
+    when: r.trip,
+    car: r.car,
+    depart: r.depart.slice(0, 5),
+    driver: r.driver,
+    phone: drivers.find((d) => d.name === r.driver)?.phone ?? "",
+    plate: vehicles.find((v) => v.car === r.car)?.plate ?? "",
+    seats: r.seats,
+  }));
+  const boards: Boards = { 등원: {}, 귀가: {} };
+  for (const r of rows) boards[r.trip][r.id] = r.stops.map((s) => ({ elder: { id: s.elder_id } as Elder, spot: { place: s.place, addr: s.addr }, plan: toMin(s.plan) }));
+  return { routes, boards };
+}
+
+/** 그리는 보드: 정류장 어르신을 지금 명단으로 채우고(명단에 없는 분은 뺀다), 「노선 없음」은 어느 노선에도 없는 분 */
+export function viewOf(boards: Boards, list: Elder[]): Boards {
+  const by = new Map(list.map((x) => [x.id, x]));
+  const one = (b: Record<string, Stop[]>) => {
+    const cols: Record<string, Stop[]> = {};
+    for (const [id, stops] of Object.entries(b)) if (id !== "none") cols[id] = stops.flatMap((s) => (by.has(s.elder.id) ? [{ ...s, elder: by.get(s.elder.id)! }] : []));
+    const taken = new Set(Object.values(cols).flatMap((s) => s.map((x) => x.elder.id)));
+    cols.none = list.filter((x) => !taken.has(x.id)).map((elder) => ({ elder, spot: { place: "가족이 모심", addr: elder.address }, plan: 0 }));
+    return cols;
+  };
+  return { 등원: one(boards.등원), 귀가: one(boards.귀가) };
+}
+
 /** 센터 시각: 등원은 마지막 정류장 + 10분에 도착, 귀가는 출발 시각 */
 export const centerAt = (r: Route, stops: Stop[]) => (r.when === "등원" ? Math.max(...stops.map((s) => s.plan)) + 10 : toMin(r.depart));
 

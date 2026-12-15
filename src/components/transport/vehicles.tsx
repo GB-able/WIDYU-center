@@ -6,18 +6,20 @@ import { RemoveButton } from "@/components/transport/routes-board";
 import { NameSearch, SortSelect } from "@/components/records/toolbar";
 import { FIELD, RADIO, SAVE, TABLE, TD, Tag, Toast } from "@/components/ui";
 import type { Att } from "@/lib/attendance";
-import { ROUTES, legOf, routeName, stopsOf, type Ride, type Route, type Vehicle } from "@/lib/transport";
+import type { Todays } from "@/components/transport/transport-screen";
+import { legOf, routeName, type Ride, type Route, type Vehicle } from "@/lib/transport";
 
 /**
  * 차량 (structure.md 6-3, 12/10 시안 A 「차량 표 + 오른쪽 페이지」).
  * 줄을 누르면 수정, 「＋ 차량 등록」은 등록. 12/10: 보험 만기는 뺐다.
  * 차량 목록은 송영 화면이 들고 있어 노선 관리의 차량 고르기와 같이 쓴다.
  */
-export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, routes }: {
+export function Vehicles({ att, rides, todays, vehicles: list, setVehicles: setList, routes }: {
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   vehicles: Vehicle[];
   setVehicles: (v: Vehicle[]) => void;
+  todays: Todays;
   routes: Route[];
 }) {
   const [open, setOpen] = useState<number | "add" | null>(null);
@@ -31,7 +33,7 @@ export function Vehicles({ att, rides, vehicles: list, setVehicles: setList, rou
   // 노선 = 노선 관리에서 이 차량을 고른 노선
   const routesOf = (car: number) => routes.filter((r) => r.car === car);
   // 지금 운행 중(오늘 노선에 차에 계신 분이 있음)인 차량
-  const running = (car: number) => ROUTES.filter((r) => r.car === car).some((r) => stopsOf(r, att).some((s) => legOf(r, s.elder, att[s.elder.id], rides[s.elder.id]).riding));
+  const running = (car: number) => todays.filter(({ route: r }) => r.car === car).some(({ route: r, stops }) => stops.some((s) => legOf(r, s.elder, att[s.elder.id], rides[s.elder.id]).riding));
   const editing = typeof open === "number" ? list.find((v) => v.car === open) : undefined;
   const [query, setQuery] = useState("");
   // 새 페이지를 열거나 검색하면 앞 토스트는 바로 지운다
