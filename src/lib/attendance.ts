@@ -1,6 +1,6 @@
 // 오늘 출결 더미 (structure.md 5-1 · 15절, 기능정의서 4-4). 기준 11월 19일(목) 14:12
 import { NOW, elders, toMin, type Elder, type Note } from "@/lib/dummy";
-import { vanOf } from "@/lib/transport";
+import { vanOf, type Ride } from "@/lib/transport";
 import { LIVE } from "@/lib/supabase";
 
 export { toMin };
@@ -174,6 +174,10 @@ export type AttDbRow = {
   absent: string | null;
   memo: string | null;
   planned_by: string | null;
+  /** 송영 체크: 등원 승차 · 귀가 하차 · 등원 미탑승 */
+  van_up: string | null;
+  van_down: string | null;
+  van_miss: boolean;
   attendance_logs: { at: string; by: string | null; text: string }[];
 };
 const mm = (t: string | null) => (t ? toMin(t) : undefined);
@@ -191,7 +195,7 @@ export function recsOf(rows: AttDbRow[]): Record<string, Record<string, DayRec>>
 
 /**
  * 오늘 출결: 오늘이 이용 요일이거나 오늘 줄이 있는 분. 입실 예정 · 예정 퇴실은 어르신 이용 시간, 없으면 open(센터 문 여는 시각) · plan.
- * live에는 아직 송영이 없다(송영 중 · 차량 없음, 다음 이슈에서 잇는다).
+ * 등원 승차 체크가 있고 입실 전이면 「송영 중」. 송영 칸(van)은 화면에서 등원 노선으로 채운다.
  */
 export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, open: number, plan: (x: AttElder) => number): Record<string, Att> {
   const dow = new Date(`${today}T00:00:00`).getDay();
@@ -200,9 +204,25 @@ export function todayOf(list: AttElder[], rows: AttDbRow[], today: string, open:
     const r = rows.find((r) => r.elder_id === x.id && r.day === today);
     if (!r && !x.days.includes(dow)) continue;
     const base = { from: x.time ? toMin(x.time.from) : usualIn(x.id, open), plan: x.time ? toMin(x.time.to) : plan(x), van: null, inn: mm(r?.in_at ?? null), out: mm(r?.out_at ?? null), autoIn: r?.auto_in || undefined, autoOut: r?.auto_out || undefined };
-    out[x.id] = r?.absent ? { ...base, st: "결석", why: r.absent, memo: r.memo ?? undefined } : { ...base, st: r?.out_at ? "퇴실" : r?.in_at ? "입실" : "예정" };
+    out[x.id] = r?.absent ? { ...base, st: "결석", why: r.absent, memo: r.memo ?? undefined } : { ...base, st: r?.out_at ? "퇴실" : r?.in_at ? "입실" : r?.van_up && !r.van_miss ? "송영 중" : "예정" };
   }
   return out;
+}
+
+/** 오늘 송영 체크 (센터 하차 · 센터 승차는 입실 · 퇴실 시각이라 따로 없다) */
+export const ridesOf = (rows: AttDbRow[], today: string): Record<string, Ride> =>
+  Object.fromEntries(rows.filter((r) => r.day === today).map((r) => [r.elder_id, { up: mm(r.van_up), down: mm(r.van_down), miss: r.van_miss || undefined }]));
+
+/** 송영 체크가 바뀐 것을 DB 칸과 출결 히스토리 한 줄로 */
+export function rideChange(prev: Ride, next: Ride) {
+  const t = (m?: number) => (m == null ? null : hm(m));
+  const text =
+    next.miss !== prev.miss
+      ? next.miss ? "등원 미탑승으로 표시했어요" : "등원 미탑승을 풀었어요"
+      : next.up !== prev.up
+        ? next.up == null ? "등원 승차 체크를 풀었어요" : prev.up == null ? "등원 승차 체크했어요" : `등원 승차 시각을 ${t(next.up)}으로 고쳤어요`
+        : next.down == null ? "귀가 하차 체크를 풀었어요" : prev.down == null ? "귀가 하차 체크했어요" : `귀가 하차 시각을 ${t(next.down)}으로 고쳤어요`;
+  return { fields: { van_up: t(next.up), van_down: t(next.down), van_miss: !!next.miss }, text };
 }
 
 /** 이용 시간을 아직 안 넣은 분의 입실 예정: 문 여는 시각부터 1시간 안에서 10분 단위로 어르신마다 고정 */
@@ -212,6 +232,7 @@ const usualIn = (id: string, open: number) => open + 10 * (mix(id) % 7);
 export function attChange(prev: Att, next: Att) {
   const t = (m?: number) => (m == null ? null : hm(m));
   const fields = { in_at: t(next.inn), out_at: t(next.out), auto_in: !!next.autoIn, auto_out: !!next.autoOut, absent: next.st === "결석" ? next.why! : null, memo: next.st === "결석" ? (next.memo ?? null) : null };
+  if (next.st !== "결석" && prev.st !== "결석" && next.inn === prev.inn && next.out === prev.out) return null;
   const text =
     next.st === "결석" && prev.st !== "결석"
       ? `결석으로 처리했어요 · ${next.why}`
@@ -220,7 +241,9 @@ export function attChange(prev: Att, next: Att) {
         : prev.st === "퇴실" && next.st === "입실"
           ? "퇴실을 취소했어요"
           : next.inn !== prev.inn
-            ? prev.inn == null
+            ? next.inn == null
+              ? "입실 체크를 풀었어요"
+              : prev.inn == null
               ? "입실 체크했어요"
               : `입실 시각을 ${t(next.inn)}으로 고쳤어요`
             : prev.out == null

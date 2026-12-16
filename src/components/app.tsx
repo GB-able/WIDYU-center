@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppNav } from "@/components/app-nav";
 import { LoginScreen } from "@/components/login/login-screen";
 import { useToast } from "@/components/login/parts";
@@ -15,13 +15,13 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, seedHours, seedOffs, type Center, type Hours, type Off } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { addItemLog, changePassword, fetchLive, loadAttendance, loadCenter, loadItems, saveAtt, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
+import { addItemLog, changePassword, fetchLive, loadAttendance, loadCenter, loadItems, loadTransport, saveAtt, saveFleet, saveRoutes, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
 import { LIVE, LIVE_HIDDEN, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
-import { attChange, attEldersDemo, dayFields, recsOf, seedAttendance, seedMonths, toMin, todayOf, type Att, type AttDbRow, type AttElder, type DayRec } from "@/lib/attendance";
+import { attChange, attEldersDemo, dayFields, recsOf, rideChange, ridesOf, seedAttendance, seedMonths, toMin, todayOf, type Att, type AttDbRow, type AttElder, type DayRec } from "@/lib/attendance";
 import { isUnread, seedHandovers } from "@/lib/handover";
 import { seedRecordsByElder, type Rec } from "@/lib/records";
-import { homesOf, seedRides, type Ride } from "@/lib/transport";
+import { DRIVERS, ROUTES, VEHICLES, boardOf, homesOf, planOf, rowsOf, seedRides, viewOf, type Boards, type Ride, type RouteRow } from "@/lib/transport";
 import { TODAY_DAY, TODAY_ISO, seedPeople, type Person } from "@/lib/elders";
 import { toMapElder, withItems, type ItemRow } from "@/lib/live-map";
 import type { LiveStatus } from "@/lib/widyu";
@@ -284,7 +284,49 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   // 이용 시간을 안 넣은 분: 예정 퇴실은 센터 오늘 문 닫는 시각, 주간보호는 17:30을 넘지 않게
   const todayHours = data.hours[TODAY_DAY as keyof typeof data.hours];
   const close = toMin(todayHours?.to ?? "17:30");
-  const att = LIVE ? todayOf(attList, attRows, TODAY_ISO, toMin(todayHours?.from ?? "08:00"), (x) => (x.service === "주간보호" ? Math.min(close, toMin("17:30")) : close)) : demoAtt;
+  const attRaw = LIVE ? todayOf(attList, attRows, TODAY_ISO, toMin(todayHours?.from ?? "08:00"), (x) => (x.service === "주간보호" ? Math.min(close, toMin("17:30")) : close)) : demoAtt;
+  // 송영 노선 계획 (노선 · 정류장 · 차량 · 기사님). demo는 화면 안에서만, live는 Supabase routes · centers
+  const [routes, setRoutes] = useState(LIVE ? [] : ROUTES);
+  const [boardsRaw, setBoards] = useState<Boards>(() => (LIVE ? { 등원: {}, 귀가: {} } : { 등원: boardOf("등원", demoAtt), 귀가: boardOf("귀가", demoAtt) }));
+  const [vehicles, setVehicles] = useState(LIVE ? [] : VEHICLES);
+  const [drivers, setDrivers] = useState(LIVE ? [] : DRIVERS);
+  // live: 마지막으로 읽거나 저장한 값. 이것과 달라지면 저장한다(노선 바꾸기는 노선 · 보드를 같이 바꾸니 그린 뒤에 한 번)
+  const savedRoutes = useRef<RouteRow[] | null>(null);
+  const savedFleet = useRef<string | null>(null);
+  const fleetCenter = useRef("");
+  useEffect(() => {
+    if (!LIVE) return;
+    loadTransport().then((d) => {
+      const plan = planOf(d.rows, d.vehicles, d.drivers);
+      fleetCenter.current = d.centerId;
+      savedRoutes.current = d.rows;
+      savedFleet.current = JSON.stringify([d.vehicles, d.drivers]);
+      setVehicles(d.vehicles);
+      setDrivers(d.drivers);
+      setRoutes(plan.routes);
+      setBoards(plan.boards);
+    }, () => show("송영 노선을 불러오지 못했어요. 새로고침해 주세요"));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 들어올 때 한 번
+  useEffect(() => {
+    if (!savedRoutes.current) return;
+    const prev = savedRoutes.current;
+    const next = rowsOf(routes, boardsRaw);
+    if (JSON.stringify(prev) === JSON.stringify(next)) return;
+    savedRoutes.current = next;
+    saveRoutes(prev, next).catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요"));
+  }, [routes, boardsRaw]); // eslint-disable-line react-hooks/exhaustive-deps -- show는 바뀌지 않는다
+  useEffect(() => {
+    const next = JSON.stringify([vehicles, drivers]);
+    if (!savedFleet.current || savedFleet.current === next) return;
+    savedFleet.current = next;
+    saveFleet(fleetCenter.current, vehicles, drivers).catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요"));
+  }, [vehicles, drivers]); // eslint-disable-line react-hooks/exhaustive-deps -- show는 바뀌지 않는다
+  // 송영에 나오는 어르신: live는 이용 중인 분(오늘 오시는 분만 오늘 송영에), demo는 더미
+  const transportElders = LIVE ? people.filter((p) => p.state === "이용 중").map((p) => toMapElder(p, undefined, center, center.name)) : seed;
+  const boards = viewOf(boardsRaw, transportElders);
+  // live 출결 송영 칸 = 등원 노선 호차
+  const carOf = (id: string) => routes.find((r) => r.when === "등원" && boards.등원[r.id]?.some((s) => s.elder.id === id))?.car;
+  const att = LIVE ? Object.fromEntries(Object.entries(attRaw).map(([id, a]) => [id, { ...a, van: carOf(id) ? `${carOf(id)}호차` : null }])) : attRaw;
   const recs = LIVE ? recsOf(attRows) : demoRecs;
   /** live: 화면 줄을 바로 고치고 뒤에서 저장, 다시 읽는다 */
   const putAtt = (elderId: string, day: string, fields: Partial<AttDbRow>, text: string) => {
@@ -294,14 +336,14 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       const r = rows.find((r) => r.elder_id === elderId && r.day === day);
       return r
         ? rows.map((x) => (x === r ? { ...x, ...fields, attendance_logs: [...x.attendance_logs, log] } : x))
-        : [...rows, { id: `new-${elderId}-${day}`, elder_id: elderId, day, in_at: null, out_at: null, auto_in: false, auto_out: false, no_auto_out: false, absent: null, memo: null, planned_by: null, ...fields, attendance_logs: [log] }];
+        : [...rows, { id: `new-${elderId}-${day}`, elder_id: elderId, day, in_at: null, out_at: null, auto_in: false, auto_out: false, no_auto_out: false, absent: null, memo: null, planned_by: null, van_up: null, van_down: null, van_miss: false, ...fields, attendance_logs: [log] }];
     });
     saveAtt(elderId, day, fields, at, me.name, text).catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요")).then(pullAtt);
   };
   const setAttOf = (id: string, a: Att) => {
     if (!LIVE) return setDemoAtt((all) => ({ ...all, [id]: a }));
-    const { fields, text } = attChange(att[id], a);
-    putAtt(id, TODAY_ISO, fields, text);
+    const c = attChange(att[id], a);
+    if (c) putAtt(id, TODAY_ISO, c.fields, c.text);
   };
   const setRecOf = (id: string, day: string, rec: DayRec | undefined) => {
     if (LIVE) return putAtt(id, day, dayFields(rec), rec?.log.at(-1)?.text ?? "결석 예정을 뺐어요");
@@ -313,9 +355,14 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       return { ...all, [id]: mine };
     });
   };
-  // ponytail: 송영 체크도 화면 안에서만. 센터 하차 · 센터 승차는 출결 입실 · 퇴실 시각을 그대로 쓴다.
-  const [rides, setRides] = useState(seedRides);
-  const setRideOf = (id: string, r: Ride) => setRides((all) => ({ ...all, [id]: r }));
+  // 송영 체크: 센터 하차 · 센터 승차는 출결 입실 · 퇴실 시각을 그대로 쓰고, 나머지(등원 승차 · 귀가 하차 · 미탑승)는 그날 출결 줄에
+  const [demoRides, setRides] = useState(seedRides);
+  const rides = LIVE ? ridesOf(attRows, TODAY_ISO) : demoRides;
+  const setRideOf = (id: string, r: Ride) => {
+    if (!LIVE) return setRides((all) => ({ ...all, [id]: r }));
+    const { fields, text } = rideChange(rides[id] ?? {}, r);
+    putAtt(id, TODAY_ISO, fields, text);
+  };
   // 담당자는 맡은 어르신만 (기능정의서 2-3). 인수인계는 어르신 태그가 없는 글도 본다
   const only = scopeOf(me);
   const mine = only ? elders.filter((x) => x.manager === only) : elders;
@@ -352,7 +399,15 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       ) : screen === "출결" ? (
         <AttendanceScreen me={me} list={attList} att={att} onChange={setAttOf} recs={recs} onRec={setRecOf} />
       ) : screen === "송영" ? (
-        <TransportScreen me={me} homes={homes} att={att} rides={rides} onAtt={setAttOf} onRide={setRideOf} />
+        <TransportScreen
+          me={me}
+          homes={homes}
+          att={att}
+          rides={rides}
+          onAtt={setAttOf}
+          onRide={setRideOf}
+          plan={{ routes, setRoutes, boards, setBoards, vehicles, setVehicles, drivers, setDrivers }}
+        />
       ) : screen === "센터 기록" ? (
         <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (

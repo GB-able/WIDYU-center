@@ -7,6 +7,7 @@ import type { LiveStatus } from "@/lib/widyu";
 import type { ItemRow } from "@/lib/live-map";
 import type { Status } from "@/lib/dummy";
 import type { AttDbRow } from "@/lib/attendance";
+import type { Driver, RouteRow, Vehicle } from "@/lib/transport";
 
 const db = () => supabase!;
 
@@ -171,4 +172,23 @@ export async function saveAtt(elderId: string, day: string, fields: Partial<AttD
   const { data, error } = await db().from("attendance").upsert({ elder_id: elderId, day, ...fields }, { onConflict: "elder_id,day" }).select("id").single<{ id: string }>();
   if (error) throw error;
   ok(await db().from("attendance_logs").insert({ attendance_id: data.id, at, by, text }));
+}
+
+// ── 송영 (centers.vehicles · drivers, routes, 체크는 attendance.van_*) ──
+export async function loadTransport() {
+  const [c, r] = await Promise.all([
+    db().from("centers").select("id, vehicles, drivers").single<{ id: string; vehicles: Vehicle[]; drivers: Driver[] }>(),
+    db().from("routes").select("id, trip, car, depart, driver, seats, stops").order("created_at").returns<RouteRow[]>(),
+  ]);
+  const err = c.error ?? r.error;
+  if (err) throw err;
+  return { centerId: c.data!.id, vehicles: c.data!.vehicles, drivers: c.data!.drivers, rows: r.data! };
+}
+export const saveFleet = async (centerId: string, vehicles: Vehicle[], drivers: Driver[]) => ok(await db().from("centers").update({ vehicles, drivers }).eq("id", centerId));
+/** 노선 줄을 통째로 받아 바뀐 줄만 넣기 · 고치기, 없어진 줄은 지운다 */
+export async function saveRoutes(prev: RouteRow[], next: RouteRow[]) {
+  const gone = prev.filter((p) => !next.some((n) => n.id === p.id)).map((p) => p.id);
+  const changed = next.filter((n) => JSON.stringify(prev.find((p) => p.id === n.id)) !== JSON.stringify(n));
+  if (gone.length) ok(await db().from("routes").delete().in("id", gone));
+  if (changed.length) ok(await db().from("routes").upsert(changed));
 }
