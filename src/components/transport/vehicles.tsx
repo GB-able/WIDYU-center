@@ -110,7 +110,7 @@ export function Vehicles({ att, rides, todays, vehicles: list, setVehicles: setL
         <VehiclePage
           key={open}
           v={editing}
-          nextCar={Math.max(...list.map((v) => v.car)) + 1}
+          nextCar={Math.max(0, ...list.map((v) => v.car)) + 1}
           running={editing ? running(editing.car) : false}
           onClose={() => setOpen(null)}
           inUse={editing ? routesOf(editing.car).length > 0 : false}

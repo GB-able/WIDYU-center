@@ -219,7 +219,7 @@ export function viewOf(boards: Boards, list: Elder[]): Boards {
 }
 
 /** 센터 시각: 등원은 마지막 정류장 + 10분에 도착, 귀가는 출발 시각 */
-export const centerAt = (r: Route, stops: Stop[]) => (r.when === "등원" ? Math.max(...stops.map((s) => s.plan)) + 10 : toMin(r.depart));
+export const centerAt = (r: Route, stops: Stop[]) => (r.when === "등원" && stops.length ? Math.max(...stops.map((s) => s.plan)) + 10 : toMin(r.depart));
 
 /**
  * 송영 체크 중 출결에 남지 않는 것만 따로 둔다 (분).
