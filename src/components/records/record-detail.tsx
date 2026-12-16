@@ -4,8 +4,7 @@ import { Fragment, useContext, useEffect, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { PanelWide, SidePage } from "@/components/item-history";
 import { TABLE, Tag } from "@/components/ui";
-import type { Elder } from "@/lib/dummy";
-import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, startWeek, weekSpan, weekStart, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, weekSpan, weekStart, type Field, type Rec, type RecElder } from "@/lib/records";
 
 type View = "all" | "bad" | "missing";
 const SPANS = [
@@ -21,8 +20,8 @@ const SPANS = [
  *   목록: 해 · 내용 거르기, 20건씩. 작게 볼 땐 세 줄 목록, 크게 볼 땐 표
  * 흐름에서 한 주를 누르면 목록의 그 줄이 검은 판이 된다. 다시 누르면 푼다.
  */
-export function RecordDetail({ elder: x, list, pick = null, onClose, onEdit }: { elder: Elder; list: Rec[]; pick?: number | null; onClose: () => void; onEdit: (week: number) => void }) {
-  const last = Math.min(startWeek[x.id], OLDEST);
+export function RecordDetail({ elder: x, list, pick = null, onClose, onEdit }: { elder: RecElder; list: Rec[]; pick?: number | null; onClose: () => void; onEdit: (week: number) => void }) {
+  const last = Math.min(x.from, OLDEST);
   const byWeek = new Map(list.map((r) => [r.week, r]));
   const weeks = Array.from({ length: last + 1 }, (_, w) => ({ w, rec: byWeek.get(w) ?? null }));
   const from = weekStart(last);

@@ -25,3 +25,22 @@ export const seedHandovers: Handover[] = [
   { id: "h2", by: "박지훈", day: "어제", at: "17:40", elderId: id("조순자"), text: "조순자 님 틀니 세정제가 다 떨어졌어요. 가족 대표께 문자 드렸어요.", okBy: ["이서윤", "최유나", "한도현"] },
   { id: "h1", by: "한도현", day: "어제", at: "16:05", elderId: id("정막례"), text: "정막례 님 오전에 기운 없어 하셨어요. 내일 아침 송영 때 상태 여쭤봐 주세요.", okBy: ["이서윤", "박지훈", "최유나"], editedAt: "어제 16:20" },
 ];
+
+/** live 테이블 줄 (handovers + handover_checks) */
+export type HandoverRow = { id: string; by: string; at: string; elder_id: string | null; text: string; edited_at: string | null; handover_checks: { by: string }[] };
+const hmOf = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** 오늘 · 어제 글만 (화면이 두 날로 묶는다). 최신이 먼저 */
+export function handoversOf(rows: HandoverRow[], now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dayOf = (d: Date) => (d.getTime() >= today ? "오늘" : d.getTime() >= today - 86_400_000 ? "어제" : null);
+  return rows
+    .map((r): Handover | null => {
+      const at = new Date(r.at);
+      const day = dayOf(at);
+      if (!day) return null;
+      const ed = r.edited_at ? new Date(r.edited_at) : null;
+      return { id: r.id, by: r.by, day, at: hmOf(at), elderId: r.elder_id ?? undefined, text: r.text, okBy: r.handover_checks.map((c) => c.by), editedAt: ed ? `${dayOf(ed) ?? ""} ${hmOf(ed)}`.trim() : undefined };
+    })
+    .filter((h): h is Handover => !!h)
+    .sort((a, b) => (a.day === b.day ? b.at.localeCompare(a.at) : a.day === "오늘" ? -1 : 1));
+}

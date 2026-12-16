@@ -1,7 +1,4 @@
 import { ChevronDown, Search } from "lucide-react";
-import { elders } from "@/lib/dummy";
-
-const MANAGERS = [...new Set(elders.map((x) => x.manager))];
 
 /** 도구 줄 이름 검색 (상태변화기록 · 월별 기록지) */
 export function NameSearch({ value, onChange, placeholder = "어르신 이름", label = "어르신 이름 검색" }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {
@@ -21,13 +18,15 @@ export function NameSearch({ value, onChange, placeholder = "어르신 이름", 
 }
 
 /* ponytail: 담당자 고르기는 센터장 화면에만. 역할 바꾸기가 생기면 담당자에게는 숨긴다(담당자는 맡은 분만 본다). */
-export function ManagerSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** managers: 화면에 나오는 분들의 담당자 (겹쳐도 된다) */
+export function ManagerSelect({ managers: all, value, onChange }: { managers: string[]; value: string; onChange: (v: string) => void }) {
+  const managers = [...new Set(all.filter(Boolean))];
   return (
     <label className="relative flex h-10 items-center rounded-control bg-surface text-[14px] text-ink-2 -outline-offset-2 focus-within:outline-2 focus-within:outline-ink">
       <span className="sr-only">담당자</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full appearance-none bg-transparent pr-8 pl-3 outline-none">
         <option value="">담당자 전체</option>
-        {MANAGERS.map((m) => (
+        {managers.map((m) => (
           <option key={m}>{m}</option>
         ))}
       </select>

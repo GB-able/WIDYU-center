@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { SidePage } from "@/components/item-history";
-import { NOW, type Elder } from "@/lib/dummy";
+import { hm, nowMin } from "@/lib/attendance";
 import type { Staff } from "@/lib/staff";
-import { FIELD_KEYS, FIELDS, isBad, recDate, weekLabel, weekRange, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, daysToToday, isBad, recDate, weekLabel, weekRange, type Field, type Rec, type RecElder } from "@/lib/records";
 
 /** 최근 3개월 = 13주 (이번 주 포함) */
 const SPAN = 13;
@@ -17,7 +17,7 @@ const SPAN = 13;
  *   아래: 닫기 · 저장 (네 항목과 특이사항이 있어야 저장된다. 변화가 없어도 특이사항은 쓴다: 평가 기준)
  */
 /** onDetail: 상세 열기(지난 기록 한 줄을 누르면 그 주를 골라 연다). 상세 위에서 열렸으면 없다. */
-export function RecordSheet({ me, elder: x, list, week, onClose, onSave, onDetail }: { me: Staff; elder: Elder; list: Rec[]; week: number; onClose: () => void; onSave: (rec: Rec) => void; onDetail?: (week?: number) => void }) {
+export function RecordSheet({ me, elder: x, list, week, onClose, onSave, onDetail }: { me: Staff; elder: RecElder; list: Rec[]; week: number; onClose: () => void; onSave: (rec: Rec) => void; onDetail?: (week?: number) => void }) {
   const old = list.find((r) => r.week === week);
   const [vals, setVals] = useState<Partial<Record<Field, string>>>(old ? Object.fromEntries(FIELD_KEYS.map((f) => [f, old[f]])) : {});
   const [note, setNote] = useState(old?.note ?? "");
@@ -27,8 +27,8 @@ export function RecordSheet({ me, elder: x, list, week, onClose, onSave, onDetai
 
   const save = () => {
     if (!draft || !ready) return;
-    const today = { ...draft, day: 3 }; // 오늘 = 이번 주 목요일
-    onSave(old ? { ...old, ...draft, edited: `${me.name} · ${recDate({ ...today, week: 0 })} ${NOW}` } : { ...today, by: me.name });
+    const today = { ...draft, day: daysToToday(week) }; // 쓴 날 = 오늘
+    onSave(old ? { ...old, ...draft, edited: `${me.name} · ${recDate(today)} ${hm(nowMin())}` } : { ...today, by: me.name });
   };
 
   const past = list.filter((r) => r.week !== week);

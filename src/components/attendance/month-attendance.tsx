@@ -117,7 +117,7 @@ export function MonthAttendance({ me, list: all, att, recs, onRec, onToday }: {
           </button>
         </div>
         <NameSearch value={query} onChange={setQuery} />
-        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
+        {only ? null : <ManagerSelect managers={all.map((x) => x.manager)} value={manager} onChange={setManager} />}
         {/* ponytail: 엑셀 내보내기는 demo 시연만. live에서 파일을 만들 때 연다 */}
         {LIVE ? null : <button
           type="button"

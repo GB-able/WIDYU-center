@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Tag } from "@/components/ui";
-import { elders, type Elder } from "@/lib/dummy";
+import type { RecElder } from "@/lib/records";
 import { isUnread, type Handover } from "@/lib/handover";
 import { scopeOf, type Staff } from "@/lib/staff";
 
@@ -21,9 +21,10 @@ export type HandoverActions = {
  */
 export function HandoverList({
   me,
+  elders,
   list,
   ...act
-}: { me: Staff; list: Handover[] } & HandoverActions) {
+}: { me: Staff; elders: RecElder[]; list: Handover[] } & HandoverActions) {
   // 담당자는 맡은 어르신만 태그할 수 있다
   const only = scopeOf(me);
   const taggable = only ? elders.filter((x) => x.manager === only) : elders;
@@ -42,7 +43,7 @@ export function HandoverList({
               </h2>
               <ul className="flex flex-col gap-2">
                 {items.map((h) => (
-                  <Post key={h.id} h={h} me={me} {...act} />
+                  <Post key={h.id} h={h} me={me} elders={elders} {...act} />
                 ))}
               </ul>
             </section>
@@ -62,7 +63,7 @@ const field =
 const primary =
   "h-9 rounded-control bg-brand-strong px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong-hover disabled:bg-sunken disabled:font-medium disabled:text-ink-3";
 
-function Compose({ onAdd, elders }: { onAdd: HandoverActions["onAdd"]; elders: Elder[] }) {
+function Compose({ onAdd, elders }: { onAdd: HandoverActions["onAdd"]; elders: RecElder[] }) {
   const [text, setText] = useState("");
   const [elderId, setElderId] = useState("");
   const send = () => {
@@ -125,11 +126,12 @@ function Compose({ onAdd, elders }: { onAdd: HandoverActions["onAdd"]; elders: E
 function Post({
   h,
   me,
+  elders,
   onCheck,
   onEdit,
   onDelete,
   onOpenElder,
-}: { h: Handover; me: Staff } & Omit<HandoverActions, "onAdd">) {
+}: { h: Handover; me: Staff; elders: RecElder[] } & Omit<HandoverActions, "onAdd">) {
   const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
   const [draft, setDraft] = useState(h.text);
   const unread = isUnread(h, me.name);

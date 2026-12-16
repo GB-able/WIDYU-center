@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { ManagerSelect, NameSearch } from "@/components/records/toolbar";
-import { CENTER, elders, type Elder } from "@/lib/dummy";
 import { scopeOf, type Staff } from "@/lib/staff";
-import { FIELD_KEYS, FIELDS, OLDEST, careIds, recDay, startWeek, weekStart, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, OLDEST, recDay, weekStart, type Rec, type RecElder } from "@/lib/records";
 
 const ROWS = 6; // 기록지 날짜 칸 (한 달 최대 5주 + 여유)
 const DOW = "일월화수목금토";
@@ -15,9 +14,9 @@ const OLDEST_MONTH = { y: weekStart(OLDEST).getFullYear(), m: weekStart(OLDEST).
 const ym = (a: { y: number; m: number }) => a.y * 12 + a.m;
 
 /** 그 달 주(월요일이 그 달인 주) 중 기록해야 하는 주와 그 주 기록 */
-function monthOf(x: Elder, list: Rec[], month: { y: number; m: number }) {
+function monthOf(x: RecElder, list: Rec[], month: { y: number; m: number }) {
   const weeks: number[] = [];
-  for (let w = 0; w <= Math.min(OLDEST, startWeek[x.id]); w++) {
+  for (let w = 0; w <= Math.min(OLDEST, x.from); w++) {
     const d = weekStart(w);
     if (d.getFullYear() === month.y && d.getMonth() === month.m) weeks.push(w);
   }
@@ -30,7 +29,7 @@ function monthOf(x: Elder, list: Rec[], month: { y: number; m: number }) {
  * 왼쪽 명단(그 달 쓴 주/써야 할 주, 모자라면 빨강 · 모자란 분이 먼저), 오른쪽 A4 미리보기.
  * 급여제공자 서명 칸은 비워 둔다: 인쇄해서 직접 서명.
  */
-export function MonthlySheets({ me, records }: { me: Staff; records: Record<string, Rec[]> }) {
+export function MonthlySheets({ me, elders, centerName, records }: { me: Staff; elders: RecElder[]; centerName: string; records: Record<string, Rec[]> }) {
   const only = scopeOf(me);
   const [month, setMonth] = useState(THIS_MONTH);
   const [query, setQuery] = useState("");
@@ -51,7 +50,7 @@ export function MonthlySheets({ me, records }: { me: Staff; records: Record<stri
 
   const all = elders
     .filter((x) => !manager || x.manager === manager)
-    .map((x) => ({ x, ...monthOf(x, records[x.id], month) }))
+    .map((x) => ({ x, ...monthOf(x, records[x.id] ?? [], month) }))
     .filter((r) => r.due > 0)
     .sort((a, b) => Number(a.recs.length >= a.due) - Number(b.recs.length >= b.due));
   const q = query.trim();
@@ -78,7 +77,7 @@ export function MonthlySheets({ me, records }: { me: Staff; records: Record<stri
           </button>
         </div>
         <NameSearch value={query} onChange={setQuery} />
-        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
+        {only ? null : <ManagerSelect managers={elders.map((x) => x.manager)} value={manager} onChange={setManager} />}
         <p className="ml-auto text-[14px] text-ink-2 tabular-nums">
           {month.m + 1}월 기록 <b className="text-ink">{done}</b>/{due}건
         </p>
@@ -126,7 +125,7 @@ export function MonthlySheets({ me, records }: { me: Staff; records: Record<stri
           {cur ? (
             <div className="h-[calc(297mm*0.78)] w-[calc(210mm*0.78)] shrink-0">
               <div className="origin-top-left scale-[0.78] shadow-float">
-                <Sheet x={cur.x} recs={cur.recs} month={month} etc={etc[etcKey(cur.x.id)] ?? ""} onEtc={(v) => setEtc((e) => ({ ...e, [etcKey(cur.x.id)]: v }))} />
+                <Sheet centerName={centerName} x={cur.x} recs={cur.recs} month={month} etc={etc[etcKey(cur.x.id)] ?? ""} onEtc={(v) => setEtc((e) => ({ ...e, [etcKey(cur.x.id)]: v }))} />
               </div>
             </div>
           ) : null}
@@ -138,7 +137,7 @@ export function MonthlySheets({ me, records }: { me: Staff; records: Record<stri
             <div className="print-area">
               {printing.map((id) => {
                 const r = byId.get(id)!;
-                return <Sheet key={id} x={r.x} recs={r.recs} month={month} etc={etc[etcKey(id)] ?? ""} />;
+                return <Sheet key={id} centerName={centerName} x={r.x} recs={r.recs} month={month} etc={etc[etcKey(id)] ?? ""} />;
               })}
             </div>,
             document.body,
@@ -149,8 +148,7 @@ export function MonthlySheets({ me, records }: { me: Staff; records: Record<stri
 }
 
 /** 상태변화 기록지 한 장 (A4, 종이 서식 그대로). 내용 칸: 네 항목 한 줄 + 특이사항. 서명 칸은 비운다. */
-function Sheet({ x, recs, month, etc, onEtc }: { x: Elder; recs: Rec[]; month: { y: number; m: number }; etc: string; onEtc?: (v: string) => void }) {
-  const ids = careIds[x.id];
+function Sheet({ centerName, x, recs, month, etc, onEtc }: { centerName: string; x: RecElder; recs: Rec[]; month: { y: number; m: number }; etc: string; onEtc?: (v: string) => void }) {
   return (
     <article className="sheet">
       <h1>
@@ -162,9 +160,9 @@ function Sheet({ x, recs, month, etc, onEtc }: { x: Elder; recs: Rec[]; month: {
             <th>수급자명</th>
             <td>{x.name}</td>
             <th>장기요양인정번호</th>
-            <td>{ids.care}</td>
+            <td>{x.care}</td>
             <th>고유번호</th>
-            <td>{ids.no}</td>
+            <td>{x.no}</td>
           </tr>
         </tbody>
       </table>
@@ -220,7 +218,7 @@ function Sheet({ x, recs, month, etc, onEtc }: { x: Elder; recs: Rec[]; month: {
           </tr>
         </tbody>
       </table>
-      <p className="center">{CENTER.full}</p>
+      <p className="center">{centerName}</p>
     </article>
   );
 }

@@ -1,5 +1,7 @@
 // 상태변화기록 더미 (structure.md 7-1 · 8 · 15절). 주 1회(월~금) 서식, 어르신마다 이용 시작 주부터 최대 52주.
-import { elders } from "@/lib/dummy";
+import { elders, type Elder } from "@/lib/dummy";
+import { TODAY_ISO, type Person } from "@/lib/elders";
+import { fromIso, iso } from "@/lib/programs";
 
 export const FIELDS = {
   cond: { label: "컨디션", options: ["좋음", "보통", "나쁨"], bad: "나쁨" },
@@ -19,10 +21,13 @@ export type Rec = {
   edited?: string; // 「이서윤 · 11/19 14:12」
 } & Record<Field, string>;
 
-/** 이번 주 월요일 (기준 11월 19일 목) */
-const MONDAY = new Date(2026, 10, 16);
+const DAY = 86_400_000;
+/** 그 날이 든 주의 월요일 */
+const mondayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+/** 이번 주 월요일 (demo 기준 11월 19일 목, live는 오늘) */
+const MONDAY = mondayOf(fromIso(TODAY_ISO));
 const md = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
-export const weekStart = (w: number) => new Date(MONDAY.getTime() - w * 7 * 86_400_000);
+export const weekStart = (w: number) => new Date(MONDAY.getFullYear(), MONDAY.getMonth(), MONDAY.getDate() - w * 7);
 export const weekLabel = (w: number) => md(weekStart(w));
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 /** 「11/16(월)~11/20(금)」 */
@@ -43,9 +48,59 @@ export const recDay = (r: Rec) => new Date(weekStart(r.week).getTime() + r.day *
 /** 「11/18(수)」 */
 export const recDate = (r: Rec) => dayLabel(recDay(r));
 
-// ponytail: 장기요양인정번호 · 고유번호는 가짜. 실제로는 사용자의 목업 서버에서 받는다(기능정의서 8절 46).
-/** 기록지 머리 칸: 장기요양인정번호(L + 10자리) · 고유번호 */
-export const careIds = Object.fromEntries(elders.map((x, k) => [x.id, { care: `L23${String(11402835 + k * 7919).padStart(8, "0")}`, no: String(k + 1).padStart(4, "0") }]));
+/** 그 주 월요일에서 오늘까지 며칠 (쓴 날 = 오늘) */
+export const daysToToday = (week: number) => Math.round((fromIso(TODAY_ISO).getTime() - weekStart(week).getTime()) / DAY);
+
+/**
+ * 센터 기록에 나오는 어르신. from = 이용을 시작한 주(이 주보다 앞은 기록이 없는 게 당연하다),
+ * care · no = 기록지 머리 칸 장기요양인정번호 · 고유번호
+ */
+export type RecElder = Pick<Elder, "id" | "name" | "age" | "manager" | "service"> & { from: number; care: string; no: string };
+
+// ponytail: demo 장기요양인정번호는 가짜(L + 10자리). 고유번호는 명단 순서.
+/** demo: 더미 어르신 (담당자는 명단에서 맞춘 값이라 부를 때마다 읽는다) */
+export const recEldersDemo = (): RecElder[] =>
+  elders.map((x, k) => ({ id: x.id, name: x.name, age: x.age, manager: x.manager, service: x.service, from: startWeek[x.id], care: `L23${String(11402835 + k * 7919).padStart(8, "0")}`, no: String(k + 1).padStart(4, "0") }));
+/** live: 이용 중인 분. 이용 시작일이 없으면 1년 전부터 */
+export const recEldersOf = (people: Person[]): RecElder[] =>
+  people
+    .filter((p) => p.state === "이용 중")
+    .map((p, k) => ({
+      id: p.id,
+      name: p.name,
+      age: p.age,
+      manager: p.manager ?? "",
+      service: p.service ?? "주간보호",
+      from: p.startedOn ? Math.round((MONDAY.getTime() - mondayOf(fromIso(p.startedOn)).getTime()) / (7 * DAY)) : OLDEST,
+      care: p.cert?.no ?? "",
+      no: String(k + 1).padStart(4, "0"),
+    }));
+
+/** live 테이블 줄 (supabase/migrations/20261216000000_records.sql) */
+export type RecRow = { elder_id: string; week_of: string; written_on: string; by: string; note: string; edited: string | null } & Record<Field, string>;
+export function recsOfRows(rows: RecRow[]) {
+  const out: Record<string, Rec[]> = {};
+  for (const r of rows) {
+    const start = fromIso(r.week_of).getTime();
+    const week = Math.round((MONDAY.getTime() - start) / (7 * DAY));
+    const day = Math.round((fromIso(r.written_on).getTime() - start) / DAY);
+    (out[r.elder_id] ??= []).push({ week, day, by: r.by, cond: r.cond, meal: r.meal, pain: r.pain, sleep: r.sleep, note: r.note, ...(r.edited ? { edited: r.edited } : {}) });
+  }
+  for (const l of Object.values(out)) l.sort((a, b) => a.week - b.week);
+  return out;
+}
+export const rowOfRec = (elderId: string, r: Rec): RecRow => ({
+  elder_id: elderId,
+  week_of: iso(weekStart(r.week)),
+  written_on: iso(recDay(r)),
+  by: r.by,
+  cond: r.cond,
+  meal: r.meal,
+  pain: r.pain,
+  sleep: r.sleep,
+  note: r.note,
+  edited: r.edited ?? null,
+});
 
 export const isBad = (r: Rec) => FIELD_KEYS.some((f) => r[f] === FIELDS[f].bad);
 
