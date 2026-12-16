@@ -48,7 +48,7 @@ export function toMapElder(p: Person, s: LiveStatus | null | undefined, center: 
     phone: "",
     family: p.family,
     ll: place === "center" ? undefined : (at ?? undefined),
-    live: { centerName },
+    live: { centerName, centerAddr: center.addr },
   };
 }
 

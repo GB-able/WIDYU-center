@@ -2,6 +2,7 @@
 
 import { ChevronRight, MapPin, Phone, WatchIcon, X } from "lucide-react";
 import { useState } from "react";
+import { seedCenter } from "@/lib/center";
 import { HeartBadge } from "@/components/heart-badge";
 import { HeartSheet, LogSheet } from "@/components/item-history";
 import { StatusBox } from "@/components/status-box";
@@ -30,7 +31,7 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
             <span className="text-[14px] font-normal text-ink-3">{x.age}세</span>
           </h2>
           <p className="mt-1 flex gap-1.5">
-            <span className="rounded-full bg-sunken px-2 py-0.5 text-[12px] text-ink-2">담당 {x.manager}</span>
+            {x.manager ? <span className="rounded-full bg-sunken px-2 py-0.5 text-[12px] text-ink-2">담당 {x.manager}</span> : null}
             <span className="rounded-full bg-sunken px-2 py-0.5 text-[12px] text-ink-2">{x.service}</span>
           </p>
         </div>
@@ -74,7 +75,8 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
           {stayNote(x) ? <span className="block text-ink-2">{stayNote(x)}</span> : null}
           {/* 받은 시각은 위치를 모를 때만(목록과 같은 말). 평소엔 늘 방금이라 뺀다(12/7) */}
           {x.place === "last" ? <span className="block text-ink-2 tabular-nums">마지막 {x.locRx}</span> : null}
-          {x.address && x.place !== "home" ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
+          {/* 센터에 계시면 센터 주소, 집이면 뺀다(위 이름이 집), 그 밖엔 집 주소 */}
+          {x.place === "center" ? <span className="block text-[13px] text-ink-3">{x.live?.centerAddr ?? seedCenter().addr}</span> : x.address && x.place !== "home" ? <span className="block text-[13px] text-ink-3">{x.address}</span> : null}
         </Row>
         <Row icon={<WatchIcon size={16} />} term="워치">
           <span className="flex items-center gap-1.5">
@@ -83,9 +85,14 @@ export function ElderPanel({ elder: x, onClose, onStatus, onLog, onDetail }: Pro
           </span>
         </Row>
         <Row icon={<Phone size={16} />} term="연락처">
-          <span className="block text-[13px] text-ink-3">본인</span>
-          <span className="block text-ink">{x.phone}</span>
-          <span className="mt-2 block text-[13px] text-ink-3">
+          {/* live는 본인 번호가 명단에 없다 */}
+          {x.phone ? (
+            <>
+              <span className="block text-[13px] text-ink-3">본인</span>
+              <span className="mb-2 block text-ink">{x.phone}</span>
+            </>
+          ) : null}
+          <span className="block text-[13px] text-ink-3">
             가족 대표 · {x.family.name} ({x.family.relation})
           </span>
           <span className="block text-ink">{x.family.phone}</span>
