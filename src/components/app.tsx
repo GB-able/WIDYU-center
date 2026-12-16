@@ -15,12 +15,12 @@ import { ro } from "@/components/status-box";
 import { Toast } from "@/components/ui";
 import { seedCenter, seedHours, seedOffs, type Center, type Hours, type Off } from "@/lib/center";
 import { eldersOf, scopeOf, seedInvites, seedStaff, type Staff } from "@/lib/staff";
-import { addItemLog, changePassword, fetchLive, loadAttendance, loadCenter, loadItems, loadTransport, saveAtt, saveFleet, saveRoutes, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
+import { addHandover, addItemLog, changePassword, checkHandover, editHandover, loadHandovers, loadRecords, removeHandover, saveRecordRow, fetchLive, loadAttendance, loadCenter, loadItems, loadTransport, saveAtt, saveFleet, saveRoutes, saveItemStatus, loadMe, loadPeople, saveCenter, saveHours, savePeople, saveOffs, saveStaff } from "@/lib/live";
 import { LIVE, LIVE_HIDDEN, supabase } from "@/lib/supabase";
 import { NOW, elders as seed, statusLabel, syncManagers, type Status } from "@/lib/dummy";
-import { attChange, attEldersDemo, dayFields, recsOf, rideChange, ridesOf, seedAttendance, seedMonths, toMin, todayOf, type Att, type AttDbRow, type AttElder, type DayRec } from "@/lib/attendance";
-import { isUnread, seedHandovers } from "@/lib/handover";
-import { seedRecordsByElder, type Rec } from "@/lib/records";
+import { attChange, attEldersDemo, dayFields, hm, nowMin, recsOf, rideChange, ridesOf, seedAttendance, seedMonths, toMin, todayOf, type Att, type AttDbRow, type AttElder, type DayRec } from "@/lib/attendance";
+import { handoversOf, isUnread, seedHandovers, type HandoverRow } from "@/lib/handover";
+import { recEldersDemo, recEldersOf, recsOfRows, rowOfRec, seedRecordsByElder, type Rec } from "@/lib/records";
 import { DRIVERS, ROUTES, VEHICLES, boardOf, homesOf, planOf, rowsOf, seedRides, viewOf, type Boards, type Ride, type RouteRow } from "@/lib/transport";
 import { TODAY_DAY, TODAY_ISO, seedPeople, type Person } from "@/lib/elders";
 import { toMapElder, withItems, type ItemRow } from "@/lib/live-map";
@@ -180,6 +180,9 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   const [demoRecs, setDemoRecs] = useState(seedMonths);
   const [attRows, setAttRows] = useState<AttDbRow[]>([]);
   const pullAtt = () => loadAttendance().then(setAttRows, () => {});
+  // 인수인계: 다른 직원 글 · 확인도 30초 읽기와 같이
+  const [handovers, setHandovers] = useState(LIVE ? [] : seedHandovers);
+  const pullHandovers = () => loadHandovers().then((rows: HandoverRow[]) => setHandovers(handoversOf(rows)), () => {});
   useEffect(() => {
     if (LIVE) pullAtt(); // 들어올 때 한 번. 그다음은 30초 읽기와 같이
   }, []);
@@ -188,7 +191,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   useEffect(() => {
     if (!watchKey) return;
     // 자동 입실 · 퇴실도 중계 서버가 읽는 김에 적으므로 출결도 같이 다시 읽는다
-    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {}).then(() => Promise.all([pullItems(), pullAtt()]));
+    const pull = () => fetchLive(watchKey.split(",").map(Number)).then(setStatuses, () => {}).then(() => Promise.all([pullItems(), pullAtt(), pullHandovers()]));
     pull();
     const t = setInterval(pull, 30_000);
     return () => clearInterval(t);
@@ -259,19 +262,36 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       }),
     );
   };
-  // ponytail: 상태변화기록도 화면 안에서만 바뀐다. Supabase 연결 때 상태변화기록 테이블에 저장한다.
-  const [records, setRecords] = useState(seedRecordsByElder);
-  const saveRecord = (id: string, rec: Rec) =>
-    setRecords((all) => ({ ...all, [id]: [...all[id].filter((r) => r.week !== rec.week), rec].sort((a, b) => a.week - b.week) }));
-  // ponytail: 인수인계도 화면 안에서만. Supabase 연결 때 인수인계 · 확인한 사람 테이블에 저장한다.
-  const [handovers, setHandovers] = useState(seedHandovers);
+  // 센터 기록: demo는 화면 안에서만, live는 Supabase records · handovers. 화면은 바로 바꾸고 live면 뒤에서 저장한 뒤 다시 읽는다
+  const recElders = LIVE ? recEldersOf(people) : recEldersDemo();
+  const [records, setRecords] = useState<Record<string, Rec[]>>(LIVE ? {} : seedRecordsByElder);
+  const pullRecords = () => loadRecords().then((rows) => setRecords(recsOfRows(rows)), () => show("센터 기록을 불러오지 못했어요. 새로고침해 주세요"));
+  const saveRecord = (id: string, rec: Rec) => {
+    setRecords((all) => ({ ...all, [id]: [...(all[id] ?? []).filter((r) => r.week !== rec.week), rec].sort((a, b) => a.week - b.week) }));
+    if (LIVE) saveRecordRow(rowOfRec(id, rec)).catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요")).then(pullRecords);
+  };
+  useEffect(() => {
+    if (LIVE) Promise.all([pullRecords(), pullHandovers()]); // 들어올 때 한 번. 인수인계는 그다음 30초 읽기와 같이
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 들어올 때 한 번
+  const savedHo = (p: Promise<void>) => void p.catch(() => show("저장하지 못했어요. 새로고침한 뒤 다시 해 주세요")).then(pullHandovers);
   const handoverActions = {
-    onAdd: (text: string, elderId?: string) =>
-      setHandovers((l) => [{ id: `h${Date.now()}`, by: me.name, day: "오늘" as const, at: NOW, elderId, text, okBy: [] }, ...l]),
-    onCheck: (id: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, okBy: [...h.okBy, me.name] } : h))),
+    onAdd: (text: string, elderId?: string) => {
+      setHandovers((l) => [{ id: `h${Date.now()}`, by: me.name, day: "오늘" as const, at: hm(nowMin()), elderId, text, okBy: [] }, ...l]);
+      if (LIVE) savedHo(addHandover(me.name, text, elderId));
+    },
+    onCheck: (id: string) => {
+      setHandovers((l) => l.map((h) => (h.id === id ? { ...h, okBy: [...h.okBy, me.name] } : h)));
+      if (LIVE) savedHo(checkHandover(id, me.name));
+    },
     // 고치면 확인한 사람을 비운다: 다른 사람에게 다시 안 읽음 (structure.md 7-2)
-    onEdit: (id: string, text: string) => setHandovers((l) => l.map((h) => (h.id === id ? { ...h, text, okBy: [], editedAt: `오늘 ${NOW}` } : h))),
-    onDelete: (id: string) => setHandovers((l) => l.filter((h) => h.id !== id)),
+    onEdit: (id: string, text: string) => {
+      setHandovers((l) => l.map((h) => (h.id === id ? { ...h, text, okBy: [], editedAt: `오늘 ${hm(nowMin())}` } : h)));
+      if (LIVE) savedHo(editHandover(id, text));
+    },
+    onDelete: (id: string) => {
+      setHandovers((l) => l.filter((h) => h.id !== id));
+      if (LIVE) savedHo(removeHandover(id));
+    },
     onOpenElder: (elderId: string) => {
       setMapSel(elderId);
       location.hash = "#map";
@@ -367,7 +387,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
   const only = scopeOf(me);
   const mine = only ? elders.filter((x) => x.manager === only) : elders;
   const minePeople = people.filter((p) => p.state === "이용 중" && (!only || p.manager === only));
-  const seen = only ? handovers.filter((h) => !h.elderId || mine.some((x) => x.id === h.elderId)) : handovers;
+  const seen = only ? handovers.filter((h) => !h.elderId || recElders.some((x) => x.id === h.elderId && x.manager === only)) : handovers;
   const needs = mine.filter((x) => x.item?.status === "확인 필요");
   const sample = elders.find((x) => x.name === "김영순"); // 푸시 예시(demo 더미)
 
@@ -377,7 +397,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
         current={screen ?? ""}
         todo={{
           지도: [["확인할 일", needs.length]],
-          "센터 기록": [["미작성", weekCount(records, 0, only).missing], ["안 읽음", seen.filter((h) => isUnread(h, me.name)).length]],
+          "센터 기록": [["미작성", weekCount(recElders, records, 0, only).missing], ["안 읽음", seen.filter((h) => isUnread(h, me.name)).length]],
         }}
         me={me}
         others={LIVE ? [] : staff.filter((s) => s.active && s.id !== me.id)}
@@ -410,7 +430,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
           plan={{ routes, setRoutes, boards, setBoards, vehicles, setVehicles, drivers, setDrivers }}
         />
       ) : screen === "센터 기록" ? (
-        <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
+        <RecordsScreen me={me} elders={recElders} centerName={center.name} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (
         <EldersScreen me={me} staff={staff} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} vanOf={(id) => (carOf(id) ? `${carOf(id)}호차` : null)} />
       ) : screen === "관리" ? (

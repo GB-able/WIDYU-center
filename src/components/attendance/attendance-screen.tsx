@@ -82,7 +82,7 @@ function Today({ me, list, att, onChange }: Props) {
       {/* 도구 줄: 이름 · 담당자 · 요약 숫자가 곧 거르기 (다시 누르면 전체) … 기준 시각 */}
       <div className="flex shrink-0 items-center gap-2 pr-4 pb-3">
         <NameSearch value={query} onChange={setQuery} />
-        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
+        {only ? null : <ManagerSelect managers={list.map((x) => x.manager)} value={manager} onChange={setManager} />}
         <div role="radiogroup" aria-label="오늘 출결 거르기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
           {VIEWS.map(({ v, label }) => {
             const on = view === v;

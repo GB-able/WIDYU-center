@@ -8,27 +8,26 @@ import { RecordDetail } from "@/components/records/record-detail";
 import { RecordSheet } from "@/components/records/record-sheet";
 import { WeekPicker } from "@/components/week-picker";
 import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
-import { elders, type Elder } from "@/lib/dummy";
 import { isUnread, type Handover } from "@/lib/handover";
-import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, startWeek, type Field, type Rec } from "@/lib/records";
+import { FIELD_KEYS, FIELDS, OLDEST, isBad, recDate, type Field, type Rec, type RecElder } from "@/lib/records";
 import { scopeOf, type Staff } from "@/lib/staff";
 
-type Props = { me: Staff; records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
+type Props = { me: Staff; elders: RecElder[]; records: Record<string, Rec[]>; onSave: (id: string, rec: Rec) => void };
 type View = "all" | "missing" | "bad";
 
 /** 그 주에 기록이 있어야 하는 분(이용 시작 뒤)과 그중 안 쓴 분 수 */
-export const weekCount = (records: Props["records"], week: number, only?: string) => {
-  const due = elders.filter((x) => startWeek[x.id] >= week && (!only || x.manager === only));
-  return { due: due.length, missing: due.filter((x) => !records[x.id].some((r) => r.week === week)).length };
+export const weekCount = (elders: RecElder[], records: Props["records"], week: number, only?: string) => {
+  const due = elders.filter((x) => x.from >= week && (!only || x.manager === only));
+  return { due: due.length, missing: due.filter((x) => !records[x.id]?.some((r) => r.week === week)).length };
 };
 
 /**
  * 센터 기록 (structure.md 7절). 탭: 상태변화기록(미작성 수) · 인수인계(안 읽음 수).
  * 상태변화기록: 주 넘기기 + 그 주 작성 요약 한 줄 + 표 한 판. 안 쓴 줄은 옅은 빨강으로 맨 위(평가 대비, 8절 44). 작성은 오른쪽 페이지.
  */
-export function RecordsScreen({ me, records, onSave, handovers, ...handoverActions }: Props & { handovers: Handover[] } & HandoverActions) {
+export function RecordsScreen({ me, elders, centerName, records, onSave, handovers, ...handoverActions }: Props & { centerName: string; handovers: Handover[] } & HandoverActions) {
   const [tab, setTab] = useState<"state" | "handover" | "month">("state");
-  const { missing } = weekCount(records, 0, scopeOf(me));
+  const { missing } = weekCount(elders, records, 0, scopeOf(me));
   const unread = handovers.filter((h) => isUnread(h, me.name)).length;
   return (
     <main className="relative -ml-4 flex min-w-0 flex-1 flex-col overflow-hidden pl-4">
@@ -38,17 +37,17 @@ export function RecordsScreen({ me, records, onSave, handovers, ...handoverActio
         <TabButton on={tab === "month"} onClick={() => setTab("month")} label="월별 기록지" />
       </Tabs>
       {tab === "state" ? (
-        <StateRecords me={me} records={records} onSave={onSave} />
+        <StateRecords me={me} elders={elders} records={records} onSave={onSave} />
       ) : tab === "handover" ? (
-        <HandoverList me={me} list={handovers} {...handoverActions} />
+        <HandoverList me={me} elders={elders} list={handovers} {...handoverActions} />
       ) : (
-        <MonthlySheets me={me} records={records} />
+        <MonthlySheets me={me} elders={elders} centerName={centerName} records={records} />
       )}
     </main>
   );
 }
 
-function StateRecords({ me, records, onSave }: Props) {
+function StateRecords({ me, elders, records, onSave }: Props) {
   const only = scopeOf(me);
   const [week, setWeek] = useState(0);
   const [view, setView] = useState<View>("all");
@@ -67,8 +66,8 @@ function StateRecords({ me, records, onSave }: Props) {
   const missWord = now ? "미작성" : "안 씀";
   // 그 주에 기록이 있어야 하는 분(이용 시작 뒤) 중 고른 담당자의 분. 안 쓴 분이 먼저, 그 안에서는 명단 순서
   const scope = elders
-    .filter((x) => startWeek[x.id] >= week && (!manager || x.manager === manager))
-    .map((x) => ({ x, rec: records[x.id].find((r) => r.week === week) ?? null }))
+    .filter((x) => x.from >= week && (!manager || x.manager === manager))
+    .map((x) => ({ x, rec: records[x.id]?.find((r) => r.week === week) ?? null }))
     .sort((a, b) => Number(!!a.rec) - Number(!!b.rec));
   const count = { all: scope.length, missing: scope.filter((r) => !r.rec).length, bad: scope.filter((r) => r.rec && isBad(r.rec)).length };
   const q = query.trim();
@@ -86,12 +85,12 @@ function StateRecords({ me, records, onSave }: Props) {
           min={-OLDEST}
           max={0}
           note={(w) => {
-            const n = weekCount(records, -w).missing;
+            const n = weekCount(elders, records, -w).missing;
             return n ? [`${w === 0 ? "미작성" : "안 씀"} ${n}`, true] : ["모두 씀", false];
           }}
         />
         <NameSearch value={query} onChange={setQuery} />
-        {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
+        {only ? null : <ManagerSelect managers={elders.map((x) => x.manager)} value={manager} onChange={setManager} />}
         <div role="radiogroup" aria-label="보기" className="flex gap-0.5 rounded-control bg-surface p-[3px]">
           {(
             [
@@ -153,7 +152,7 @@ function StateRecords({ me, records, onSave }: Props) {
         <RecordDetail
           key={`${detail.id}-${detail.pick}`}
           elder={elders.find((x) => x.id === detail.id)!}
-          list={records[detail.id]}
+          list={records[detail.id] ?? []}
           pick={detail.pick}
           onClose={() => setDetail(null)}
           onEdit={(w) => setEditing({ id: detail.id, week: w })}
@@ -164,7 +163,7 @@ function StateRecords({ me, records, onSave }: Props) {
           key={`${editing.id}-${editing.week}`}
           me={me}
           elder={editingElder}
-          list={records[editing.id]}
+          list={records[editing.id] ?? []}
           week={editing.week}
           onClose={() => setEditing(null)}
           onDetail={detail?.id === editing.id ? undefined : (w) => (setEditing(null), setDetail({ id: editing.id, pick: w ?? null }))}
@@ -188,7 +187,7 @@ function ValueTag({ field, value, picked }: { field: Field; value: string; picke
 }
 
 /** 표 한 줄. 안 쓴 줄은 옅은 빨강, 쓰고 있는 줄은 검은 판, 나머지는 흰 줄. 안 쓴 줄은 작성일 자리에 「미작성」(M1, 12/7). */
-function Row({ elder: x, rec, missWord, picked, onWrite, onOpen }: { elder: Elder; rec: Rec | null; missWord: string; picked: boolean; onWrite: () => void; onOpen: () => void }) {
+function Row({ elder: x, rec, missWord, picked, onWrite, onOpen }: { elder: RecElder; rec: Rec | null; missWord: string; picked: boolean; onWrite: () => void; onOpen: () => void }) {
   const tone = picked ? "bg-plate text-on-plate" : rec ? "" : "bg-caution-tint";
   const dim = picked ? "text-on-plate-2" : "text-ink-3";
   const sub = picked ? "text-on-plate" : "text-ink-2";

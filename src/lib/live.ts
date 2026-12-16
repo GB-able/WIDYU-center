@@ -8,6 +8,8 @@ import type { ItemRow } from "@/lib/live-map";
 import type { Status } from "@/lib/dummy";
 import type { AttDbRow } from "@/lib/attendance";
 import type { Driver, RouteRow, Vehicle } from "@/lib/transport";
+import type { RecRow } from "@/lib/records";
+import type { HandoverRow } from "@/lib/handover";
 
 const db = () => supabase!;
 
@@ -203,3 +205,29 @@ export async function saveRoutes(prev: RouteRow[], next: RouteRow[]) {
   if (gone.length) ok(await db().from("routes").delete().in("id", gone));
   if (changed.length) ok(await db().from("routes").upsert(changed));
 }
+
+// ── 센터 기록 (records, handovers · handover_checks) ──
+// ponytail: 상태변화기록을 통째로 읽는다(지난 1년을 넘겨 본다). 쌓여서 느려지면 최근 52주만.
+export async function loadRecords() {
+  const { data, error } = await db().from("records").select("elder_id, week_of, written_on, by, cond, meal, pain, sleep, note, edited").returns<RecRow[]>();
+  if (error) throw error;
+  return data;
+}
+export const saveRecordRow = async (row: RecRow) => ok(await db().from("records").upsert(row, { onConflict: "elder_id,week_of" }));
+
+/** 어제 0시부터 쓴 인수인계 */
+export async function loadHandovers() {
+  const d = new Date();
+  const since = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).toISOString();
+  const { data, error } = await db().from("handovers").select("id, by, at, elder_id, text, edited_at, handover_checks(by)").gte("at", since).returns<HandoverRow[]>();
+  if (error) throw error;
+  return data;
+}
+export const addHandover = async (by: string, text: string, elderId?: string) => ok(await db().from("handovers").insert({ by, text, elder_id: elderId ?? null }));
+export const checkHandover = async (id: string, by: string) => ok(await db().from("handover_checks").upsert({ handover_id: id, by }));
+/** 고치면 확인한 사람을 비운다 (다시 안 읽음) */
+export async function editHandover(id: string, text: string) {
+  ok(await db().from("handovers").update({ text, edited_at: new Date().toISOString() }).eq("id", id));
+  ok(await db().from("handover_checks").delete().eq("handover_id", id));
+}
+export const removeHandover = async (id: string) => ok(await db().from("handovers").delete().eq("id", id));

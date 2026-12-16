@@ -208,7 +208,7 @@ function Today({ me, att, rides, onAtt, onRide, todays, homes, centerLL }: Props
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-wrap items-center gap-2 pr-4 pb-3">
           <NameSearch value={query} onChange={setQuery} />
-          {only ? null : <ManagerSelect value={manager} onChange={setManager} />}
+          {only ? null : <ManagerSelect managers={todays.flatMap((t) => t.stops.map((s) => s.elder.manager))} value={manager} onChange={setManager} />}
           <SortSelect value={sort} onChange={setSort} options={SORTS} />
           <p className="ml-auto text-[13px] whitespace-nowrap text-ink-3 tabular-nums">
             {hidden ? `다른 담당자가 맡은 어르신 ${hidden}명은 보이지 않아요 · ` : ""}
