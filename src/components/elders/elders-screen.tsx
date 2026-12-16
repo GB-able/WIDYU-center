@@ -30,7 +30,7 @@ import {
   type LL,
   type Person,
 } from "@/lib/elders";
-import { llOf, vanOf } from "@/lib/transport";
+import { llOf } from "@/lib/transport";
 import { scopeOf, type Staff } from "@/lib/staff";
 
 const opts = (
@@ -104,6 +104,7 @@ export function EldersScreen({
   onOpenMap,
   onZone,
   staff,
+  vanOf,
 }: {
   me: Staff;
   /** 담당자 후보(거르기 · 정보 수정)는 직원 계정 하나에서: 활성 담당자 이름 */
@@ -116,6 +117,8 @@ export function EldersScreen({
   onOpenMap: (id: string) => void;
   /** 「안심구역」: 지도로 가서 그분 안심구역 창을 연다 */
   onZone: (id: string) => void;
+  /** 송영 칸: 등원 노선 호차 (「2호차」). App이 demo · live 노선에서 고른다 */
+  vanOf: (id: string) => string | null;
 }) {
   // 담당자는 맡은 분만 보고, 등록 · 정보 수정 · 이용 종료는 센터장만 (기능정의서 2-3)
   const only = scopeOf(me);
@@ -393,6 +396,7 @@ export function EldersScreen({
         <PersonPage
           key={open.id}
           p={open}
+          van={vanOf(open.id)}
           onClose={() => setOpenId(null)}
           onEdit={only ? undefined : () => (setToast(null), setEditing("info"))}
           onEnd={only ? undefined : () => (setToast(null), setEditing("end"))}
@@ -528,6 +532,7 @@ const family = (p: Person) => (
 /** 이용 중 · 시작 전인 분의 세부 페이지 (structure.md 11-1 프로필) */
 function PersonPage({
   p,
+  van,
   onClose,
   onEdit,
   onEnd,
@@ -535,6 +540,7 @@ function PersonPage({
   onZone,
 }: {
   p: Person;
+  van: string | null;
   onClose: () => void;
   /** 센터장만. 담당자에게는 버튼이 없다 */
   onEdit?: () => void;
@@ -542,7 +548,6 @@ function PersonPage({
   onOpenMap?: () => void;
   onZone?: () => void;
 }) {
-  const van = vanOf(p.id);
   const spot = p.ride ?? (p.homeAt ? { name: "집 앞" } : null);
   return (
     <SidePage

@@ -412,7 +412,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
       ) : screen === "센터 기록" ? (
         <RecordsScreen me={me} records={records} onSave={saveRecord} handovers={seen} {...handoverActions} />
       ) : screen === "어르신" ? (
-        <EldersScreen me={me} staff={staff} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} />
+        <EldersScreen me={me} staff={staff} people={people} onPeople={setPeople} openFirst={eldersOpen} onOpenMap={handoverActions.onOpenElder} onZone={openZone} vanOf={(id) => (carOf(id) ? `${carOf(id)}호차` : null)} />
       ) : screen === "관리" ? (
         <ManageScreen {...data} people={people} />
       ) : (
