@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Building2, Search } from "lucide-react";
 import { SidePage } from "@/components/item-history";
 import { AddressPicker } from "@/components/elders/address-picker";
-import { KAKAO_KEY, loadSdk } from "@/components/map/kakao-map";
+import { KAKAO_KEY, KakaoPin, MapCtx, loadSdk } from "@/components/map/kakao-map";
 import { RemoveButton } from "@/components/transport/routes-board";
 import { phoneFmt } from "@/components/transport/drivers";
 import { FIELD, RADIO, TabButton, Tabs, Toast } from "@/components/ui";
@@ -189,6 +189,7 @@ export function ManageScreen({ staff, onStaff, people, center, onCenter: setCent
 function ZoneMap({ at, radius, className }: { at: LL; radius: Radius; className: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [fail, setFail] = useState(!KAKAO_KEY);
+  const [map, setMap] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   useEffect(() => {
     if (!KAKAO_KEY) return;
     let dead = false;
@@ -200,8 +201,8 @@ function ZoneMap({ at, radius, className }: { at: LL; radius: Radius; className:
         const m = new k.Map(box.current, { center: c, level: 4, draggable: false, disableDoubleClickZoom: true, scrollwheel: false });
         // 지도 화면의 안심구역과 같은 모양(점선 회색)
         const ring = new k.Circle({ map: m, center: c, radius, strokeWeight: 1.5, strokeColor: "#6B6B68", strokeStyle: "dash", fillColor: "#1E1E1D", fillOpacity: 0.05 });
-        new k.Circle({ map: m, center: c, radius: 6, strokeWeight: 2, strokeColor: "#FFFFFF", fillColor: "#1E1E1D", fillOpacity: 1 });
         m.setBounds(ring.getBounds(), 16, 16, 16, 16); // 원이 칸 안에 다 들어오게
+        setMap(m);
       },
       () => !dead && setFail(true),
     );
@@ -214,6 +215,17 @@ function ZoneMap({ at, radius, className }: { at: LL; radius: Radius; className:
   return (
     <div className={`relative overflow-hidden rounded-control bg-sunken ${className}`}>
       {fail ? <p className="grid h-full place-items-center text-[14px] text-ink-3">지도를 불러오지 못했어요</p> : <div ref={box} className="kakao-map absolute inset-0" />}
+      {map ? (
+        <MapCtx.Provider value={map}>
+          {/* 송영 지도와 같은 센터 표시 */}
+          <KakaoPin p={at} z={3}>
+            <span className="flex h-7 items-center gap-1 rounded-full bg-surface py-0.5 pr-2.5 pl-0.5 text-[12px] font-bold text-ink shadow-float">
+              <span className="grid size-6 place-items-center rounded-full bg-brand text-white"><Building2 size={13} /></span>
+              센터
+            </span>
+          </KakaoPin>
+        </MapCtx.Provider>
+      ) : null}
     </div>
   );
 }
