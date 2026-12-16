@@ -402,6 +402,7 @@ function Shell({ me, onMe, data, toast, show, hash }: {
         <TransportScreen
           me={me}
           homes={homes}
+          centerLL={center.at}
           att={att}
           rides={rides}
           onAtt={setAttOf}

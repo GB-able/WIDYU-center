@@ -2,7 +2,7 @@
 import { supabase } from "@/lib/supabase";
 import type { Center, Hours, Off, Radius } from "@/lib/center";
 import type { Staff } from "@/lib/staff";
-import { TODAY_ISO, type Person } from "@/lib/elders";
+import { TODAY_ISO, type LL, type Person } from "@/lib/elders";
 import type { LiveStatus } from "@/lib/widyu";
 import type { ItemRow } from "@/lib/live-map";
 import type { Status } from "@/lib/dummy";
@@ -141,6 +141,17 @@ async function relay<T>(path: string): Promise<T> {
   const { data } = await db().auth.getSession();
   const res = await fetch(path, { headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
   if (!res.ok) throw new Error(`${path} ${res.status}`);
+  return res.json();
+}
+/** 노선 실제 이동 경로: 지나는 순서대로 점들 → 이웃한 두 점 사이마다 도로를 따라가는 점들 (카카오 길찾기) */
+export async function fetchRoad(points: LL[]): Promise<LL[][]> {
+  const { data } = await db().auth.getSession();
+  const res = await fetch("/api/kakao/route", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ points }),
+  });
+  if (!res.ok) throw new Error(`길찾기 ${res.status}`);
   return res.json();
 }
 /** 이어 둔 어르신들의 지금 상태. 키는 위듀 id(문자열) */
