@@ -1,5 +1,6 @@
 // 프로그램 시간표 더미 (structure.md 5-2 · 15절: 매주 반복 10개 + 이 날만 1개). 참여 체크는 12/7 빼기로 함
 import { NOW } from "@/lib/dummy";
+import { TODAY_ISO } from "@/lib/elders";
 
 /** 날짜는 "2026-11-19" */
 export type Program = {
@@ -20,10 +21,10 @@ export const addDays = (s: string, n: number) => {
   d.setDate(d.getDate() + n);
   return iso(d);
 };
-export const TODAY_ISO = "2026-11-19";
+export { TODAY_ISO }; // demo 2026-11-19, live는 오늘
 export const NOW_HM = NOW;
 /** 그 주 월요일 (w = 이번 주에서 몇 주 뒤) */
-export const monday = (w: number) => addDays("2026-11-16", w * 7);
+export const monday = (w: number) => addDays(TODAY_ISO, w * 7 - ((fromIso(TODAY_ISO).getDay() + 6) % 7));
 export const md = (s: string) => `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
 export const DOW = "일월화수목금토";
 export const dowOf = (s: string) => fromIso(s).getDay();

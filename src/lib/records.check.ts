@@ -27,3 +27,11 @@ assert.equal(list[1].editedAt, "오늘 10:05");
 assert.deepEqual(list[1].okBy, ["이서윤"]);
 assert.equal(list[2].day, "어제");
 console.log("ok");
+
+// 주 고르기 날짜(programs.monday)와 기록의 주(weekStart)가 같은 월요일
+import { monday } from "@/lib/programs";
+import { weekStart } from "@/lib/records";
+assert.equal(monday(0), "2026-11-16");
+assert.equal(monday(-2), "2026-11-02");
+assert.equal(weekStart(2).getDate(), 2);
+console.log("ok 주");
