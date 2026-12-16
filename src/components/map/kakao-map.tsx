@@ -40,7 +40,7 @@ const loadSdk = () =>
     document.head.appendChild(s);
   }));
 
-const MapCtx = createContext<any>(null);
+export const MapCtx = createContext<any>(null);
 
 export type Pin = { key: string; p: Pt | LL; z: number; node: ReactNode };
 
@@ -116,7 +116,7 @@ export function KakaoMap({ center, radius, routes, pins, onFail, tools }: Props)
 }
 
 /** 지도 위 한 표시: 카카오 CustomOverlay 안에 React로 그린다(가운데 맞춤). */
-function KakaoPin({ p, z, children }: { p: Pt | LL; z: number; children: ReactNode }) {
+export function KakaoPin({ p, z, children }: { p: Pt | LL; z: number; children: ReactNode }) {
   const map = useContext(MapCtx);
   const [el] = useState(() => document.createElement("div"));
   const ov = useRef<any>(null);

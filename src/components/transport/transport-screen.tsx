@@ -10,6 +10,9 @@ import { TABLE, TD, TabButton, Tabs, Tag, Toast } from "@/components/ui";
 import { toMin, type Elder } from "@/lib/dummy";
 import { nowMin, hm, TODAY_LABEL, type Att } from "@/lib/attendance";
 import { LIVE } from "@/lib/supabase";
+import { KAKAO_KEY } from "@/components/map/kakao-map";
+import { RouteKakao, pathOf } from "@/components/transport/route-kakao";
+import type { LL } from "@/lib/elders";
 import { scopeOf, type Staff } from "@/lib/staff";
 import { ROUTES, centerAt, legOf, routeName, routeState, stopsOf, type Boards, type Leg, type Ride, type Route, type RouteState, type Spot, type Stop, type Vehicle, type Driver, type When } from "@/lib/transport";
 
@@ -17,6 +20,8 @@ type Props = {
   me: Staff;
   /** 어르신 경유지 (어르신 명단의 송영 주소 · 집) */
   homes: Map<string, Spot>;
+  /** 센터 위치 (노선 지도) */
+  centerLL: LL;
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   onAtt: (id: string, a: Att) => void;
@@ -62,7 +67,7 @@ export function TransportScreen(props: Props) {
         ) : null}
       </Tabs>
       {tab === "today" ? <Today {...props} todays={todays} /> : tab === "routes" ? (
-        <RoutesBoard homes={props.homes} att={props.att} rides={props.rides} todays={todays} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
+        <RoutesBoard homes={props.homes} centerLL={props.centerLL} att={props.att} rides={props.rides} todays={todays} routes={routes} setRoutes={setRoutes} boards={boards} setBoards={setBoards} vehicles={vehicles} drivers={drivers} />
       ) : tab === "cars" ? (
         <Vehicles att={props.att} rides={props.rides} todays={todays} vehicles={vehicles} setVehicles={setVehicles} routes={routes} />
       ) : (
@@ -90,7 +95,7 @@ const SORTS = {
 } as const;
 type SortKey = keyof typeof SORTS;
 
-function Today({ me, att, rides, onAtt, onRide, todays }: Props & { todays: Todays }) {
+function Today({ me, att, rides, onAtt, onRide, todays, homes, centerLL }: Props & { todays: Todays }) {
   const only = scopeOf(me);
   const [pick, setPick] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -132,8 +137,8 @@ function Today({ me, att, rides, onAtt, onRide, todays }: Props & { todays: Toda
     if (sort === "up" || sort === "down") return a.plan[sort] - b.plan[sort] || byRoute(a, b);
     return (pick ? 0 : rank(a, stOf[a.route.id]) - rank(b, stOf[b.route.id])) || byRoute(a, b);
   });
-  // 노선 카드: 고른 노선, 없으면 운행 중인 노선, 그것도 없으면 다음에 출발할 노선
-  const side: (typeof all)[number] | undefined = all.find((g) => g.route.id === pick) ?? all.find((g) => g.st === "운행 중") ?? all.find((g) => g.st === "대기") ?? all[0];
+  // 노선 카드: 노선을 골랐을 때만 (전체 노선이면 없음)
+  const side = all.find((g) => g.route.id === pick);
   const batchWhich: Which = side?.route.when === "등원" ? "down" : "up";
   const batchLines = pick ? rows.filter(({ leg }) =>
     !leg.out && !leg.miss && !leg[batchWhich] && !(batchWhich === "up" ? leg.upBlock : leg.downBlock),
@@ -197,7 +202,7 @@ function Today({ me, att, rides, onAtt, onRide, todays }: Props & { todays: Toda
             </div>
           ))}
         </nav>
-        {side ? <RouteCard route={side.route} st={side.st} lines={side.lines} /> : null}
+        {side ? <RouteCard route={side.route} st={side.st} lines={side.lines} homes={homes} centerLL={centerLL} /> : null}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -454,7 +459,7 @@ function TimeEdit({ label, leg, a, which, morning, undoBlock, onClose, onSave }:
 }
 
 /** 노선 카드: 상태 · 기사님 · 차량 · 인원 + 노선 그림 */
-function RouteCard({ route, st, lines }: { route: Route; st: RouteState; lines: Line[] }) {
+function RouteCard({ route, st, lines, homes, centerLL }: { route: Route; st: RouteState; lines: Line[]; homes: Map<string, Spot>; centerLL: LL }) {
   const riding = lines.filter((l) => l.leg.riding);
   const going = lines.filter((l) => !l.leg.out);
   return (
@@ -479,17 +484,50 @@ function RouteCard({ route, st, lines }: { route: Route; st: RouteState; lines: 
         <dt><Armchair aria-hidden="true" />정원</dt>
         <dd>{route.seats}명</dd>
       </dl>
-      <RouteSketch route={route} lines={lines} />
+      <RoutePicture route={route} lines={lines} homes={homes} centerLL={centerLL} />
     </section>
   );
 }
 
+/** 노선 진행: 가는 정류장, 지난 정류장 수, 지난 점 수(센터 포함), 운행 중인지 */
+function progressOf(route: Route, lines: Line[]) {
+  const going = lines.filter((l) => !l.leg.out && !l.leg.miss);
+  // 등원은 집들 → 센터, 귀가는 센터 → 집들
+  const morning = route.when === "등원";
+  const doneStops = going.filter((l) => (morning ? l.leg.up : l.leg.down)).length;
+  // 등원은 모두 센터에서 내리셨으면 센터까지, 귀가는 센터에서 출발했으면 센터부터 진하게
+  const arrived = going.some((l) => l.leg.up) && going.every((l) => !l.leg.up || l.leg.down);
+  const doneN = morning ? doneStops + (arrived ? 1 : 0) : doneStops + (going.some((l) => l.leg.up) ? 1 : 0);
+  return { going, morning, doneStops, doneN, riding: going.some((l) => l.leg.riding) };
+}
+
+/** live에서 모든 정류장 위치가 있고 카카오 키가 있으면 카카오 지도, 아니면 순서 그림 */
+function RoutePicture({ route, lines, homes, centerLL }: { route: Route; lines: Line[]; homes: Map<string, Spot>; centerLL: LL }) {
+  const [fail, setFail] = useState(false);
+  const going = progressOf(route, lines).going;
+  const ats = going.map((l) => homes.get(l.stop.elder.id)?.at);
+  if (LIVE && KAKAO_KEY && !fail && ats.every(Boolean)) {
+    const pg = progressOf(route, lines);
+    return (
+      <RouteKakao
+        label={`${routeName(route)} 정류장 ${going.length}곳 지도`}
+        stops={going.map((l, i) => ({ id: l.stop.elder.id, n: l.n, at: ats[i]! }))}
+        progress={pg}
+        centerLL={centerLL}
+        onFail={() => setFail(true)}
+      />
+    );
+  }
+  return <RouteSketch route={route} lines={lines} />;
+}
+
 /**
  * 노선 그림: 정류장을 순서대로 이은 선과 센터. 지난 길은 진하게, 남은 길은 점선, 운행 중이면 마지막 승차 정류장 다음에 차.
- * ponytail: 실제 좌표가 아니라 순서만 보여 주는 그림. 카카오 지도 노선은 주소 좌표가 생기면 붙인다.
+ * 실제 좌표가 아니라 순서만 보여 주는 그림 (demo, 위치가 없을 때).
  */
 function RouteSketch({ route, lines }: { route: Route; lines: Line[] }) {
-  const going = lines.filter((l) => !l.leg.out && !l.leg.miss);
+  const pg = progressOf(route, lines);
+  const { going, doneStops } = pg;
   const W = 232;
   const H = 168;
   const pts = going.map((_, i) => {
@@ -497,17 +535,8 @@ function RouteSketch({ route, lines }: { route: Route; lines: Line[] }) {
     return { x: 20 + t * (W - 90), y: H - 24 - t * (H - 76) + (i % 2 ? -14 : 10) };
   });
   const center = { x: W - 32, y: 32 };
-  // 등원은 집들 → 센터, 귀가는 센터 → 집들
-  const morning = route.when === "등원";
-  const path = morning ? [...pts, center] : [center, ...pts];
-  const doneStops = going.filter((l) => (morning ? l.leg.up : l.leg.down)).length;
-  // 등원은 모두 센터에서 내리셨으면 센터까지, 귀가는 센터에서 출발했으면 센터부터 진하게
-  const arrived = going.some((l) => l.leg.up) && going.every((l) => !l.leg.up || l.leg.down);
-  const doneN = morning ? doneStops + (arrived ? 1 : 0) : doneStops + (going.some((l) => l.leg.up) ? 1 : 0);
-  const riding = going.some((l) => l.leg.riding);
+  const { path, past, car } = pathOf(pts, center, pg, (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
   const d = (list: typeof pts) => list.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
-  const past = path.slice(0, Math.max(doneN, 1));
-  const car = riding && doneN > 0 && path[doneN] ? { x: (path[doneN - 1].x + path[doneN].x) / 2, y: (path[doneN - 1].y + path[doneN].y) / 2 } : null;
   const filled = (i: number) => i < doneStops;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-control bg-sunken" role="img" aria-label={`${routeName(route)} 정류장 ${going.length}곳`}>

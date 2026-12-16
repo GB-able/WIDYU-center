@@ -7,6 +7,9 @@ import { toMin } from "@/lib/dummy";
 import { CENTER_PT, STREETS, ptOf, legOf, putIn, reorder, retime, routeState, takeOut, type Boards, type Driver, type Ride, type Route, type Spot, type Stop, type Vehicle, type When } from "@/lib/transport";
 import type { Todays } from "@/components/transport/transport-screen";
 import { LIVE } from "@/lib/supabase";
+import { KAKAO_KEY } from "@/components/map/kakao-map";
+import { RouteKakao } from "@/components/transport/route-kakao";
+import type { LL } from "@/lib/elders";
 import { SidePage } from "@/components/item-history";
 import { SAVE, Scroller, Toast } from "@/components/ui";
 
@@ -19,9 +22,10 @@ type Drag = { id: string; from: string };
  * 12/10: 노선은 계획이라 고친 것은 다음 운행부터 반영(오늘 운행 · 탑승과 무관하게 옮길 수 있다).
  * ponytail: 보드는 이 탭 안에서만 바뀐다(오늘 송영 노선에 아직 안 이어짐). 노선 추가 · 차량/기사님 바꾸기 · 승차지 창은 다음 단계.
  */
-export function RoutesBoard({ homes, att, rides, todays, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
+export function RoutesBoard({ homes, centerLL, att, rides, todays, routes: allRoutes, setRoutes, boards, setBoards, vehicles, drivers }: {
   /** 어르신 경유지 (어르신 명단의 송영 주소 · 집). 없는 분은 노선에 못 넣는다 */
   homes: Map<string, Spot>;
+  centerLL: LL;
   att: Record<string, Att>;
   rides: Record<string, Ride>;
   todays: Todays;
@@ -358,8 +362,8 @@ export function RoutesBoard({ homes, att, rides, todays, routes: allRoutes, setR
             )}
           </section>
 
-          {/* ponytail: 노선 그림은 가짜 동네 주소용. live는 정류장 위경도로 카카오 지도를 붙일 때까지 뺀다 */}
-          {LIVE ? null : <RouteMap route={route} stops={stops} />}
+          {/* 가짜 동네 그림은 demo 주소용. live는 경유지 위경도로 카카오 지도 */}
+          {LIVE ? <LiveRouteMap route={route} stops={stops} homes={homes} centerLL={centerLL} /> : <RouteMap route={route} stops={stops} />}
         </div>
         ) : (
           <p className="grid h-40 place-items-center rounded-box bg-surface text-[15px] text-ink-3">{when} 노선이 없어요</p>
@@ -399,6 +403,26 @@ function Gap({ top }: { top?: boolean }) {
 // ponytail: 가짜 주소라 길마다 직선 하나. 정류장 위경도가 생기면 카카오 지도 + 실제 경로로 바꾼다.
 const W = 560;
 const H = 440;
+
+/** live 노선 그림: 모든 분의 경유지 위치가 있으면 카카오 지도. 없거나 못 불러오면 그리지 않는다 */
+function LiveRouteMap({ route, stops, homes, centerLL }: { route: Route; stops: Stop[]; homes: Map<string, Spot>; centerLL: LL }) {
+  const [fail, setFail] = useState(false);
+  const ats = stops.map((s) => homes.get(s.elder.id)?.at);
+  if (!KAKAO_KEY || fail || !ats.every(Boolean)) return null;
+  return (
+    <section aria-label={`${route.when} ${route.car}호차 노선 그림`} className="rounded-box bg-surface p-2">
+      <RouteKakao
+        label={`정류장 ${stops.length}곳을 지나 ${route.when === "등원" ? "센터로" : "집으로"}`}
+        stops={stops.map((s, i) => ({ id: s.elder.id, n: i + 1, at: ats[i]! }))}
+        progress={{ morning: route.when === "등원", doneStops: 0, doneN: 0, riding: false }}
+        centerLL={centerLL}
+        onFail={() => setFail(true)}
+        solid
+        className="aspect-[560/440]"
+      />
+    </section>
+  );
+}
 
 function RouteMap({ route, stops }: { route: Route; stops: Stop[] }) {
   const pts = stops.map((s) => ptOf(s.spot.addr));

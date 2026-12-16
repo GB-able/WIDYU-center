@@ -8,7 +8,7 @@ import { BASE } from "@/components/map/kakao-map";
 export type When = "등원" | "귀가";
 export type Route = { id: string; when: When; car: number; depart: string; driver: string; phone: string; plate: string; seats: number };
 /** 승차지(등원) · 하차지(귀가). 12/9: 따로 정하지 않으면 같은 곳 */
-export type Spot = { place: string; addr: string };
+export type Spot = { place: string; addr: string; at?: LL };
 
 export const ROUTES: Route[] = [
   { id: "m1", when: "등원", car: 1, depart: "08:10", driver: "김정호", phone: "010-3381-5520", plate: "12가 4471", seats: 12 },
@@ -138,7 +138,7 @@ export const HOMES = new Map(Object.values(morning).flatMap((list) => list.map((
 export const homesOf = (people: Person[]) =>
   new Map(
     people.flatMap((p) => {
-      const s = p.ride ? { place: p.ride.name, addr: p.ride.addr } : p.homeAt ? { place: "집 앞", addr: p.address } : null;
+      const s = p.ride ? { place: p.ride.name, addr: p.ride.addr, at: p.ride.at } : p.homeAt ? { place: "집 앞", addr: p.address, at: p.homeAt } : null;
       return s ? [[p.id, s] as const] : [];
     }),
   );
