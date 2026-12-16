@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="gLeft" gradientUnits="userSpaceOnUse" x1="150" y1="0" x2="575" y2="0">
+      <stop offset="0" stop-color="#FCAB35"/>
+      <stop offset="1" stop-color="#EE7316"/>
+    </linearGradient>
+    <linearGradient id="gRight" gradientUnits="userSpaceOnUse" x1="450" y1="0" x2="873" y2="0">
+      <stop offset="0" stop-color="#FC8A3C"/>
+      <stop offset="1" stop-color="#FD6500"/>
+    </linearGradient>
+    <linearGradient id="gDot" gradientUnits="userSpaceOnUse" x1="449" y1="0" x2="575" y2="0">
+      <stop offset="0" stop-color="#FCAB35"/>
+      <stop offset="1" stop-color="#F98419"/>
+    </linearGradient>
+    <linearGradient id="gHouse" gradientUnits="userSpaceOnUse" x1="747" y1="0" x2="873" y2="0">
+      <stop offset="0" stop-color="#FC8A3C"/>
+      <stop offset="1" stop-color="#FD6500"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#fff"/>
+  <!-- left U -->
+  <path d="M212.5 480 V552 A150 150 0 0 0 512.5 552 V480" fill="none" stroke="url(#gLeft)" stroke-width="125" stroke-linecap="round"/>
+  <!-- right U -->
+  <path d="M512.5 480 V552 A149 149 0 0 0 810.5 552 V480" fill="none" stroke="url(#gRight)" stroke-width="125" stroke-linecap="round"/>
+  <!-- right head -->
+  <circle cx="810" cy="327" r="63" fill="url(#gHouse)"/>
+  <!-- left head -->
+  <circle cx="512" cy="327" r="63" fill="url(#gDot)"/>
+</svg>
